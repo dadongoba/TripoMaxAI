@@ -1,0 +1,24 @@
+{
+  "version": "0.6.0",
+  "scope": "Static Python 3.10 parsing, JavaScript syntax parsing without execution, help references, Bridge hashes",
+  "pythonFilesParsed": 104,
+  "javascript": [
+    {
+      "template": "RPC_JS",
+      "parsed": true
+    },
+    {
+      "template": "DISPATCH_JS",
+      "parsed": true
+    }
+  ],
+  "originalBridgeFilesCompared": 82,
+  "errors": [],
+  "maxStarted": false,
+  "uiExecuted": false,
+  "browserCommandsExecuted": false,
+  "cloudRequestsSubmitted": false,
+  "installedByAssistant": false,
+  "defaultVisibility": "private",
+  "manualEndToEndValidationPending": true
+}

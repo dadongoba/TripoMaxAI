@@ -1,0 +1,47 @@
+{
+  "region": "cn",
+  "operation": "assets.list",
+  "method": "GET",
+  "path": "/v2/studio/assets/v2",
+  "query": {
+    "type": "all",
+    "asset_type": "mine",
+    "offset": 0,
+    "size": 20
+  },
+  "sessionClient": "website_native_request_client",
+  "ok": true,
+  "returnedAssetCount": 20,
+  "projectFields": [
+    "flags",
+    "is_owner",
+    "name",
+    "operator",
+    "project_id"
+  ],
+  "tokenExtracted": false,
+  "cloudGenerationSubmitted": false,
+  "exportSubmitted": false,
+  "maxOperated": false,
+  "source": "successful summary-only inspection during authorized CDP analysis",
+  "earlierFailures": {
+    "count": 4,
+    "httpStatus": 400,
+    "cause": "type and asset_type enum assignments reversed",
+    "resolved": true
+  },
+  "externalPythonDependency": {
+    "package": "websocket-client",
+    "installedVersion": "1.9.0"
+  },
+  "notVerified": [
+    "international_region",
+    "pagination_next_page",
+    "login_expiry",
+    "project_history_response",
+    "progress_live_read",
+    "generation",
+    "processing",
+    "Max_import"
+  ]
+}

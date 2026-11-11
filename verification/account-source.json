@@ -1,0 +1,13 @@
+{
+  "version": "0.2.1",
+  "sourceSyntaxFiles": 90,
+  "duplicateKeyInputs": false,
+  "originalBridgeFilesUnchanged": 82,
+  "accountApiInvoked": false,
+  "maxOperated": false,
+  "unitTestsRun": false,
+  "realApiKeyRead": false,
+  "cloudRequestsMade": false,
+  "runtimeValidated": false,
+  "installed": false
+}

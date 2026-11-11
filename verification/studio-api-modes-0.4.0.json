@@ -1,0 +1,12 @@
+{
+  "version": "0.4.0",
+  "method": "Python 3.10 AST grammar / help references / upstream byte comparison only",
+  "pluginSourceFiles": 29,
+  "helpTopics": 51,
+  "unchangedUpstreamFiles": 82,
+  "maxOperated": false,
+  "functionalTestsRun": false,
+  "webEngineInstantiated": false,
+  "cloudTasksSubmitted": false,
+  "runtimeValidated": false
+}

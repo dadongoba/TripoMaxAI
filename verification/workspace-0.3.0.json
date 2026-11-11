@@ -1,0 +1,12 @@
+{
+  "version": "0.3.0",
+  "method": "Python 3.10 AST grammar parsing and source-data checks only",
+  "pluginSourceFiles": 28,
+  "helpTopics": 49,
+  "missingLiteralHelpTopics": [],
+  "unchangedUpstreamFiles": 82,
+  "maxOperated": false,
+  "functionalTestsRun": false,
+  "cloudRequestsSent": false,
+  "runtimeValidated": false
+}

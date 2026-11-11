@@ -1,0 +1,9 @@
+{
+  "version": "0.3.2",
+  "method": "AST syntax parsing only",
+  "pluginFiles": 28,
+  "maxOperated": false,
+  "functionalTestsRun": false,
+  "cloudRequestsSent": false,
+  "runtimeValidated": false
+}

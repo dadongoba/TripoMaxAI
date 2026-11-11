@@ -1,0 +1,13 @@
+{
+  "version": "0.5.0",
+  "scope": "Python 3.10 syntax, help references and unchanged Bridge file hashes only",
+  "sourceFilesParsed": 101,
+  "upstreamFilesCompared": 82,
+  "errors": [],
+  "maxStarted": false,
+  "uiExecuted": false,
+  "networkRequestsMadeThisBatch": false,
+  "paidTasksSubmitted": false,
+  "installedByAssistant": false,
+  "manualHostValidationPending": true
+}

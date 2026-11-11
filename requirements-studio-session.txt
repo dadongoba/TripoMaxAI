@@ -1,0 +1,2 @@
+# External Python only. Do not install into 3ds Max Python.
+websocket-client==1.9.0

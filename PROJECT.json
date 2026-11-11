@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "name": "TripoMaxAI",
+  "designVersion": "0.5",
+  "date": "2026-10-21",
+  "timezone": "Asia/Shanghai",
+  "projectType": "local_folder",
+  "intendedProjectRoot": "E:/AIPJ/TripoMaxAI",
+  "implementationStage": "studio_session_startup_fix_unverified",
+  "primaryFeatures": [
+    "create",
+    "parts",
+    "retopology",
+    "uv",
+    "texture",
+    "repaint",
+    "motion"
+  ],
+  "readOnlyReferenceRoots": [
+    "E:\\AIPJ\\3DModeling",
+    "C:\\Users\\JDWuX\\Desktop\\Tripo3d_3dsMax_Bridge"
+  ],
+  "runtimeValidated": false,
+  "installationPerformed": true,
+  "paidTasksSubmitted": false,
+  "implementationVersion": "0.6.1",
+  "targetMaxInstallation": "D:/Max/3ds Max 2024",
+  "uiStyleReference": "Tripo Bridge 1.0.2 supplied panel",
+  "installedVersion": "0.1.0",
+  "sourceVersion": "0.6.1",
+  "latestSourceLoadedInMax": false,
+  "generationCloudValidated": false,
+  "manualTestingByUser": true,
+  "processingApiVersion": "v3",
+  "sourceSyntaxChecked": true,
+  "processingFeatures": {
+    "uv": "smart_uv_task_preview_branch_and_strict_corner_apply",
+    "texture": "prompt_reference_pbr_branch_and_strict_material_apply",
+    "motion": "rig_check_rig_retarget_fbx_branch"
+  },
+  "accountSettings": {
+    "scope": "windows_user_global",
+    "regions": [
+      "cn",
+      "ov"
+    ],
+    "persistence": "Windows-DPAPI-current-user",
+    "historicTasks": "region_bound",
+    "runtimeValidated": false
+  },
+  "helpPresentation": {
+    "trigger": "click",
+    "icon": "original_bridge_circle_help",
+    "inlineExplanations": false,
+    "runtimeValidated": false
+  },
+  "navigationPages": [
+    "图片",
+    "模型",
+    "部件拆分",
+    "部件补全",
+    "重拓扑",
+    "展UV",
+    "贴图",
+    "局部重绘",
+    "纹理放大",
+    "PBR",
+    "绑定",
+    "动画",
+    "Studio"
+  ],
+  "helpAlignment": "vertical_center_with_control",
+  "generationModels": [
+    "v3.1-20260211",
+    "P2-20260801",
+    "v3.0-20250812",
+    "P1-20260311",
+    "v2.5-20250123",
+    "v2.0-20240919"
+  ],
+  "generationApiVersions": [
+    "v3",
+    "v2"
+  ],
+  "modelCapabilitiesReference": "docs/MODEL-CAPABILITIES.md",
+  "studioOnlyTools": [
+    "brush_repaint",
+    "texture_upscale",
+    "standalone_pbr"
+  ],
+  "workspaceDesign": "docs/STUDIO-WORKSPACE.md",
+  "generationTypes": {
+    "H": "高精度模型",
+    "P": "智能拓扑网格",
+    "image": "生成图片"
+  },
+  "compactLayout": {
+    "pageSpacing": 6,
+    "nestedMarginsMax": 5,
+    "formRowSpacing": 4,
+    "navigationRowHeight": 36,
+    "footerHeight": 44,
+    "alignment": "top"
+  },
+  "generationNavigation": {
+    "image": "no_type_switch_row",
+    "model": [
+      "H",
+      "P"
+    ],
+    "modelFamilyRemembered": true
+  },
+  "workspaceModes": {
+    "studio": "native_asset_browser_with_external_Edge_session",
+    "api": "existing_workflows_shared_regional_credentials",
+    "default": "api",
+    "persistentMode": true,
+    "runtimeValidated": false
+  },
+  "apiClickFeedback": {
+    "pinnedStatus": true,
+    "pinnedProgress": true,
+    "errorDialog": true,
+    "actualReportedFailureCauseConfirmed": false
+  },
+  "studioFocusDisplay": {
+    "defaultEnabled": false,
+    "mode": "hide_only_original_layout",
+    "forcedReflowRemoved": true,
+    "runtimeValidated": false
+  },
+  "studioRenderingIssue": {
+    "reported": true,
+    "maxWebEngineFileVersion": "5.15.1.29",
+    "reportedImageFailureCauseConfirmed": false,
+    "runtimeFixValidated": false,
+    "resolutionStrategy": "native_UI_no_embedded_website"
+  },
+  "studioChannel": {
+    "architecture": "custom_frontend_with_separate_session_adapter",
+    "stage": "native_text_generation_export_download_code_unverified",
+    "runtimeWired": true,
+    "protocolEvidencePending": true,
+    "contract": "contracts/studio-channel.json",
+    "design": "docs/STUDIO-CHANNEL.md",
+    "paidTasksSubmitted": false,
+    "evidence": "docs/STUDIO-PROTOCOL-EVIDENCE-CN.md",
+    "readOnlySessionEvidence": "verification/studio-session-readonly.json",
+    "staticCatalog": "contracts/studio-static-catalog-cn.json",
+    "hostValidated": false,
+    "readOnly": false,
+    "nativeGenerationFormsImplemented": [
+      "text_to_model"
+    ],
+    "workbenchEntries": "docs/STUDIO-WORKBENCH-ENTRIES.md",
+    "cloudSubmissionVerified": false,
+    "taskWorkflow": "docs/STUDIO-TEXT-WORKFLOW.md",
+    "sessionStartupFix": {
+      "timeoutOnUnboundPortHandled": true,
+      "waitForCdpReady": true,
+      "diagnosticsCommand": "session.diagnose",
+      "generationGatedOnSessionRead": true,
+      "realStartupValidated": false
+    }
+  }
+}

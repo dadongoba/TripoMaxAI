@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 1,
+  "region": "cn",
+  "source": "public_static_Studio_code",
+  "notAnOfficialSdk": true,
+  "routes": [
+    {
+      "action": "image.generate",
+      "path": "/v2/studio/image/gen_image",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "prompt",
+        "sketch_to_render",
+        "t_pose",
+        "image",
+        "images"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 43237
+      },
+      "notes": [
+        "Observed in image-edit code; standalone image-page parity not yet confirmed."
+      ]
+    },
+    {
+      "action": "image.query",
+      "path": "/v2/studio/image/gen_image",
+      "method": "GET",
+      "requestFields": [
+        "task_id",
+        "type"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 43237
+      },
+      "notes": []
+    },
+    {
+      "action": "image.multiview",
+      "path": "/v2/studio/image/gen_multi_images",
+      "method": "POST",
+      "requestFields": [
+        "image"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 43168
+      },
+      "notes": []
+    },
+    {
+      "action": "model.text",
+      "path": "/v2/studio/operation/text_to_model",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "prompt",
+        "gen_image_model_version",
+        "sketch_to_render",
+        "t_pose",
+        "face_limit",
+        "variations",
+        "quad",
+        "visibility"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CKN6wMdW.js",
+        "sha256": "97040ec402461b8fe3a5e1651927c21ecb8d6107d6c6cbc513c6ac35de80bf07",
+        "characterOffset": 61422
+      },
+      "notes": []
+    },
+    {
+      "action": "model.image",
+      "path": "/v2/studio/operation/image_to_model",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "image",
+        "face_limit",
+        "variations",
+        "quad",
+        "visibility",
+        "generate_parts",
+        "segmentation_granularity",
+        "smart_poly",
+        "texture",
+        "delight",
+        "pbr",
+        "texture_alignment",
+        "texture_quality",
+        "enable_image_autofix",
+        "geometry_quality",
+        "symmetry"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CKN6wMdW.js",
+        "sha256": "97040ec402461b8fe3a5e1651927c21ecb8d6107d6c6cbc513c6ac35de80bf07",
+        "characterOffset": 61126
+      },
+      "notes": []
+    },
+    {
+      "action": "model.multiview",
+      "path": "/v2/studio/operation/multiview_to_model",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "image",
+        "face_limit",
+        "variations",
+        "quad",
+        "visibility"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CKN6wMdW.js",
+        "sha256": "97040ec402461b8fe3a5e1651927c21ecb8d6107d6c6cbc513c6ac35de80bf07",
+        "characterOffset": 61197
+      },
+      "notes": [
+        "image is a position-preserving array; frontend requires front view and at least two populated views."
+      ]
+    },
+    {
+      "action": "model.batch",
+      "path": "/v2/studio/operation/batch_image_to_model",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "image",
+        "face_limit",
+        "variations",
+        "quad",
+        "visibility"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CKN6wMdW.js",
+        "sha256": "97040ec402461b8fe3a5e1651927c21ecb8d6107d6c6cbc513c6ac35de80bf07",
+        "characterOffset": 61272
+      },
+      "notes": []
+    },
+    {
+      "action": "parts.segment",
+      "path": "/v2/studio/operation/ai_segmentation",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "project_id",
+        "segmentation_granularity"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 211946
+      },
+      "notes": []
+    },
+    {
+      "action": "parts.complete",
+      "path": "/v2/studio/operation/ai_completion",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "project_id",
+        "part_names"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 212087
+      },
+      "notes": [
+        "Requires already segmented multi-part model."
+      ]
+    },
+    {
+      "action": "parts.cap",
+      "path": "/v2/studio/operation/mesh_fill",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "project_id",
+        "part_names"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 212157
+      },
+      "notes": []
+    },
+    {
+      "action": "mesh.retopology",
+      "path": "/v2/studio/operation/remesh",
+      "method": "POST",
+      "requestFields": [
+        "bake",
+        "face_limit",
+        "model_version",
+        "part_name_list",
+        "project_id",
+        "quad",
+        "smart_poly"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 246560
+      },
+      "notes": []
+    },
+    {
+      "action": "texture.generate",
+      "path": "/v2/studio/operation/texture_model",
+      "method": "POST",
+      "requestFields": [
+        "delight",
+        "model_version",
+        "part_names",
+        "project_id",
+        "texture_alignment",
+        "texture_quality",
+        "prompt_text",
+        "image",
+        "images",
+        "style_image"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 249884
+      },
+      "notes": []
+    },
+    {
+      "action": "texture.repaint_preview",
+      "path": "/v2/studio/operation/retexture_generate",
+      "method": "POST",
+      "requestFields": [
+        "camera_matrix",
+        "model_version",
+        "project_id",
+        "prompt",
+        "render_image",
+        "strength"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 306688
+      },
+      "notes": [
+        "Viewport snapshot and camera matrix are required by this frontend flow; not just a prompt."
+      ]
+    },
+    {
+      "action": "texture.repaint_result",
+      "path": "/v2/studio/operation/get_retexture",
+      "method": "POST",
+      "requestFields": [
+        "operator_id"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 306763
+      },
+      "notes": []
+    },
+    {
+      "action": "texture.repaint_history",
+      "path": "/v2/studio/operation/get_retexture_images",
+      "method": "POST",
+      "requestFields": [
+        "project_id"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 306847
+      },
+      "notes": []
+    },
+    {
+      "action": "texture.repaint_apply",
+      "path": "/v2/studio/operation/apply_retexture",
+      "method": "POST",
+      "requestFields": [
+        "image_map",
+        "model_version",
+        "project_id"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 250083
+      },
+      "notes": [
+        "image_map associates uploaded painted images with part_name."
+      ]
+    },
+    {
+      "action": "texture.upscale",
+      "path": "/v2/studio/operation/texture_upscaler",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "project_id",
+        "texture_quality"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 250155
+      },
+      "notes": []
+    },
+    {
+      "action": "texture.pbr",
+      "path": "/v2/studio/operation/pbr_generate",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "project_id"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 249985
+      },
+      "notes": []
+    },
+    {
+      "action": "rig.check",
+      "path": "/v2/studio/operation/pre_rig_check",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "project_id"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 332660
+      },
+      "notes": []
+    },
+    {
+      "action": "rig.generate",
+      "path": "/v2/studio/operation/rigging_model",
+      "method": "POST",
+      "requestFields": [
+        "model_version",
+        "project_id",
+        "rig_type"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 332736
+      },
+      "notes": []
+    },
+    {
+      "action": "animation.generate",
+      "path": "/v2/studio/operation/retarget_model",
+      "method": "POST",
+      "requestFields": [
+        "animations",
+        "model_version",
+        "project_id",
+        "rig_type"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/CpQwntUu.js",
+        "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+        "characterOffset": 332812
+      },
+      "notes": []
+    },
+    {
+      "action": "input.upload_authorization",
+      "path": "/v2/studio/storage/temporary_token",
+      "method": "POST",
+      "requestFields": [
+        "client",
+        "format"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/DDP8sJ6n.js",
+        "sha256": "8ec8e7a1e345c2dcc77107a3ef58a09a70ecd3f0eb3f1b981f0dd603d0889996",
+        "characterOffset": 296442
+      },
+      "notes": [
+        "Frontend uses temporary Baidu object-storage authorization; authorization remains within session process. No upload executed."
+      ]
+    },
+    {
+      "action": "input.image_audit",
+      "path": "/v2/studio/audit/image",
+      "method": "POST",
+      "requestFields": [
+        "image"
+      ],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/DDP8sJ6n.js",
+        "sha256": "8ec8e7a1e345c2dcc77107a3ef58a09a70ecd3f0eb3f1b981f0dd603d0889996",
+        "characterOffset": 296707
+      },
+      "notes": []
+    },
+    {
+      "action": "input.import_model",
+      "path": "/v2/studio/operation/import_user_model",
+      "method": "POST",
+      "requestFields": [],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/IPSGmMI8.js",
+        "sha256": "83a1adaa79682c11adc43562e47a9d8a90d83dbee10735893570fd59a7f07a73",
+        "characterOffset": 875515
+      },
+      "notes": [
+        "Payload not yet mapped."
+      ]
+    },
+    {
+      "action": "project.history",
+      "path": "/v2/studio/project/history/",
+      "method": "GET",
+      "requestFields": [],
+      "evidenceLevel": "static_declared",
+      "runtimeExecuted": false,
+      "evidence": {
+        "file": "references/studio-public-code-20261021/IPSGmMI8.js",
+        "sha256": "83a1adaa79682c11adc43562e47a9d8a90d83dbee10735893570fd59a7f07a73",
+        "characterOffset": 650518
+      },
+      "notes": [
+        "Path takes project ID; response not sampled."
+      ]
+    }
+  ],
+  "modelIdentifiers": {
+    "H3.1": "v3.1-20260211",
+    "H3.0": "v3.0-20250812",
+    "H2.5": "v2.5-20250123",
+    "P2": "Nexus-v2.0-20260801",
+    "P1": "Nexus-v1.0-20260214",
+    "evidence": {
+      "file": "references/studio-public-code-20261021/CKN6wMdW.js",
+      "sha256": "97040ec402461b8fe3a5e1651927c21ecb8d6107d6c6cbc513c6ac35de80bf07",
+      "characterOffset": 60544
+    },
+    "pLabelMappingEvidence": {
+      "file": "references/studio-public-code-20261021/CpQwntUu.js",
+      "sha256": "f0786f3df603a9d7ba15ae063fc5c5dac9eddc0d26f86358e0acd5a60d37b0a6",
+      "characterOffset": 92989
+    }
+  },
+  "taskStatuses": [
+    "banned",
+    "cancelled",
+    "expired",
+    "failed",
+    "prepare",
+    "queued",
+    "running",
+    "success",
+    "unknown"
+  ],
+  "taskStatusEvidence": {
+    "file": "references/studio-public-code-20261021/IPSGmMI8.js",
+    "sha256": "83a1adaa79682c11adc43562e47a9d8a90d83dbee10735893570fd59a7f07a73",
+    "characterOffset": 971433
+  },
+  "rigTypes": [
+    "aquatic",
+    "avian",
+    "biped",
+    "hexapod",
+    "octopod",
+    "quadruped",
+    "serpentine"
+  ],
+  "exportEnums": {
+    "formats": [
+      "3mf",
+      "fbx",
+      "gltf",
+      "obj",
+      "stl",
+      "usdz"
+    ],
+    "fbxPresets": [
+      "3dsmax",
+      "blender",
+      "mixamo"
+    ],
+    "textureSizes": [
+      512,
+      1024,
+      2048,
+      4096,
+      8192
+    ],
+    "texturePackaging": [
+      "embedded",
+      "zip"
+    ]
+  },
+  "unresolved": [
+    {
+      "action": "mesh.uv",
+      "reason": "No matching independent submission route found in currently loaded domestic Studio scripts or visible navigation. This is not evidence of global product unavailability."
+    }
+  ],
+  "authBoundary": {
+    "requestClient": "window.useNuxtApp().$request",
+    "uses": "Studio website-managed bearer authentication",
+    "credentialsMode": "omit",
+    "tokenExtraction": false,
+    "copyCookies": false,
+    "evidence": {
+      "file": "references/studio-public-code-20261021/IPSGmMI8.js",
+      "sha256": "83a1adaa79682c11adc43562e47a9d8a90d83dbee10735893570fd59a7f07a73",
+      "characterOffset": 964165
+    }
+  }
+}

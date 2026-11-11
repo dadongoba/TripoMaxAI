@@ -1,0 +1,9 @@
+{
+  "version": "0.4.2",
+  "method": "Python AST and JavaScript syntax parsing only",
+  "pluginFiles": 29,
+  "maxOperated": false,
+  "functionalTestsRun": false,
+  "runtimeFixValidated": false,
+  "reportedImageFailureCauseConfirmed": false
+}

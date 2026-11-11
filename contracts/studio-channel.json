@@ -1,0 +1,590 @@
+{
+  "schemaVersion": 1,
+  "status": "native_text_model_pipeline_implemented_unverified",
+  "runtimeWired": false,
+  "regions": [
+    "cn",
+    "ov"
+  ],
+  "accountScope": "Studio session; never substitute API balance or credentials",
+  "actions": [
+    {
+      "action": "session.status",
+      "status": "client_presence_only_authentication_not_probed",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "session.login",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "history.list",
+      "status": "candidate_routes_observed_semantics_pending",
+      "endpoint": null,
+      "evidence": null,
+      "candidateRoutes": [
+        "GET /v2/studio/assets/v2",
+        "POST /v2/studio/gallery/list"
+      ]
+    },
+    {
+      "action": "task.get",
+      "status": "progress_route_observed_status_values_pending",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "asset.download",
+      "status": "export_progress_download_chain_observed_not_replayed",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "input.upload",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "image.generate",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "model.generate",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "parts.segment",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "parts.complete",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "mesh.retopology",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "mesh.uv",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "texture.generate",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "texture.repaint",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "texture.upscale",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "texture.pbr",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "rig.generate",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "animation.generate",
+      "status": "unmapped",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "assets.list",
+      "status": "session_read_observed",
+      "endpoint": "GET /v2/studio/assets/v2",
+      "evidence": "verification/studio-session-readonly.json"
+    },
+    {
+      "action": "project.history",
+      "status": "static_declared_not_read",
+      "endpoint": null,
+      "evidence": null
+    },
+    {
+      "action": "asset.export_limits",
+      "status": "static_declared_not_read",
+      "endpoint": null,
+      "evidence": null
+    }
+  ],
+  "bridge": {
+    "role": "local_file_transfer_and_Max_main_thread_import",
+    "port": 60630,
+    "reuseExistingServer": true,
+    "singleActiveClient": true,
+    "supportedFormats": [
+      "fbx",
+      "obj",
+      "stl",
+      "zip"
+    ]
+  },
+  "evidence": "verification/studio-cdp-20261021-211150/analysis.json",
+  "observedRoutes": [
+    {
+      "host": "api-cn.tripo3d.com",
+      "method": "GET",
+      "path": "/v2/studio/assets/v2",
+      "queryFields": [
+        "asset_type",
+        "offset",
+        "size",
+        "type"
+      ],
+      "requestShape": null,
+      "responseShape": {
+        "code": "number",
+        "message": "string",
+        "data": {
+          "total": "number",
+          "max_assets": "number",
+          "projects": {
+            "type": "array",
+            "item": {
+              "owner_name": "string",
+              "owner_avatar": "string",
+              "id": "string",
+              "project_name": "string",
+              "like_count": "number",
+              "collect_count": "number",
+              "liked": "boolean",
+              "collected": "boolean",
+              "type": "string",
+              "visibility": "string",
+              "biz_info": {
+                "description": "string",
+                "short_description": "string",
+                "display_image": "string"
+              },
+              "custom_tags": {
+                "type": "array",
+                "item": null
+              },
+              "category": "string",
+              "style": "string",
+              "use_case": "string",
+              "is_featured": "boolean",
+              "cover_image": {
+                "type": "array",
+                "item": "string"
+              },
+              "is_nsfw": "boolean",
+              "content_risk_level": "string",
+              "model_url": "string",
+              "is_owner": "boolean",
+              "operator": {
+                "operator_id": "string",
+                "model_version": "string",
+                "model_url": "string",
+                "metadata": {
+                  "transform_matrix": "nested",
+                  "children_transform_matrix": "nested",
+                  "children_deleted": "nested",
+                  "children_rename": "nested",
+                  "material_factor": "nested"
+                },
+                "status": "string",
+                "cover_image": {
+                  "type": "array",
+                  "item": "nested"
+                },
+                "is_owner": "boolean",
+                "created_at": "number",
+                "updated_at": "number",
+                "type": "string",
+                "texture": {
+                  "operator_id": "nested",
+                  "id": "nested",
+                  "status": "nested",
+                  "generate_image": "nested",
+                  "generate_image_object": "nested",
+                  "texture_quality": "nested",
+                  "part_names": "nested",
+                  "texture_alignment": "nested"
+                },
+                "is_segmented": "boolean",
+                "is_textured": "boolean",
+                "is_rigged": "boolean",
+                "is_rigged_by_tripo": "boolean",
+                "is_stylized": "boolean",
+                "is_pbr": "boolean",
+                "is_hd_textured": "boolean",
+                "is_ultra_textured": "boolean",
+                "is_nexus_mesh": "boolean",
+                "is_nsfw": "boolean",
+                "content_risk_level": "string",
+                "image_to_model": {
+                  "image": "nested",
+                  "style": "nested",
+                  "style_image": "nested",
+                  "prompt": "nested",
+                  "negative_prompt": "nested",
+                  "quad": "nested",
+                  "smart_poly": "nested",
+                  "face_limit": "nested",
+                  "texture": "nested",
+                  "pbr": "nested",
+                  "texture_quality": "nested",
+                  "texture_alignment": "nested",
+                  "generate_parts": "nested",
+                  "segmentation_granularity": "nested",
+                  "texture_seed": "nested",
+                  "geometry_quality": "nested",
+                  "visibility": "nested",
+                  "export_uv": "nested",
+                  "enable_image_autofix": "nested",
+                  "symmetry": "nested",
+                  "delight": "nested",
+                  "variations": "nested",
+                  "generate_image": "nested",
+                  "generate_image_object": "nested",
+                  "model_version": "nested"
+                },
+                "texture_generation": {
+                  "project_id": "nested",
+                  "texture_quality": "nested",
+                  "texture_alignment": "nested",
+                  "part_names": "nested",
+                  "texture_seed": "nested",
+                  "delight": "nested",
+                  "image": "nested",
+                  "generate_image": "nested",
+                  "generate_image_object": "nested",
+                  "model_version": "nested"
+                },
+                "is_latest_operator": "boolean"
+              },
+              "retry_info": {
+                "max_retries": "number",
+                "used_retries": "number",
+                "remaining_retries": "number",
+                "can_retry": "boolean",
+                "can_show_retry": "boolean"
+              },
+              "local_edit_retry_info": {
+                "max_retries": "number",
+                "used_retries": "number",
+                "remaining_retries": "number",
+                "can_retry": "boolean",
+                "can_show_retry": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "requestCount": 7,
+      "httpStatuses": [
+        200
+      ],
+      "state": "observed_structure_only",
+      "replayed": false,
+      "authVerified": false
+    },
+    {
+      "host": "api-cn.tripo3d.com",
+      "method": "POST",
+      "path": "/v2/studio/operation/export",
+      "queryFields": [],
+      "requestShape": {
+        "animate_in_place": "boolean",
+        "animations": {
+          "type": "array",
+          "item": null
+        },
+        "bake_animation_frame": "number",
+        "enable_bake_animation": "boolean",
+        "model_version": "string",
+        "name": "string",
+        "pack_uv": "boolean",
+        "pivot_to_center_bottom": "boolean",
+        "project_id": "string",
+        "texture_size": "number",
+        "with_animation": "boolean",
+        "export_vertex_colors": "boolean",
+        "fbx_preset": "string",
+        "format": "string",
+        "texture_packaging": "string"
+      },
+      "responseShape": {
+        "code": "number",
+        "message": "string",
+        "data": {
+          "cache_hit": "boolean",
+          "operator_id": "string",
+          "operation_id": "string"
+        }
+      },
+      "requestCount": 5,
+      "httpStatuses": [
+        200
+      ],
+      "state": "observed_structure_only",
+      "replayed": false,
+      "authVerified": false
+    },
+    {
+      "host": "api-cn.tripo3d.com",
+      "method": "POST",
+      "path": "/v2/studio/progress",
+      "queryFields": [],
+      "requestShape": {
+        "ids": {
+          "type": "array",
+          "item": "string"
+        }
+      },
+      "responseShape": {
+        "code": "number",
+        "message": "string",
+        "data": {
+          "type": "array",
+          "item": {
+            "operator_id": "string",
+            "id": "string",
+            "status": "string",
+            "progress": "number",
+            "left_time": "number"
+          }
+        }
+      },
+      "requestCount": 33,
+      "httpStatuses": [
+        200
+      ],
+      "state": "observed_structure_only",
+      "replayed": false,
+      "authVerified": false
+    },
+    {
+      "host": "api-cn.tripo3d.com",
+      "method": "POST",
+      "path": "/v2/studio/operation/download_with_name",
+      "queryFields": [],
+      "requestShape": {
+        "file_name": "string",
+        "operator_id": "string"
+      },
+      "responseShape": {
+        "code": "number",
+        "message": "string",
+        "data": {
+          "model_url": "string"
+        }
+      },
+      "requestCount": 3,
+      "httpStatuses": [
+        200
+      ],
+      "state": "observed_structure_only",
+      "replayed": false,
+      "authVerified": false
+    },
+    {
+      "host": "api-cn.tripo3d.com",
+      "method": "POST",
+      "path": "/v2/studio/gallery/list",
+      "queryFields": [],
+      "requestShape": {
+        "next_cursor": "string",
+        "size": "number"
+      },
+      "responseShape": {
+        "code": "number",
+        "message": "string",
+        "data": {
+          "use_cache": "boolean",
+          "next_cursor": "string",
+          "items": {
+            "type": "array",
+            "item": {
+              "id": "string",
+              "type": "string",
+              "project": {
+                "owner_name": "string",
+                "owner_avatar": "string",
+                "id": "string",
+                "project_name": "string",
+                "like_count": "number",
+                "collect_count": "number",
+                "liked": "boolean",
+                "collected": "boolean",
+                "type": "string",
+                "visibility": "string",
+                "biz_info": {
+                  "description": "nested",
+                  "short_description": "nested",
+                  "display_image": "nested"
+                },
+                "custom_tags": {
+                  "type": "array",
+                  "item": null
+                },
+                "category": "string",
+                "style": "string",
+                "use_case": "string",
+                "is_featured": "boolean",
+                "cover_image": {
+                  "type": "array",
+                  "item": "nested"
+                },
+                "is_nsfw": "boolean",
+                "content_risk_level": "string",
+                "model_url": "string",
+                "is_owner": "boolean",
+                "operator": {
+                  "operator_id": "nested",
+                  "model_version": "nested",
+                  "model_url": "nested",
+                  "metadata": "nested",
+                  "status": "nested",
+                  "cover_image": "nested",
+                  "is_owner": "nested",
+                  "created_at": "nested",
+                  "updated_at": "nested",
+                  "type": "nested",
+                  "is_segmented": "nested",
+                  "is_textured": "nested",
+                  "is_rigged": "nested",
+                  "is_rigged_by_tripo": "nested",
+                  "is_stylized": "nested",
+                  "is_pbr": "nested",
+                  "is_hd_textured": "nested",
+                  "is_ultra_textured": "nested",
+                  "is_nexus_mesh": "nested",
+                  "is_nsfw": "nested",
+                  "content_risk_level": "nested",
+                  "image_to_model": "nested",
+                  "is_latest_operator": "nested"
+                },
+                "retry_info": {
+                  "max_retries": "nested",
+                  "used_retries": "nested",
+                  "remaining_retries": "nested",
+                  "can_retry": "nested",
+                  "can_show_retry": "nested"
+                },
+                "local_edit_retry_info": {
+                  "max_retries": "nested",
+                  "used_retries": "nested",
+                  "remaining_retries": "nested",
+                  "can_retry": "nested",
+                  "can_show_retry": "nested"
+                }
+              }
+            }
+          }
+        }
+      },
+      "requestCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "state": "observed_structure_only",
+      "replayed": false,
+      "authVerified": false
+    },
+    {
+      "host": "api-cn.tripo3d.com",
+      "method": "GET",
+      "path": "/v2/studio/marketing/export-limit",
+      "queryFields": [],
+      "requestShape": null,
+      "responseShape": {
+        "code": "number",
+        "message": "string",
+        "data": {
+          "export_limit": {
+            "id": "string",
+            "total_count": "number",
+            "used_count": "number",
+            "is_valid": "boolean",
+            "expire_at": "string"
+          }
+        }
+      },
+      "requestCount": 1,
+      "httpStatuses": [
+        200
+      ],
+      "state": "observed_structure_only",
+      "replayed": false,
+      "authVerified": false
+    }
+  ],
+  "downloadWorkflow": {
+    "steps": [
+      "POST /v2/studio/operation/export",
+      "POST /v2/studio/progress",
+      "POST /v2/studio/operation/download_with_name"
+    ],
+    "exportResponseIds": [
+      "operator_id",
+      "operation_id"
+    ],
+    "downloadInputId": "operator_id",
+    "idRelationshipVerified": false,
+    "signedUrlField": "data.model_url",
+    "signedUrlMustNotBePersistedInLogs": true
+  },
+  "staticCatalog": "contracts/studio-static-catalog-cn.json",
+  "readOnlySessionEvidence": "verification/studio-session-readonly.json",
+  "sessionWorker": {
+    "script": "scripts/studio_session_worker.py",
+    "protocol": "JSON lines over stdin/stdout",
+    "readOnly": true,
+    "region": "cn",
+    "credentialExtraction": false,
+    "usesExistingBrowserSession": true,
+    "launchesBrowser": false,
+    "launchesMax": false
+  },
+  "nativeTextWorkflow": {
+    "commands": [
+      "text.submit",
+      "text.jobs",
+      "text.query",
+      "text.export",
+      "text.download",
+      "text.recover"
+    ],
+    "code": "src/tripo_max_ai/studio_text_workflow.py",
+    "cloudValidated": false,
+    "hostValidated": false,
+    "explicitMutationOnly": true,
+    "autoRetry": false,
+    "defaultVisibility": "private",
+    "usesOpenApiKey": false
+  }
+}

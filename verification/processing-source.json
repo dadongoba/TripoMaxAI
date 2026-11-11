@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "kind": "source_only",
+  "pythonFilesParsed": 88,
+  "originalBridgeFiles": 82,
+  "bridgeReferenceMismatches": [],
+  "unitTestsRun": false,
+  "maxOperated": false,
+  "cloudTasksSubmitted": false,
+  "runtimeValidated": false,
+  "latestSourceInstalled": false
+}

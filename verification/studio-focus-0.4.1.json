@@ -1,0 +1,11 @@
+{
+  "version": "0.4.1",
+  "method": "Python 3.10 AST / JavaScript syntax only / help references / upstream byte comparison",
+  "pluginSourceFiles": 29,
+  "javascriptSyntaxParsed": true,
+  "unchangedUpstreamFiles": 82,
+  "maxOperated": false,
+  "functionalTestsRun": false,
+  "displayScriptExecutedInBrowser": false,
+  "runtimeValidated": false
+}

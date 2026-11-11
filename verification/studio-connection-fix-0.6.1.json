@@ -1,0 +1,22 @@
+{
+  "version": "0.6.1",
+  "observedDefect": {
+    "configuredPort": 9223,
+    "tcpListenerPresent": false,
+    "debugEdgeFound": false,
+    "urllibReason": "TimeoutError",
+    "externalPythonDependencyAvailable": true,
+    "oldStartupSkippedTimeouts": true
+  },
+  "offlineRegressionTests": {
+    "passed": 5,
+    "networkSocketAndProcessCallsMocked": true
+  },
+  "pythonFilesParsed": 105,
+  "bridgeFilesUnchanged": 82,
+  "errors": [],
+  "browserLaunched": false,
+  "maxOperated": false,
+  "cloudTasksSubmitted": false,
+  "liveStartupAndGenerationValidationPending": true
+}

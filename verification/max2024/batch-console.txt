@@ -1,0 +1,9 @@
+  22:05:34;  3ds Max Install Location: D:\Max\3ds Max 2024\
+  22:05:34;  3ds Max Executable: 3dsmax.exe
+  22:05:34;  Secure Mode: 'OFF'
+  22:05:34;  Listener Log File: "C:\Users\JDWuX\.codex\visualizations\2026\10\20\01a1593a-03de-76d2-951c-ac3db2f0eacb\tripo-max-ai-implementation\verification\max2024\listener.log"
+  22:05:34;  3ds Max Log File: "C:\Users\JDWuX\.codex\visualizations\2026\10\20\01a1593a-03de-76d2-951c-ac3db2f0eacb\tripo-max-ai-implementation\verification\max2024\max.log"
+  22:05:34;  Script command: " -mxs "(python.ExecuteFile @\"C:\Users\JDWuX\.codex\visualizations\2026\10\20\01a1593a-03de-76d2-951c-ac3db2f0eacb\tripo-max-ai-implementation\scripts\max_probe.py\")""
+  22:06:37;  License Error: user canceled authorization
+  22:06:39;  Authorize for license 3DSMAX2024 failed - ADLSDK_STATUS_LICENSE_NOT_CHECKED_OUT
+  22:06:39;  License Startup Error

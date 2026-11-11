@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "documentType": "design_contract",
+  "runtimeValidated": false,
+  "features": [
+    {
+      "id": "create",
+      "label": "AI 创建",
+      "targetType": "new_asset",
+      "inputDigests": [
+        "request",
+        "referenceFiles"
+      ],
+      "resultTypes": [
+        "model_asset"
+      ],
+      "applyActions": [
+        "add_scene_objects"
+      ],
+      "gates": [
+        "artifact_integrity",
+        "import_format",
+        "scene_epoch",
+        "texture_persistence"
+      ],
+      "generationModels": [
+        "v3.1-20260211",
+        "P2-20260801",
+        "v3.0-20250812",
+        "P1-20260311",
+        "v2.5-20250123",
+        "v2.0-20240919"
+      ],
+      "apiVersions": [
+        "v3",
+        "v2"
+      ]
+    },
+    {
+      "id": "uv",
+      "label": "展UV",
+      "targetType": "existing_asset",
+      "inputDigests": [
+        "geometry",
+        "topology",
+        "cornerUv",
+        "appearance",
+        "exportArtifact"
+      ],
+      "resultTypes": [
+        "uv_candidate",
+        "model_asset"
+      ],
+      "applyActions": [
+        "apply_verified_uv",
+        "add_model_branch"
+      ],
+      "gates": [
+        "artifact_integrity",
+        "scene_epoch",
+        "source_version",
+        "corner_mapping",
+        "existing_texture_impact"
+      ],
+      "endpoint": "POST /v3/mesh/uv",
+      "applyStatus": {
+        "apply_verified_uv": "implemented_strict_single_mesh_corner_proof_unverified_in_host",
+        "add_model_branch": "implemented_unverified_in_host"
+      }
+    },
+    {
+      "id": "texture",
+      "label": "贴图",
+      "targetType": "existing_asset",
+      "inputDigests": [
+        "geometry",
+        "topology",
+        "cornerUv",
+        "appearance",
+        "exportArtifact"
+      ],
+      "resultTypes": [
+        "texture_set",
+        "textured_model_asset"
+      ],
+      "applyActions": [
+        "add_textured_branch",
+        "apply_verified_material_channels"
+      ],
+      "gates": [
+        "artifact_integrity",
+        "scene_epoch",
+        "source_version",
+        "uv_compatibility",
+        "material_slot_mapping",
+        "shared_material_scope",
+        "texture_persistence"
+      ],
+      "endpoint": "POST /v3/models/texture",
+      "applyStatus": {
+        "add_textured_branch": "implemented_unverified_in_host",
+        "apply_verified_material_channels": "implemented_strict_single_mesh_uv_slot_proof_unverified_in_host"
+      }
+    },
+    {
+      "id": "motion",
+      "label": "动画",
+      "targetType": "existing_asset",
+      "inputDigests": [
+        "geometry",
+        "appearance",
+        "skeleton",
+        "exportArtifact"
+      ],
+      "resultTypes": [
+        "rig_asset",
+        "animation_asset"
+      ],
+      "applyActions": [
+        "import_rigged_branch",
+        "apply_verified_animation"
+      ],
+      "gates": [
+        "artifact_integrity",
+        "scene_epoch",
+        "source_version",
+        "rig_mapping",
+        "skin_validity",
+        "clip_validity",
+        "existing_animation_impact"
+      ],
+      "endpoints": [
+        "POST /v3/animations/rig-check",
+        "POST /v3/animations/rig",
+        "POST /v3/animations/retarget"
+      ],
+      "applyStatus": {
+        "import_rigged_branch": "implemented_unverified_in_host",
+        "apply_verified_animation": "arbitrary_existing_max_rig_not_implemented"
+      }
+    },
+    {
+      "id": "parts",
+      "label": "部件拆分 / 补全",
+      "targetType": "existing_asset",
+      "endpoints": [
+        "POST /v3/mesh/segment",
+        "POST /v3/mesh/complete"
+      ],
+      "applyActions": [
+        "add_model_branch"
+      ],
+      "gates": [
+        "artifact_integrity",
+        "scene_epoch",
+        "source_version"
+      ],
+      "runtimeValidated": false
+    },
+    {
+      "id": "retopology",
+      "label": "重拓扑",
+      "targetType": "existing_asset",
+      "endpoints": [
+        "POST /v3/mesh/decimate"
+      ],
+      "applyActions": [
+        "add_model_branch"
+      ],
+      "gates": [
+        "artifact_integrity",
+        "scene_epoch",
+        "source_version"
+      ],
+      "runtimeValidated": false
+    },
+    {
+      "id": "repaint",
+      "label": "按部件局部重绘",
+      "targetType": "existing_asset",
+      "endpoints": [
+        "POST /v3/models/texture"
+      ],
+      "applyActions": [
+        "add_textured_branch"
+      ],
+      "gates": [
+        "artifact_integrity",
+        "scene_epoch",
+        "source_version"
+      ],
+      "runtimeValidated": false
+    }
+  ],
+  "jobStages": [
+    "draft",
+    "preparing",
+    "uploading",
+    "submitting",
+    "queued",
+    "processing",
+    "downloading",
+    "validating",
+    "candidate_ready",
+    "submission_unknown",
+    "failed",
+    "stopped_waiting",
+    "needs_target"
+  ],
+  "previewStates": [
+    "idle",
+    "active",
+    "stale",
+    "unavailable"
+  ],
+  "applicationStates": [
+    "not_applied",
+    "applying",
+    "applied",
+    "failed",
+    "requires_branch"
+  ],
+  "implementationVersion": "0.4.2",
+  "validationStatus": "source_only_user_manual_runtime_validation_pending",
+  "studioOnlyTools": [
+    "brush_repaint",
+    "texture_upscale",
+    "standalone_pbr"
+  ],
+  "workspaceModes": [
+    "studio",
+    "api"
+  ]
+}

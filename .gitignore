@@ -1,0 +1,46 @@
+# ============================================
+# TripoMaxAI — 入库排除规则
+# 原则：只收源码、文档、契约与校验记录；
+#       第三方副本、本地产物、抓包与凭据一律不入库。
+# ============================================
+
+# 第三方代码 / SDK 副本（版权归原方，不入库）
+references/
+
+# 本地历史快照与打包产物
+backups/
+releases/
+runtime/
+
+# 校验过程中的浏览器抓包（含内部接口路径）
+verification/studio-cdp-*/
+verification/studio-cdp-20261021-211150/
+
+# 账号与凭据（绝不允许入库）
+account.json
+**/account.json
+*.key
+*.pem
+*.p12
+.env
+.env.*
+
+# Python 运行时产物
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# 日志
+*.log
+logs/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,22 @@
+{
+  "version": "0.5.1",
+  "scope": "static syntax, help references, Bridge hashes",
+  "missingHelpTopics": [],
+  "upstreamFilesUnchanged": 82,
+  "workspaceModules": [
+    "generate",
+    "segmentation",
+    "fill-parts",
+    "retopology",
+    "texture",
+    "texture-edit",
+    "texture-upscale",
+    "texture-pbr",
+    "rigging"
+  ],
+  "maxOperated": false,
+  "browserNavigationExecuted": false,
+  "cloudTasksSubmitted": false,
+  "nativeGenerationFormsImplemented": false,
+  "manualValidationPending": true
+}

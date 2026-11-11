@@ -1,0 +1,45 @@
+# TripoMaxAI
+
+最新版本：**0.6.1 开发版**，修复超时端口导致 Edge 不启动的错误，新增 [连接诊断](docs/STUDIO-CONNECTION-FIX.md)。Studio 模式新增原生文生模型表单、任务记录、进度查询、显式 FBX 导出、下载及 Bridge 导入队列，见 [操作与验收](docs/STUDIO-TEXT-WORKFLOW.md)。代码已接入，真实云端与 Max 运行尚未验证；其它 Studio 原生生成功能仍待实现。
+
+3ds Max 内的 AI 专项插件。顶部提供 **Studio / API 模式**：原生 Studio 资产页与现有 API 工作区切换，详见 [模式说明](docs/STUDIO-API-MODES.md)。当前源码 **0.6.1 开发版**：包含 AI 创建、Smart UV、材质生成、绑骨检查、自动绑骨和动作生成的界面、任务链与应用代码；原版 Bridge 82 个文件完整保留。**新增流程尚未在 Max 和真实云端验证**，不能将源码完成当作运行验收通过。
+
+工作区采用截图所示的左侧功能导航，包含图片、模型、部件拆分 / 补全、重拓扑、展UV、贴图、局部重绘、纹理放大、PBR、绑定和动画。原生 API 与 Studio 专属路径详见 [工作区说明](docs/STUDIO-WORKSPACE.md)。顶部统一账号设置，支持国内/国际，Key 使用 Windows 加密保存，四个入口共用，历史任务保留原区域。Max 承担常规建模、UV、绘画、动画、渲染和文件输出；本项目处理 AI 请求、候选及其与当前 Max 对象的交接。
+
+加载方式见 [开发版运行说明](RUNNING.md)，本轮三项功能和验证边界见 [UV、贴图、动画](docs/PROCESSING-WORKFLOWS.md)。
+
+## 设计入口
+
+| 文档 | 内容 |
+|---|---|
+| [产品与四项工作流](docs/01-product-workflows.md) | 范围、具体输入输出、独立使用和组合使用 |
+| [交互与信息架构](docs/02-interaction.md) | 四个主入口、共用任务区、候选与应用、异常交互 |
+| [模块与宿主接入](docs/03-architecture.md) | Max 主线程、Bridge 适配、服务与文件层、安装隔离 |
+| [数据与应用契约](docs/04-data-and-application.md) | 目标、输入版本、状态、四种结果、应用和回退 |
+| [实施与验收](docs/05-delivery.md) | 技术验证、制作批次、验收门槛和当前完成范围 |
+| [设计决策](docs/DECISIONS.md) | 用户裁定及本轮技术取舍 |
+| [可读功能契约](contracts/features.json) | 四项功能和允许的应用语义 |
+| [来源记录](references/README.md) | 原项目参考、Bridge 快照和哈希 |
+
+## 本地目录
+
+```text
+TripoMaxAI/
+  docs/                   设计与验收计划
+  contracts/              功能、结果与应用语义
+  src/                    独立插件实现
+  scripts/                独立校验工具
+  references/             来源记录和未改动的 Bridge 本地快照
+  verification/           静态校验与隔离记录
+  PROJECT.json            本地项目边界及状态
+```
+
+项目独立放置在 `E:/AIPJ/TripoMaxAI`，不是原移动端项目的子目录。参考源为 `E:/AIPJ/3DModeling` 和桌面 Bridge；本项目不将它们作为可写目录，不自动安装或替换原 Bridge，不启动旧 Unity 工程。
+
+`references/upstream/Tripo3d_3dsMax_Bridge` 是分析用副本，不是新插件成品。不要把其中的 `install.ms` 当作 TripoMaxAI 的安装器。
+
+## 本轮校验
+
+运行 `python scripts/verify_project.py`，检查文档内部链接、功能契约和 Bridge 快照完整性。结果见 [verification/latest.json](verification/latest.json)。该校验不证明 Max、云服务或四项功能已运行通过。
+
+后续从 [P0 验证](docs/05-delivery.md) 开始；展UV回写、贴图材质适配和动画骨架/动作往返均须取得真实 Max 证据。
