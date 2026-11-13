@@ -326,8 +326,8 @@ submitting ──probe assets.list──> logged_in ──> AutoConnectPolicy.lo
 - [Studio 会话适配器](STUDIO-SESSION-ADAPTER.md)、[账号设置](ACCOUNT-SETTINGS.md)
 - [设计决策](DECISIONS.md)
 
-> 状态（基线 `main` / `d3483a5`）：**设计评估完成，产品代码未动，真机未验收。**
-> 附录 A 是在实验分支 `feature/plugin-login` 上追加的 P0 探针实测结果，不属于基线交付。
+> 状态（基线 `main` / `d3483a5`）：设计评估完成，产品代码未动。**附录 A / 附录 B 全部属于实验分支 `feature/plugin-login`**，不属于基线交付。
+> 附录 B 记录 P1 代码实现与离线自检；**真机未验收，主线发布包未重建，Max 用户脚本目录未同步。**
 
 ---
 
@@ -379,9 +379,9 @@ cookieRead / tokenRead / storageStateRead / callerProvidedJs / existing9223Touch
 
 ### A.4 仍未验证（进入 P2 前的硬门槛）
 
-- **密码登录入口是否存在**：`其他登录方式` 区本次只采到微信，未展开；
-  若 cn 站确实没有密码登录，用户「密码登录用插件」这一条只能落到国际站或 API Key，
-  需要用户重新裁定范围。
+- **密码登录入口是否存在**：已由附录 B.1 的三阶段只读探针定案 —— `其他登录方式`
+  是纯 `span` 分隔标题，点击后 DOM 无变化，cn 站**没有密码登录入口**；
+  用户「密码登录用插件」当前无法在官方页面实现，只能改走国际站或 API Key（需重新裁定范围）。
 - **Vue 受控输入是否吃原生 setter**：只读探针不写值，§7.3 的
   setter + `input`/`change` 事件仍需在隔离环境用一个**假值**（非真实账号）验证，
   且不得提交。
@@ -396,3 +396,108 @@ P0 通过，**固定脚本路线（C）在国内站技术可行**，且「同页
 使现有 `_evaluate()` 约束无需放宽。但产品范围要先和用户对齐：
 **国内站默认没有密码登录、第三方只有微信**，「多种登录方式」的实际可选面比
 国际站帮助中心描述的窄得多。
+
+
+---
+
+## 附录 B · P1 实施记录（2026-11-14，分支 `feature/plugin-login`）
+
+### B.1 阶段三探针：密码入口定案
+
+`scripts/probe_login_page.py` 由两阶段扩为三阶段。阶段三**只点击**「其他登录方式」
+这个叶子 `span`（脚本显式拒绝点击任何含「微信 / WeChat / Google / Apple / 登录注册 /
+发送验证码」的元素），再 dump 一次 DOM。证据仍在
+`verification/login-page-probe-0.6.2.json`，`probe=login-ui-readonly-three-stage`。
+
+| 项 | 实测 |
+|---|---|
+| 点击目标 | `<span class="text-3.5 c-black-40 …">其他登录方式</span>`，`ok=true` |
+| 点击后 | `inputCount 4 → 4`、`newButtons=[]`、`textHits` 不变、`hostname/pathname` 不变 |
+| 密码 | `passwordInputsAfter=[]`、`passwordLoginAvailable=false` |
+| 安全项 | 新增 `clickedOtherMethodsLabelOnly=true`；`typed / submitted / codeSent / clickedWeChatOrOAuth / cookieRead / tokenRead / storageStateRead / callerProvidedJs` 全 `False` |
+| 现场 | 9333 事后已释放，9223 仍由原 Edge pid 39996 独占 |
+
+**结论：国内站只有「手机号 + 短信验证码」与「微信登录」，没有密码入口。**
+附录 A.4 的第一条未决项就此关闭；正文 §8 的 P3「密码登录」从「待办」改为
+「官方页面无入口，搁置，需用户重新裁定范围」。微信等第三方仍只做升窗真人点。
+
+### B.2 用户裁定：两条策略都做，不是二选一
+
+提出的问题是「输入框只有 placeholder、没有 id/name，该写更聪明的选择器，还是检测到
+不对就立刻降级到人工窗口」。用户明确回答**两个都做**。理由成立且互补：
+
+- 只靠聪明选择器，官网改版时最危险的不是「找不到」，而是**安静地填错地方**；
+- 只靠粗暴锚点 + 降级，则一次文案微调就把用户赶去浏览器，体验退化。
+
+因此本轮实现是「**多锚点评分 → 唯一命中与结构自检 → 任一不满足立刻 fail-closed 降级**」：
+脚本在写入**任何字符**、点击**任何按钮**之前完成全部检查；一旦 `dom_changed`，
+直接返回并不产生副作用，状态机立刻转「人工窗口」，**失败一律不自动重试**。
+
+### B.3 实现清单
+
+| 文件 | 作用 |
+|---|---|
+| `src/tripo_max_ai/login_scripts.py` | 三条固定脚本（结构自检 / 发码 / 验码）；多锚点评分 `score()` + 排序 `pick()`；并列最高分判 `ambiguous_field`；`commonLoginContainer()` 容器一致；意外出现 `type=password` 判 `unexpected_password_field`；原生 setter + `input`/`change` + 写入回读；`dom_changed` 返回诊断 |
+| `src/tripo_max_ai/login_relay.py` | 纯逻辑状态机（无 Qt / 无 Max / 无文件 IO）；`NO_AUTO_RETRY=True`；失败唯一动作 `reveal`；60s 重发、约 5min 过期；`locate_fields()` 作为 JS 评分规则的可执行镜像 |
+| `src/tripo_max_ai/ui/account_page.py` | 单一 dock 内第 4 个页签「账号」；手机号 + 6 位码；倒计时；「我已在网页里登录好了」「在窗口中手动登录」「重新开始」；**无密码输入框**；提交后立刻清空验证码 |
+| `studio_browser_transport.py` | 新增 `Runtime.callFunctionOn`：先 `Runtime.evaluate('globalThis')` 取 `objectId`，值以 `arguments=[{value:…}]` 传入，**永不拼进 JS 表达式**；`login_probe()` / `login_action()` |
+| `studio_worker.py` | `session.login_probe / login_send_code / login_verify_code` 三个白名单动作，重复 cn 区域门 |
+| `ui/studio_session.py` | 账号页接线、worker 回复路由、成功后 `assets.list` → `login_ready()` 自动连 Bridge、后台窗口收回；自动降级只复用已有窗口，用户主动点才开新窗口 |
+| `ui/panel.py` | `workspace_mode` 增加「账号」页（索引 3），仍是同一个 `QDockWidget` |
+| `scripts/verify_login_relay.py`、`verification/login-relay-static-0.6.2.json`、`tests/test_login_relay.py` | 双策略离线自检、证据、单测 |
+
+值链路：Qt 输入框 → `_pending` 内存 → worker stdin 的 JSON 管道 → CDP `arguments` →
+官网页面自己的输入框。发码 / 验码 / 签名 / CSRF 全部由官网 `$request` 完成；
+插件不调用任何登录 HTTP 接口。
+
+### B.4 保留的边界（用户「可以碰密码」只放宽了一条）
+
+- 不读 Cookie / Token / `storage_state`，不复制 profile，不 Python 直连登录接口，
+  不接受调用方提供的 JS / URL —— `STUDIO-BACKGROUND-SESSION.md` §5 原样保留。
+- 凭据不写磁盘、不进 `installation.json` / status / 日志 / 错误文本 / 发布包 / 证据；
+  离线自检把「无 `document.cookie` / `localStorage` / `getItem`」「无 `$request` / `fetch`」
+  写成硬断言。
+- 自动降级**不启动浏览器**：只在已有 worker / 窗口时 `session.reveal`；只有用户点
+  「在窗口中手动登录」才走 `session.login` / `session.open`。
+- 失败不自动重试（官网连续错误会锁 15 分钟）；`rate_limited`、`invalid_code`、
+  未知状态、结构歧义一律转人工。
+- 登录成功判据仍是 `assets.list`，不是「按钮点下去了」。
+
+### B.5 本轮校验结果
+
+| 项 | 结果 |
+|---|---|
+| 登录双策略自检 | **83 项 / 0 错 + 42 个可执行场景** |
+| 既有五套 | 融合 149/0、菜单 96/0、单一面板 61/0、后台 72/0、项目静态 **445/0** |
+| 单元测试 | **62 OK**（新增 15 个） |
+| 编译 | `compileall` 通过 |
+
+自检抓到并修掉一个**实现 bug**：`last_send_at = payload.get("now") or time.monotonic()`
+会把 `now=0.0` 当假值丢掉，导致过期计时基准错乱；改为显式 `is None` 判断后，
+「0 时间戳 + 301 秒后过期」场景通过。这正是把状态机做成纯逻辑、可单测的价值。
+
+### B.6 仍未验收（进入 P2 真机前的硬门槛）
+
+- **Vue 受控输入是否吃原生 setter**：只读探针从未写值，B.3 的 setter + 事件链路
+  尚未在隔离环境用假值验证；一旦不生效就是 `value_not_applied` 降级，不会误提交。
+- **发码/验码真实行为**：本轮未向官网发送任何验证码、未提交任何登录；
+  按钮点击后的倒计时文案、限流文案、成功态都未采到。
+- **headless 与隐藏有头窗口的 DOM 一致性**：探针是 headless，正式脚本跑在隐藏有头 Edge。
+- **官网条款 / 风控**：B.3 的代码形态具备代填能力，实际启用前仍需用户明确接受风险。
+- **交付边界**：`main` 基线 `d3483a5` 不含本轮代码；主线
+  `releases/TripoMaxAI-0.6.2-development.zip` **未重建**，实验包单独产出；
+  **Max 用户脚本目录未同步**，因此当前 3ds Max 里看不到「账号」页签。
+- 上一轮挂起的「启动 Max 后复跑 runtime 3/3 真机验收」仍然挂着。
+
+### B.7 对正文的修正
+
+- §8 分期：P1（账号区 + 状态映射）与 P2（验证码登录）的**代码**已完成，
+  但两者真机门槛均未过；P3 因 cn 站无密码入口而**搁置**。
+- §10 断言清单大部分已由 `verify_login_relay.py` 落地；其中
+  「`QLineEdit.Password` 已设置」改为「无密码框，故不适用」。
+- §12 列出的文件名与实际不符：本轮为 `login_relay.py` / `login_scripts.py` /
+  `ui/account_page.py` / `scripts/verify_login_relay.py`，不是 `login_policy.py` /
+  `scripts/verify_plugin_login.py`；`ui/panel.py` 确实动了（新增第 4 个模式页，
+  但没有新增 dock）。
+- §11「明确不做的事」与「不把未验收功能冒充已实现」仍然成立：
+  本附录所有代码均标注为**实验分支、离线自检通过、真机未验收**。

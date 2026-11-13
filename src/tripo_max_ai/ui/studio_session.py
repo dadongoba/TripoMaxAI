@@ -13,6 +13,8 @@ from .help import help_row, help_heading
 from .studio_text import STAGES, StudioTextWidget
 from ..bridge_autoconnect import (AutoConnectPolicy, BUSY_RECHECK_SECONDS,
                                   SERVICE_COOLDOWN_SECONDS)
+from ..login_scripts import LOGIN_ACTIONS
+from .account_page import AccountPage
 
 STATUS_LABELS={"success":"完成","running":"处理中","queued":"排队","prepare":"准备中",
     "failed":"失败","expired":"已过期","cancelled":"已取消","banned":"受限","unknown":"未知"}
@@ -36,7 +38,11 @@ ERROR_LABELS={
     "popover_not_ready":"官网 DCC 菜单尚未展开，请稍后重试或手动点击「发送至 3D 软件」。",
     "dcc_row_not_found":"官网 DCC 菜单中没有 3ds Max 项，官网可能已改版。",
     "switch_off_failed":"官网 3ds Max 开关未能重置，请手动在「发送至 3D 软件」中关闭再打开。",
-    "invalid_background_options":"后台会话参数无效，请检查会话设置。"}
+    "invalid_background_options":"后台会话参数无效，请检查会话设置。",
+    "dom_changed":"官网登录页结构已变化，已转人工登录窗口。",
+    "rate_limited":"官网提示操作过于频繁，请稍后在窗口中登录。",
+    "invalid_phone":"手机号格式不正确。","invalid_code_format":"请输入 6 位数字验证码。",
+    "value_not_applied":"官网输入框未能接收本次输入，已转人工登录窗口。"}
 
 
 def find_external_python():
@@ -102,6 +108,8 @@ class StudioSessionWidget(QtWidgets.QWidget):
         self.timeout.setSingleShot(True)
         self.timeout.timeout.connect(self._timed_out)
         self._build()
+        self.account_page=AccountPage(request=self._login_request,reveal=self._login_reveal,
+                                      success=self._login_success,manual_open=self._login_manual_open)
         self.export_timer=QtCore.QTimer(self)
         self.export_timer.setInterval(8000)
         self.export_timer.timeout.connect(self._poll_export)
@@ -453,12 +461,18 @@ class StudioSessionWidget(QtWidgets.QWidget):
         if region=='ov' and action=='session.bridge_connect':
             self.status.setText('国际 Studio 暂不开放 Bridge 连接：仅在已验证的国内会话中启用。')
             return
+        if region=='ov' and action in LOGIN_ACTIONS:
+            self.status.setText('国际 Studio 暂不开放插件内登录，请使用官网窗口。')
+            return
         self._serial+=1
         self._pending={'id':self._serial,'region':region,'action':action,'payload':payload or {}}
         self._busy(True)
         background_messages={'session.reveal':'正在显示 Studio 窗口…','session.background':'正在收回后台…',
             'session.close_browser':'正在退出后台会话…','session.login':'正在打开登录窗口…',
-            'session.attach':'正在启动后台会话…','session.background_status':'正在检查后台会话…'}
+            'session.attach':'正在启动后台会话…','session.background_status':'正在检查后台会话…',
+            'session.login_probe':'正在核对官网登录页结构…',
+            'session.login_send_code':'正在由官网页面发送验证码…',
+            'session.login_verify_code':'正在由官网页面提交验证码…'}
         if action in background_messages:
             self.status.setText(background_messages[action])
         else:
@@ -492,6 +506,9 @@ class StudioSessionWidget(QtWidgets.QWidget):
             if not result.get('ok') and (result.get('error') in {'session_unavailable','authentication_or_permission_required','wrong_region','client_unavailable','page_not_ready','cdp_port_busy','edge_opened_cdp_not_ready','workspace_connection_failed'} or pending['action']=='assets.list'):
                 self._session_ready=False
                 self._update_controls()
+            if pending['action'] in LOGIN_ACTIONS:
+                self.account_page.on_reply(pending['action'],result)
+                continue
             if pending['action']=='session.diagnose' and result.get('ok'):
                 info=result.get('data',{}).get('diagnostic',{})
                 ready=info.get('cdpReady',False)
@@ -567,6 +584,7 @@ class StudioSessionWidget(QtWidgets.QWidget):
         if not isinstance(rows,list):self._fail('资产列表格式异常。');return
         self._session_ready=True
         self._on_login_ready()
+        self.account_page.on_login_confirmed()
         self._rows=rows;self._offset=offset
         total=data.get('total')
         self._total=int(total) if isinstance(total,(int,float)) and total>=0 else offset+len(rows)
@@ -819,6 +837,36 @@ class StudioSessionWidget(QtWidgets.QWidget):
         self._auto_schedule(delay)
         self._update_auto_state()
 
+    # ---- Plugin-side login relay (experiment branch) ----
+    def _login_request(self,action,payload):
+        if action not in LOGIN_ACTIONS or self._disposed:return
+        if self._pending is not None:
+            self.account_page.on_busy();return
+        self._request(action,payload)
+
+    def _login_reveal(self):
+        """Automatic fallback: reuse an existing window, never launch one."""
+        if self._disposed:return
+        if self.process is not None and self.process.state()==QtCore.QProcess.Running:
+            self._request('session.reveal')
+        else:
+            self.status.setText('官网登录页需要人工确认；请点账号页「在窗口中手动登录」。')
+
+    def _login_manual_open(self):
+        """Explicit user action: opening the login window is allowed here."""
+        if self._disposed:return
+        self._request('session.login' if self.background_mode else 'session.open')
+
+    def _login_success(self):
+        if self._disposed:return
+        self._session_ready=False
+        QtCore.QTimer.singleShot(0,lambda:self._load(0) if not self._disposed else None)
+        QtCore.QTimer.singleShot(2500,self._login_hide_window)
+
+    def _login_hide_window(self):
+        if self._disposed or self._pending is not None or not self.background_mode:return
+        self._request('session.background')
+
     def _auto_tick(self):
         if self._disposed or self.region.currentData()!='cn':return
         if self._pending is not None:
@@ -908,6 +956,7 @@ class StudioSessionWidget(QtWidgets.QWidget):
         self.auto_timer.stop()
         self._auto.login_lost()
         self.text_workflow.dispose()
+        self.account_page.dispose()
         self.export_timer.stop()
         self.bridge_timer.stop();self._stop_worker()
         if self.background_mode and not self.keep_browser:

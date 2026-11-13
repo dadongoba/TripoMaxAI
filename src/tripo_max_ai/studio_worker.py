@@ -16,6 +16,7 @@ if __package__ in {None,""}:
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from tripo_max_ai.studio_browser_transport import StudioBrowserTransport, STUDIO_HOSTS
 from tripo_max_ai.studio_channel import StudioUnavailable
+from tripo_max_ai.login_scripts import LOGIN_ACTIONS
 
 
 WORKSPACE_MODULES = frozenset({'generate','segmentation','fill-parts','retopology',
@@ -107,6 +108,14 @@ def dispatch(transport, command, workflow=None, context=None):
             return (workflow.query if action=='asset.query' else workflow.download)(payload['job_id'])
         raise ValueError('不支持的资产操作')
     ctx=context if isinstance(context,dict) else {}
+    if action in LOGIN_ACTIONS:
+        if region!='cn':raise ValueError('插件内登录仅在已验证的国内会话开放')
+        payload=command.get('payload') or {}
+        if not isinstance(payload,dict):raise ValueError('登录参数无效')
+        if action=='session.login_probe':
+            if payload:raise ValueError('结构自检无需参数')
+            return transport.login_probe(region)
+        return transport.login_action(action,payload)
     if action=='session.current_asset':
         if command.get('payload') not in (None,{}):raise ValueError('读取当前模型无需参数')
         return transport.current_asset(region)

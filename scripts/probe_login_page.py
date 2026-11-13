@@ -1,10 +1,12 @@
 """P0 read-only probe of the official Studio login UI (design gate).
 
-Two stages, both read-only:
+Three stages, all read-only:
 
 1. Dump the unauthenticated landing page DOM.
 2. If the login form is not in the DOM, click ONLY the "注册/登录" entry
    button to reveal it, then dump the resulting modal / route DOM.
+3. Click ONLY the "其他登录方式" label (never the WeChat/OAuth button)
+   and dump again, to check whether a password/email entry exists.
 
 It never types a value, requests a verification code, submits a form, reads
 cookies/tokens/storage, or accepts caller-provided JavaScript. It uses a
@@ -83,6 +85,28 @@ OPEN_LOGIN_JS = r"""(() => {
     href: location.href, pathname: location.pathname};
   b.click();
   return {ok:true,data:before};
+})()"""
+
+# Fixed script: ONLY toggles the "other login methods" label. It deliberately
+# refuses to click anything containing 微信/WeChat/Google/Apple or a submit
+# button, so no OAuth flow and no form submission can ever be triggered.
+EXPAND_OTHER_JS = r"""(() => {
+  const norm = s => String(s || '').replace(/\s+/g, '');
+  const leaves = [].slice.call(document.querySelectorAll('div,span,p,button,label,li'))
+    .filter(el => el.children.length === 0);
+  const target = leaves.find(el => norm(el.innerText) === '其他登录方式')
+              || leaves.find(el => norm(el.innerText) === '其他方式登录');
+  if (!target) return {ok:false, error:'other_methods_label_not_found'};
+  const txt = norm(target.innerText);
+  if (/微信|WeChat|Google|Apple|登录\/注册|发送验证码/.test(txt)) {
+    return {ok:false, error:'unsafe_target_refused'};
+  }
+  const before = {tag: target.tagName.toLowerCase(), text: txt,
+    cls: String(target.className || '').slice(0, 80),
+    parentText: String(target.parentElement?.innerText || '').replace(/\s+/g, ' ').slice(0, 120),
+    href: location.href, pathname: location.pathname};
+  target.click();
+  return {ok:true, data:before};
 })()"""
 
 # CDP requests must bypass the environment proxy; the browser keeps the
@@ -239,9 +263,50 @@ def verdict(dom_before, dom_after, pages_before, pages_after, host_pages_before,
     }
 
 
+def other_methods_delta(before_dom, after_dom):
+    """Compare two read-only DOM snapshots; never interprets values."""
+    def fields(dom):
+        return [i for i in dom.get("inputs", [])
+                if i.get("type") in {"", "text", "email", "tel", "password",
+                                     "number", "search"}]
+    def buttons(dom):
+        return [str(b.get("text") or b.get("ariaLabel") or "").strip()
+                for b in dom.get("buttons", [])]
+    before_b, after_b = buttons(before_dom), buttons(after_dom)
+    new_buttons = [b for b in after_b if b and b not in before_b]
+    _, _, _, pwd_before = form_fields(before_dom)
+    _, _, _, pwd_after = form_fields(after_dom)
+    after_inputs = fields(after_dom)
+    password_inputs = [i for i in after_inputs
+                       if i.get("type") == "password"
+                       or re.search(r"password|密码", describe_field(i), re.I)]
+    email_or_account = [i for i in after_inputs
+                        if re.search(r"邮箱|邮件|email|账号|account", describe_field(i), re.I)]
+    return {
+        "passwordEntryBefore": bool(pwd_before),
+        "passwordInputsAfter": [{
+            "placeholder": i.get("placeholder", ""),
+            "type": i.get("type", ""),
+            "id": i.get("id", ""),
+            "outer": i.get("outer", "")} for i in password_inputs],
+        "emailOrAccountInputsAfter": [i.get("placeholder", "") or i.get("id", "")
+                                      for i in email_or_account][:8],
+        "newButtons": new_buttons[:20],
+        "textHitsAfter": [h.get("text", "") for h in after_dom.get("textHits", [])][:30],
+        "inputCountBefore": before_dom.get("inputCount", 0),
+        "inputCountAfter": after_dom.get("inputCount", 0),
+        "hostnameAfter": after_dom.get("hostname", ""),
+        "pathnameAfter": after_dom.get("pathname", ""),
+        "passwordLoginAvailable": bool(password_inputs),
+        "recommendation": (
+            "password-login-entry-found" if password_inputs else
+            "no-password-entry: cn site offers phone code + WeChat only"),
+    }
+
+
 def main():
     report = {
-        "probe": "login-ui-readonly-two-stage",
+        "probe": "login-ui-readonly-three-stage",
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "region": "cn", "host": HOST, "url": URL, "port": PORT,
         "mode": "isolated-headless-edge",
@@ -249,7 +314,10 @@ def main():
                    "clickedSubmitOrSendCode": False, "cookieRead": False,
                    "tokenRead": False, "storageStateRead": False,
                    "callerProvidedJs": False, "existing9223Touched": False,
-                   "clickedLoginEntryOnly": False},
+                   "clickedLoginEntryOnly": False,
+                   "clickedOtherMethodsLabelOnly": False,
+                   "clickedWeChatOrOAuth": False,
+                   "clickedSubmitOrSendCodeAfterExpand": False},
         "ok": False,
     }
     proc = None
@@ -308,6 +376,28 @@ def main():
         else:
             pages_after, host_pages_after = pages_before, host_pages_before
 
+        # ---- Stage 3: reveal "other login methods" (read-only) ----
+        report["otherMethods"] = {"attempted": False}
+        if dom_after is not None:
+            try:
+                _, host_now = list_pages()
+                if host_now:
+                    reply3 = evaluate(host_now[0]["webSocketDebuggerUrl"],
+                                      EXPAND_OTHER_JS)
+                    report["otherMethods"]["attempted"] = True
+                    report["otherMethods"]["action"] = reply3
+                    clicked = bool(reply3.get("ok"))
+                    report["safety"]["clickedOtherMethodsLabelOnly"] = clicked
+                    if clicked:
+                        time.sleep(2.0)
+                        dom_third = evaluate(host_now[0]["webSocketDebuggerUrl"],
+                                             READ_JS)
+                        report["domThird"] = dom_third
+                        report["otherMethods"]["delta"] = other_methods_delta(
+                            dom_after, dom_third)
+            except Exception as exc:
+                report["otherMethods"]["error"] = type(exc).__name__ + ": " + str(exc)[:200]
+
         if "pageTargetsAfter" not in report:
             pages_after, host_pages_after = list_pages()
             report["pageTargetsAfter"] = [
@@ -335,6 +425,7 @@ def main():
                       "identityField": v.get("identityField", ""),
                       "codeCandidates": v.get("codeCandidates", []),
                       "hostPageCountAfter": v.get("hostPageCountAfter", 0),
+                      "otherMethods": report.get("otherMethods", {}).get("delta", {}),
                       "evidence": str(OUT)}, ensure_ascii=False))
     return 0 if report["ok"] else 1
 

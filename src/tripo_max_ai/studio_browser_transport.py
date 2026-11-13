@@ -7,6 +7,8 @@ import json
 from urllib.parse import urlsplit
 from urllib.request import build_opener, ProxyHandler
 from .studio_channel import StudioUnavailable
+from .login_scripts import (LOGIN_PROBE_JS, LOGIN_ACTIONS, argument_for,
+                            declaration_for)
 
 ASSET_FILTERS = {"all", "rigged", "smart_mesh", "textured", "untextured"}
 READ_ACTIONS = {"session.status", "assets.list", "project.history", "task.get", "asset.export_limits"}
@@ -205,6 +207,69 @@ class StudioBrowserTransport:
             try:_id(pid)
             except ValueError:return {'ok':False,'error':'invalid_project_id'}
         return reply
+
+    def login_probe(self, region='cn'):
+        """Read-only structure check of the official login modal."""
+        host = STUDIO_HOSTS.get(region)
+        if region != 'cn' or not host:
+            raise StudioUnavailable("插件内登录仅在已验证的国内会话开放")
+        return self._evaluate(LOGIN_PROBE_JS, host=host)
+
+    def login_action(self, action, payload):
+        """Run one fixed login script; the value travels as a CDP argument."""
+        value = argument_for(action, payload)
+        return self._call_with_arguments(declaration_for(action), value,
+                                         STUDIO_HOSTS['cn'])
+
+    def _call_with_arguments(self, declaration, value, host, timeout_ms=30000):
+        """Runtime.callFunctionOn with arguments: no value enters JS source."""
+        try:
+            import websocket
+        except ImportError:
+            raise StudioUnavailable("外部会话 Python 缺少 websocket-client；不要在 Max 中安装或混用依赖") from None
+        try:
+            http = build_opener(ProxyHandler({}))
+            with http.open('http://127.0.0.1:%d/json/list' % self.port, timeout=5) as response:
+                targets = json.load(response)
+            pages = [x for x in targets if x.get('type') == 'page'
+                     and urlsplit(x.get('url', '')).hostname == host]
+            if len(pages) != 1:
+                raise StudioUnavailable("需要唯一的 %s 调试页面" % host)
+            target = urlsplit(pages[0]['webSocketDebuggerUrl'])
+            if target.scheme != 'ws' or target.hostname not in {'localhost', '127.0.0.1', '::1'} or target.port != self.port:
+                raise StudioUnavailable("仅允许连接指定本机 CDP 端口")
+            w = websocket.create_connection(pages[0]['webSocketDebuggerUrl'],
+                timeout=timeout_ms / 1000 + 5, suppress_origin=True,
+                http_no_proxy=['localhost', '127.0.0.1'])
+            try:
+                def call(identifier, method, params):
+                    w.send(json.dumps({'id': identifier, 'method': method, 'params': params}))
+                    while True:
+                        msg = json.loads(w.recv())
+                        if msg.get('id') == identifier:
+                            return msg
+                handle = call(1, 'Runtime.evaluate',
+                              {'expression': 'globalThis', 'returnByValue': False})
+                object_id = (handle.get('result', {}).get('result', {}) or {}).get('objectId')
+                if handle.get('error') or not object_id:
+                    raise StudioUnavailable("Studio 页面执行环境不可用")
+                reply = call(2, 'Runtime.callFunctionOn', {
+                    'objectId': object_id, 'functionDeclaration': declaration,
+                    'arguments': [{'value': value}], 'returnByValue': True,
+                    'awaitPromise': True})
+                result = reply.get('result', {})
+                if reply.get('error') or result.get('exceptionDetails'):
+                    raise StudioUnavailable("Studio 页面执行环境不可用")
+                value_obj = result.get('result', {}).get('value')
+                if not isinstance(value_obj, dict):
+                    raise StudioUnavailable("Studio 页面未返回有效结果")
+                return value_obj
+            finally:
+                w.close()
+        except StudioUnavailable:
+            raise
+        except Exception:
+            raise StudioUnavailable("本机会话执行中断；没有重试任何登录动作") from None
 
     def _evaluate(self, expression, timeout_ms=30000, host='studio.tripo3d.com'):
         """Internal fixed-code operations only; never exposed as a JSON command."""

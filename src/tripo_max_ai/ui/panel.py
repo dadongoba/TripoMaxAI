@@ -68,6 +68,7 @@ class TripoPanel(QtWidgets.QDockWidget):
         self.workspace_mode.addTab("Studio 模式")
         self.workspace_mode.addTab("API 模式")
         self.workspace_mode.addTab("导入服务")
+        self.workspace_mode.addTab("账号")
         self.workspace_mode.setCurrentIndex(0 if self.workspace_preferences.value("interfaceMode", "api") == "studio" else 1)
         layout.addWidget(help_row(self.workspace_mode,"workspace_modes"))
         self.api_account = QtWidgets.QWidget()
@@ -167,6 +168,8 @@ class TripoPanel(QtWidgets.QDockWidget):
         self.workspace.addWidget(self.studio_workspace)
         self.workspace.addWidget(self.api_workspace)
         self.workspace.addWidget(self.bridge_page)
+        self.account_page = self.studio_workspace.account_page
+        self.workspace.addWidget(self.account_page)
         layout.addWidget(self.workspace,1)
         self.tabs.currentRowChanged.connect(self._switch)
         self.creation.generationPageChanged.connect(self._sync_creation_navigation)
@@ -182,7 +185,7 @@ class TripoPanel(QtWidgets.QDockWidget):
         self.api_account.setVisible(index == 1)
         if index < 2:
             self.workspace_preferences.setValue("interfaceMode","studio" if studio else "api")
-        pages = (self.studio_workspace,self.api_workspace,self.bridge_page)
+        pages = (self.studio_workspace,self.api_workspace,self.bridge_page,self.account_page)
         for position,page in enumerate(pages):
             is_active = position == index
             policy = page.sizePolicy()
@@ -191,6 +194,8 @@ class TripoPanel(QtWidgets.QDockWidget):
             page.setSizePolicy(policy)
         if studio:
             self.studio_workspace.activate()
+        if index == 3:
+            self.account_page.activate()
 
     def open_bridge_page(self):
         """Single-dock entry point: show the embedded import-service page."""

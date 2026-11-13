@@ -1,0 +1,18 @@
+{
+  "check": "plugin-login-smart-selector-and-fail-closed-fallback",
+  "branch": "feature/plugin-login",
+  "generatedAt": "2026-11-13T20:33:01.317668+00:00",
+  "runtimeValidated": false,
+  "checks": 83,
+  "errors": [],
+  "scenarios": 42,
+  "scenarioFailures": [],
+  "policies": {
+    "smartMultiAnchor": true,
+    "failClosedFallback": true,
+    "autoRetry": false,
+    "passwordEntryAvailable": false,
+    "credentialsViaCdpArguments": true,
+    "browserAutoLaunchOnFallback": false
+  }
+}

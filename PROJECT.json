@@ -312,5 +312,26 @@
       "generationGatedOnSessionRead": true,
       "realStartupValidated": false
     }
+  },
+  "pluginLoginExperiment": {
+    "branch": "feature/plugin-login",
+    "stage": "P1-code-complete-offline-verified",
+    "runtimeValidated": false,
+    "passwordLoginAvailable": false,
+    "passwordEntryEvidence": "verification/login-page-probe-0.6.2.json:otherMethods.delta",
+    "strategies": [
+      "smartMultiAnchorSelector",
+      "failClosedHumanFallback"
+    ],
+    "credentialBoundary": "memory-only-via-CDP-arguments; no disk, log, status, evidence or bundle persistence",
+    "autoRetryOnFailure": false,
+    "browserAutoLaunchOnFallback": false,
+    "evidence": [
+      "verification/login-page-probe-0.6.2.json",
+      "verification/login-relay-static-0.6.2.json"
+    ],
+    "design": "docs/PLUGIN-LOGIN-DESIGN.md",
+    "mainBaselineUntouched": true,
+    "maxProfileSynced": false
   }
 }

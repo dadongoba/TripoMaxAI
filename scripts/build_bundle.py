@@ -1,6 +1,7 @@
 """Build a local development bundle without upstream installer, user data or credentials."""
 import hashlib
 import json
+import os
 import zipfile
 from pathlib import Path
 
@@ -26,16 +27,24 @@ paths += [root / "uninstall_legacy_bridge.ms", root / "uninstall_legacy_bridge.p
           root / "scripts" / "verify_menu_persistence.py",
           root / "verification" / "single-panel-autoconnect-static-0.6.2.json",
           root / "scripts" / "verify_single_panel_autoconnect.py",
-          root / "docs" / "SINGLE-PANEL-AUTOCONNECT.md"]
+          root / "docs" / "SINGLE-PANEL-AUTOCONNECT.md",
+          root / "docs" / "PLUGIN-LOGIN-DESIGN.md",
+          root / "docs" / "STUDIO-SESSION-ADAPTER.md",
+          root / "docs" / "DECISIONS.md",
+          root / "scripts" / "probe_login_page.py",
+          root / "scripts" / "verify_login_relay.py",
+          root / "verification" / "login-page-probe-0.6.2.json",
+          root / "verification" / "login-relay-static-0.6.2.json"]
 output = root / "releases"
 output.mkdir(exist_ok=True)
-bundle = output / "TripoMaxAI-0.6.2-development.zip"
+bundle = output / os.environ.get("TRIPOMAXAI_BUNDLE", "TripoMaxAI-0.6.2-development.zip")
+manifest_path = output / os.environ.get("TRIPOMAXAI_MANIFEST", "manifest.json")
 records = []
 with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(paths):
         relative = path.relative_to(root).as_posix()
         archive.write(path, "TripoMaxAI/" + relative)
         records.append({"path": relative, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-(output / "manifest.json").write_text(json.dumps({"version": "0.6.2", "stage": "single_plugin_bridge_merged_offline_verified", "files": records, "sha256": hashlib.sha256(bundle.read_bytes()).hexdigest()}, ensure_ascii=False, indent=2), encoding="utf-8")
+(manifest_path).write_text(json.dumps({"version": "0.6.2", "stage": "single_plugin_bridge_merged_offline_verified", "files": records, "sha256": hashlib.sha256(bundle.read_bytes()).hexdigest()}, ensure_ascii=False, indent=2), encoding="utf-8")
 print(str(bundle))
 
