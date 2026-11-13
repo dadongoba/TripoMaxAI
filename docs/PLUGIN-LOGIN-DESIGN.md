@@ -326,4 +326,73 @@ submitting ──probe assets.list──> logged_in ──> AutoConnectPolicy.lo
 - [Studio 会话适配器](STUDIO-SESSION-ADAPTER.md)、[账号设置](ACCOUNT-SETTINGS.md)
 - [设计决策](DECISIONS.md)
 
-> 状态：**设计评估完成，代码未动，真机未验收。** 另两件挂起事项不变：上一轮「启动 Max 后复跑 runtime 3/3 真机验收」仍待用户启动 3ds Max；十余轮成果仍未 `git commit`。
+> 状态（基线 `main` / `d3483a5`）：**设计评估完成，产品代码未动，真机未验收。**
+> 附录 A 是在实验分支 `feature/plugin-login` 上追加的 P0 探针实测结果，不属于基线交付。
+
+---
+
+## 附录 A · P0 探针实测结果（2026-11-14，分支 `feature/plugin-login`）
+
+### A.1 探针方式
+
+`scripts/probe_login_page.py`：独立 CDP 端口 **9333** + 独立临时 profile +
+headless Edge 157.0.4341.46，两阶段只读。阶段一 dump 未登录落地页；阶段二**只点击**
+「注册/登录」入口按钮以显示登录 UI，再 dump 一次。证据：
+`verification/login-page-probe-0.6.2.json`。
+
+安全项实测全为 `False`：`typed / submitted / codeSent / clickedSubmitOrSendCode /
+cookieRead / tokenRead / storageStateRead / callerProvidedJs / existing9223Touched`；
+唯一为真的是 `clickedLoginEntryOnly`。探针结束后 9333 已释放，9223 仍由原 Edge
+（pid 39996）独占，现场会话未被触碰。
+
+### A.2 实测结果（推翻了本文档正文的两处假设）
+
+| 项 | 实测 | 与正文假设的差别 |
+|---|---|---|
+| 登录入口 | 工作台右上角 `注册/登录` 按钮 | ✅ 落地页**直接渲染完整工作台**（Nuxt + `$request` 可用），不是独立登录路由 |
+| 登录 UI 形态 | **同页 modal**：`pathname` 始终 `/workspace/generate`，无新页面 | ✅ `_evaluate()` 的「唯一 host 页面」约束**满足**（`hostPageCount` 前后均为 1） |
+| 身份字段 | `<input maxlength="11" inputmode="numeric" placeholder="请输入您的手机号以继续">` | ⚠️ **国内站是手机号**，不是邮箱。§2.1 的 cn/ov 口径冲突已有定论 |
+| 验证码字段 | `<input placeholder="验证码">`，**没有 `maxlength="6"`** | ⚠️ 6 位格式必须在插件侧校验，不能依赖页面属性 |
+| 按钮 | `发送验证码`、`登录/注册` | ✅ 文案稳定，可作为固定脚本锚点 |
+| 密码登录 | **默认视图里没有任何密码输入框或「密码登录」按钮** | ❌ 正文 §5「邮箱 + 密码」在 cn 站默认不成立 |
+| 第三方 | `其他登录方式` 下只有 `使用微信登录` | ❌ 国际站的 6 种 OAuth 不适用于国内站 |
+| 选择器稳定性 | 两个输入框**都没有 `id` / `name`**，只有 placeholder | ⚠️ 官网改一句文案脚本即失效，`dom_changed` 降级是刚需 |
+| DOM 复杂度 | 无 shadow DOM；iframe 1 个（工作台自带，非登录弹窗） | ✅ 不需要穿透 shadow root |
+| 判定 | `loginFormDetected=true`、`identityField=phone`、`codeCandidates=["验证码"]`、`recommendation=proceed` | P0 六项采集门槛**已达成** |
+
+### A.3 对设计的修正（实施前必须吸收）
+
+1. **§0 / §5 的「验证码 vs 密码」对比要重读**：cn 站默认只有「手机号 + 短信验证码」，
+   验证码不是「可选的多方式之一」，而是**主路径**。它依然比密码干净（零存储），
+   但用户要的「密码登录用插件」在国内站**当前无入口**，见 A.4。
+2. **§5 登录方式矩阵改写**：主路径＝手机号验证码；第三方＝微信；
+   6 种 OAuth / 邮箱验证码 / API Key 属国际站或独立通道，不能并列写进 cn 的 UI。
+3. **§7.1 参数校验**：`identity` 改手机号（`^1[3-9]\d{9}$`、长度 11），不是邮箱正则；
+   `code` 仍为 `^\d{6}$`（页面无 maxlength，插件必须自己守）。
+   固定脚本的定位锚点从「name/id」改为 **placeholder 文案 + 结构相对位置**，
+   并在脚本里做「找到且在 modal 内」双条件，避免误填工作台其它输入框。
+4. **§2.1 表格加一列「cn 实测」**：验证码有效期、重发倒计时在国内站的页面文案
+   本次未采到（未点发送验证码），仍按官网帮助页的 60s / 5min 或 10min 做**保守可配置**，
+   不硬编码。
+5. **§7.5 成功判据不变**：`assets.list` 仍是唯一判据，不读 Cookie/Token。
+   登录 modal 与工作台同页，正好复用 `$request` 客户端。
+
+### A.4 仍未验证（进入 P2 前的硬门槛）
+
+- **密码登录入口是否存在**：`其他登录方式` 区本次只采到微信，未展开；
+  若 cn 站确实没有密码登录，用户「密码登录用插件」这一条只能落到国际站或 API Key，
+  需要用户重新裁定范围。
+- **Vue 受控输入是否吃原生 setter**：只读探针不写值，§7.3 的
+  setter + `input`/`change` 事件仍需在隔离环境用一个**假值**（非真实账号）验证，
+  且不得提交。
+- **发送验证码后的倒计时 / 过期文案**：需真实手机号才会触发，属登录动作，
+  本次刻意未做，也不能在未获用户明确同意前自动发码。
+- **headless 与有头窗口的 DOM 是否一致**：本次为 headless；
+  正式脚本运行在隐藏但有头的 Edge 里，需复验一次。
+
+### A.5 结论
+
+P0 通过，**固定脚本路线（C）在国内站技术可行**，且「同页 modal + 唯一 host 页面」
+使现有 `_evaluate()` 约束无需放宽。但产品范围要先和用户对齐：
+**国内站默认没有密码登录、第三方只有微信**，「多种登录方式」的实际可选面比
+国际站帮助中心描述的窄得多。

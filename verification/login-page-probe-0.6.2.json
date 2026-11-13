@@ -1,0 +1,2237 @@
+{
+  "probe": "login-ui-readonly-two-stage",
+  "timestamp": "2026-11-14T04:09:11+0800",
+  "region": "cn",
+  "host": "studio.tripo3d.com",
+  "url": "https://studio.tripo3d.com/workspace/generate",
+  "port": 9333,
+  "mode": "isolated-headless-edge",
+  "safety": {
+    "typed": false,
+    "submitted": false,
+    "codeSent": false,
+    "clickedSubmitOrSendCode": false,
+    "cookieRead": false,
+    "tokenRead": false,
+    "storageStateRead": false,
+    "callerProvidedJs": false,
+    "existing9223Touched": false,
+    "clickedLoginEntryOnly": true
+  },
+  "ok": true,
+  "profile": "C:\\Users\\JDWuX\\AppData\\Local\\Temp\\TripoMaxAI-login-probe-eh2o90a4",
+  "browserPid": 39080,
+  "browserVersion": "Edg/157.0.4341.46",
+  "pageTargetsBefore": [
+    {
+      "url": "edge://sync-confirmation-dialog/",
+      "type": "page"
+    },
+    {
+      "url": "https://studio.tripo3d.com/workspace/generate",
+      "type": "page"
+    }
+  ],
+  "domBefore": {
+    "href": "https://studio.tripo3d.com/workspace/generate",
+    "hostname": "studio.tripo3d.com",
+    "pathname": "/workspace/generate",
+    "title": "生成 3D 模型——图片 / 文本转 3D：快速、专业、免费 | Tripo Studio",
+    "readyState": "complete",
+    "nuxt": true,
+    "hasRequestClient": true,
+    "inputCount": 2,
+    "formCount": 0,
+    "iframeCount": 1,
+    "shadowHostCount": 0,
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "id": "",
+        "placeholder": "",
+        "autocomplete": "",
+        "ariaLabel": "",
+        "role": "",
+        "inputmode": "",
+        "maxlength": "",
+        "outer": "<input max=\"10\" type=\"file\" size=\"20\" class=\"opacity-0 cursor-pointer inset-0 absolute\" accept=\"image/png,image/webp,image/jpg,image/jpeg\">"
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "id": "",
+        "placeholder": "",
+        "autocomplete": "",
+        "ariaLabel": "",
+        "role": "",
+        "inputmode": "",
+        "maxlength": "",
+        "outer": "<input max=\"1\" type=\"file\" size=\"150\" accept=\".fbx,.obj,.stl,.glb\" class=\"opacity-0 cursor-pointer inset-0 absolute z-2\">"
+      }
+    ],
+    "buttons": [
+      {
+        "tag": "a",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/"
+      },
+      {
+        "tag": "button",
+        "text": "3D 工作台",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "a",
+        "text": "3D 工作台",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/generate"
+      },
+      {
+        "tag": "a",
+        "text": "首页",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/"
+      },
+      {
+        "tag": "a",
+        "text": "资产",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/assets"
+      },
+      {
+        "tag": "a",
+        "text": "活动",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/event"
+      },
+      {
+        "tag": "button",
+        "text": "注册/登录",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "ICP",
+        "id": "reka-popover-trigger-v-0-1",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "a",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/help.html"
+      },
+      {
+        "tag": "button",
+        "text": "升级",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "发送至 3D 软件",
+        "id": "reka-popover-trigger-v-0-2",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "a",
+        "text": "模型",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/generate"
+      },
+      {
+        "tag": "a",
+        "text": "智能拆分",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/segmentation"
+      },
+      {
+        "tag": "a",
+        "text": "部件补全",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/fill-parts"
+      },
+      {
+        "tag": "a",
+        "text": "重拓扑",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/retopology"
+      },
+      {
+        "tag": "a",
+        "text": "智能 UV",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/smart-uv"
+      },
+      {
+        "tag": "a",
+        "text": "贴图生成",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture"
+      },
+      {
+        "tag": "a",
+        "text": "编辑",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture-edit"
+      },
+      {
+        "tag": "a",
+        "text": "贴图放大",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture-upscale"
+      },
+      {
+        "tag": "a",
+        "text": "PBR",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture-pbr"
+      },
+      {
+        "tag": "a",
+        "text": "动画",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/rigging"
+      },
+      {
+        "tag": "button",
+        "text": "高精度模型",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "智能网格",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "switch",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "switch",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "公开",
+        "id": "",
+        "role": "combobox",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "v3.1 – 最高质量 预计等待更久",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "v3.1 – 最高质量 预计等待更久",
+        "id": "",
+        "role": "combobox",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "生成模型 50",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-popover-trigger-v-0-0-34",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "资产",
+        "id": "reka-tabs-v-0-0-10-trigger-assets",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-10-trigger-property",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-10-trigger-history",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-17-trigger-mine",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-17-trigger-collected",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      }
+    ],
+    "textHits": [
+      {
+        "tag": "div",
+        "text": "注册/登录",
+        "id": "",
+        "cls": "flex gap-1 items-center justify-center relative z-1"
+      },
+      {
+        "tag": "p",
+        "text": "发送至 3D 软件",
+        "id": "",
+        "cls": "text-3"
+      }
+    ],
+    "dialogs": [
+      {
+        "tag": "button",
+        "id": "reka-popover-trigger-v-0-1",
+        "role": "",
+        "state": "closed",
+        "cls": "text-3.5 px-3 border border-white-5 rounded-25 h-8 truncate transition box-borde",
+        "text": "ICP"
+      },
+      {
+        "tag": "button",
+        "id": "reka-popover-trigger-v-0-2",
+        "role": "",
+        "state": "closed",
+        "cls": "px-2.25 border border-white-5 rounded-25 flex gap-1 h-8 cursor-pointer whitespac",
+        "text": "发送至 3D 软件"
+      },
+      {
+        "tag": "span",
+        "id": "reka-popover-trigger-v-0-0-22",
+        "role": "",
+        "state": "open",
+        "cls": "",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-popover-trigger-v-0-0-5",
+        "role": "",
+        "state": "closed",
+        "cls": "group/advanced p-3 rounded-2 bg-white-5 flex w-full cursor-pointer items-center ",
+        "text": "几何与贴图"
+      },
+      {
+        "tag": "button",
+        "id": "reka-popover-trigger-v-0-0-34",
+        "role": "",
+        "state": "closed",
+        "cls": "p-2 rounded-4 size-8 data-[state=open]:text-purple-1 hover:bg-white-5",
+        "text": ""
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-10-trigger-assets",
+        "role": "tab",
+        "state": "active",
+        "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+        "text": "资产"
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-10-trigger-property",
+        "role": "tab",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+        "text": ""
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-10-trigger-history",
+        "role": "tab",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-tabs-v-0-0-10-content-assets",
+        "role": "tabpanel",
+        "state": "active",
+        "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+        "text": "上传 3D 模型 OBJ、FBX、STL、GLB 大小 ≤150MB"
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-17-trigger-mine",
+        "role": "tab",
+        "state": "active",
+        "cls": "focus-visible:outline-none c-gray-400 p-1.5 rounded-full data-[state=active]:c-b",
+        "text": ""
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-17-trigger-collected",
+        "role": "tab",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none p-1.5 rounded-full data-[state=active]:c-black data-[",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-popover-trigger-v-0-0-20",
+        "role": "",
+        "state": "closed",
+        "cls": "",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-tabs-v-0-0-10-content-property",
+        "role": "tabpanel",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-tabs-v-0-0-10-content-history",
+        "role": "tabpanel",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-popover-content-v-0-0-33",
+        "role": "dialog",
+        "state": "open",
+        "cls": "py-4 pl-10.5 pr-4 rounded-4 bg-[url('/images/workspace/feature-tips-bg.webp')] b",
+        "text": "智能拓扑网格 P2.0 干净、可编辑的四边面拓扑，适合游戏与网页应用"
+      }
+    ]
+  },
+  "loginEntryAction": {
+    "ok": true,
+    "data": {
+      "text": "注册/登录",
+      "id": "",
+      "href": "https://studio.tripo3d.com/workspace/generate",
+      "pathname": "/workspace/generate"
+    }
+  },
+  "pageTargetsAfter": [
+    {
+      "url": "edge://sync-confirmation-dialog/",
+      "type": "page"
+    },
+    {
+      "url": "https://studio.tripo3d.com/workspace/generate",
+      "type": "page"
+    }
+  ],
+  "domAfterPages": [
+    {
+      "href": "https://studio.tripo3d.com/workspace/generate",
+      "hostname": "studio.tripo3d.com",
+      "pathname": "/workspace/generate",
+      "title": "生成 3D 模型——图片 / 文本转 3D：快速、专业、免费 | Tripo Studio",
+      "readyState": "complete",
+      "nuxt": true,
+      "hasRequestClient": true,
+      "inputCount": 4,
+      "formCount": 0,
+      "iframeCount": 1,
+      "shadowHostCount": 0,
+      "inputs": [
+        {
+          "tag": "input",
+          "type": "file",
+          "name": "",
+          "id": "",
+          "placeholder": "",
+          "autocomplete": "",
+          "ariaLabel": "",
+          "role": "",
+          "inputmode": "",
+          "maxlength": "",
+          "outer": "<input max=\"10\" type=\"file\" size=\"20\" class=\"opacity-0 cursor-pointer inset-0 absolute\" accept=\"image/png,image/webp,image/jpg,image/jpeg\">"
+        },
+        {
+          "tag": "input",
+          "type": "file",
+          "name": "",
+          "id": "",
+          "placeholder": "",
+          "autocomplete": "",
+          "ariaLabel": "",
+          "role": "",
+          "inputmode": "",
+          "maxlength": "",
+          "outer": "<input max=\"1\" type=\"file\" size=\"150\" accept=\".fbx,.obj,.stl,.glb\" class=\"opacity-0 cursor-pointer inset-0 absolute z-2\">"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": "",
+          "id": "",
+          "placeholder": "请输入您的手机号以继续",
+          "autocomplete": "",
+          "ariaLabel": "",
+          "role": "",
+          "inputmode": "numeric",
+          "maxlength": "11",
+          "outer": "<input maxlength=\"11\" inputmode=\"numeric\" placeholder=\"请输入您的手机号以继续\" class=\"outline-none bg-transparent flex-1 min-w-0 placeholder:c-black-40\">"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "name": "",
+          "id": "",
+          "placeholder": "验证码",
+          "autocomplete": "",
+          "ariaLabel": "",
+          "role": "",
+          "inputmode": "",
+          "maxlength": "",
+          "outer": "<input placeholder=\"验证码\" class=\"border-transparent text-3 c-black px-4 py-3 border rounded-25 bg-black-10 h-10 w-full md:text-4 placeholder:c-black-40 md:px-6 md:h-15\">"
+        }
+      ],
+      "buttons": [
+        {
+          "tag": "a",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "button",
+          "text": "3D 工作台",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "a",
+          "text": "3D 工作台",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/generate"
+        },
+        {
+          "tag": "a",
+          "text": "首页",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "a",
+          "text": "资产",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/assets"
+        },
+        {
+          "tag": "a",
+          "text": "活动",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/event"
+        },
+        {
+          "tag": "button",
+          "text": "注册/登录",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "ICP",
+          "id": "reka-popover-trigger-v-0-1",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "a",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/help.html"
+        },
+        {
+          "tag": "button",
+          "text": "升级",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "发送至 3D 软件",
+          "id": "reka-popover-trigger-v-0-2",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "a",
+          "text": "模型",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/generate"
+        },
+        {
+          "tag": "a",
+          "text": "智能拆分",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/segmentation"
+        },
+        {
+          "tag": "a",
+          "text": "部件补全",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/fill-parts"
+        },
+        {
+          "tag": "a",
+          "text": "重拓扑",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/retopology"
+        },
+        {
+          "tag": "a",
+          "text": "智能 UV",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/smart-uv"
+        },
+        {
+          "tag": "a",
+          "text": "贴图生成",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/texture"
+        },
+        {
+          "tag": "a",
+          "text": "编辑",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/texture-edit"
+        },
+        {
+          "tag": "a",
+          "text": "贴图放大",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/texture-upscale"
+        },
+        {
+          "tag": "a",
+          "text": "PBR",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/texture-pbr"
+        },
+        {
+          "tag": "a",
+          "text": "动画",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "/workspace/rigging"
+        },
+        {
+          "tag": "button",
+          "text": "高精度模型",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "智能网格",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "switch",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "switch",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "公开",
+          "id": "",
+          "role": "combobox",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "v3.1 – 最高质量 预计等待更久",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "v3.1 – 最高质量 预计等待更久",
+          "id": "",
+          "role": "combobox",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "生成模型 50",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "reka-popover-trigger-v-0-0-34",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "资产",
+          "id": "reka-tabs-v-0-0-10-trigger-assets",
+          "role": "tab",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "reka-tabs-v-0-0-10-trigger-property",
+          "role": "tab",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "reka-tabs-v-0-0-10-trigger-history",
+          "role": "tab",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "reka-tabs-v-0-0-17-trigger-mine",
+          "role": "tab",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "reka-tabs-v-0-0-17-trigger-collected",
+          "role": "tab",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "id": "",
+          "role": "",
+          "ariaLabel": "Close",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "发送验证码",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "登录/注册",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "button",
+          "text": "使用微信登录",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "a",
+          "text": "使用条款",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "https://studio.tripo3d.com/terms.html"
+        },
+        {
+          "tag": "a",
+          "text": "隐私协议",
+          "id": "",
+          "role": "",
+          "ariaLabel": "",
+          "disabled": false,
+          "href": "https://studio.tripo3d.com/privacy.html"
+        }
+      ],
+      "textHits": [
+        {
+          "tag": "div",
+          "text": "注册/登录",
+          "id": "",
+          "cls": "flex gap-1 items-center justify-center relative z-1"
+        },
+        {
+          "tag": "p",
+          "text": "发送至 3D 软件",
+          "id": "",
+          "cls": "text-3"
+        },
+        {
+          "tag": "div",
+          "text": "发送验证码",
+          "id": "",
+          "cls": "flex gap-1 items-center justify-center relative z-1 wrapper-default"
+        },
+        {
+          "tag": "div",
+          "text": "登录/注册",
+          "id": "",
+          "cls": "flex gap-1 items-center justify-center relative z-1 wrapper-default"
+        },
+        {
+          "tag": "span",
+          "text": "其他登录方式",
+          "id": "",
+          "cls": "text-3.5 c-black-40 font-400 md:text-4"
+        },
+        {
+          "tag": "span",
+          "text": "使用微信登录",
+          "id": "",
+          "cls": "min-w-0 truncate"
+        }
+      ],
+      "dialogs": [
+        {
+          "tag": "button",
+          "id": "reka-popover-trigger-v-0-1",
+          "role": "",
+          "state": "closed",
+          "cls": "text-3.5 px-3 border border-white-5 rounded-25 h-8 truncate transition box-borde",
+          "text": "ICP"
+        },
+        {
+          "tag": "button",
+          "id": "reka-popover-trigger-v-0-2",
+          "role": "",
+          "state": "closed",
+          "cls": "px-2.25 border border-white-5 rounded-25 flex gap-1 h-8 cursor-pointer whitespac",
+          "text": "发送至 3D 软件"
+        },
+        {
+          "tag": "span",
+          "id": "reka-popover-trigger-v-0-0-22",
+          "role": "",
+          "state": "open",
+          "cls": "",
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "id": "reka-popover-trigger-v-0-0-5",
+          "role": "",
+          "state": "closed",
+          "cls": "group/advanced p-3 rounded-2 bg-white-5 flex w-full cursor-pointer items-center ",
+          "text": "几何与贴图"
+        },
+        {
+          "tag": "button",
+          "id": "reka-popover-trigger-v-0-0-34",
+          "role": "",
+          "state": "closed",
+          "cls": "p-2 rounded-4 size-8 data-[state=open]:text-purple-1 hover:bg-white-5",
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "id": "reka-tabs-v-0-0-10-trigger-assets",
+          "role": "tab",
+          "state": "active",
+          "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+          "text": "资产"
+        },
+        {
+          "tag": "button",
+          "id": "reka-tabs-v-0-0-10-trigger-property",
+          "role": "tab",
+          "state": "inactive",
+          "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "id": "reka-tabs-v-0-0-10-trigger-history",
+          "role": "tab",
+          "state": "inactive",
+          "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "id": "reka-tabs-v-0-0-10-content-assets",
+          "role": "tabpanel",
+          "state": "active",
+          "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+          "text": "上传 3D 模型 OBJ、FBX、STL、GLB 大小 ≤150MB"
+        },
+        {
+          "tag": "button",
+          "id": "reka-tabs-v-0-0-17-trigger-mine",
+          "role": "tab",
+          "state": "active",
+          "cls": "focus-visible:outline-none c-gray-400 p-1.5 rounded-full data-[state=active]:c-b",
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "id": "reka-tabs-v-0-0-17-trigger-collected",
+          "role": "tab",
+          "state": "inactive",
+          "cls": "focus-visible:outline-none p-1.5 rounded-full data-[state=active]:c-black data-[",
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "id": "reka-popover-trigger-v-0-0-20",
+          "role": "",
+          "state": "closed",
+          "cls": "",
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "id": "reka-tabs-v-0-0-10-content-property",
+          "role": "tabpanel",
+          "state": "inactive",
+          "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "id": "reka-tabs-v-0-0-10-content-history",
+          "role": "tabpanel",
+          "state": "inactive",
+          "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "id": "reka-popover-content-v-0-0-33",
+          "role": "dialog",
+          "state": "open",
+          "cls": "py-4 pl-10.5 pr-4 rounded-4 bg-[url('/images/workspace/feature-tips-bg.webp')] b",
+          "text": "智能拓扑网格 P2.0 干净、可编辑的四边面拓扑，适合游戏与网页应用"
+        },
+        {
+          "tag": "div",
+          "id": "",
+          "role": "",
+          "state": "open",
+          "cls": "bg-black-80 inset-0 fixed z-50 data-[state=closed]:animate-fade-out data-[state=",
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "id": "",
+          "role": "dialog",
+          "state": "open",
+          "cls": "left-1/2 top-1/2 fixed z-50 -translate-x-1/2 -translate-y-1/2 data-[state=closed",
+          "text": "开始创建 3D 模型 +86 发送验证码 登录/注册 其他登录方式 使用微信登录 继续操作表示您同意我们的 使用条款 和 隐私协议."
+        },
+        {
+          "tag": "h2",
+          "id": "reka-dialog-title-v-1",
+          "role": "",
+          "state": "",
+          "cls": "",
+          "text": ""
+        }
+      ]
+    }
+  ],
+  "domAfter": {
+    "href": "https://studio.tripo3d.com/workspace/generate",
+    "hostname": "studio.tripo3d.com",
+    "pathname": "/workspace/generate",
+    "title": "生成 3D 模型——图片 / 文本转 3D：快速、专业、免费 | Tripo Studio",
+    "readyState": "complete",
+    "nuxt": true,
+    "hasRequestClient": true,
+    "inputCount": 4,
+    "formCount": 0,
+    "iframeCount": 1,
+    "shadowHostCount": 0,
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "id": "",
+        "placeholder": "",
+        "autocomplete": "",
+        "ariaLabel": "",
+        "role": "",
+        "inputmode": "",
+        "maxlength": "",
+        "outer": "<input max=\"10\" type=\"file\" size=\"20\" class=\"opacity-0 cursor-pointer inset-0 absolute\" accept=\"image/png,image/webp,image/jpg,image/jpeg\">"
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "",
+        "id": "",
+        "placeholder": "",
+        "autocomplete": "",
+        "ariaLabel": "",
+        "role": "",
+        "inputmode": "",
+        "maxlength": "",
+        "outer": "<input max=\"1\" type=\"file\" size=\"150\" accept=\".fbx,.obj,.stl,.glb\" class=\"opacity-0 cursor-pointer inset-0 absolute z-2\">"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "",
+        "id": "",
+        "placeholder": "请输入您的手机号以继续",
+        "autocomplete": "",
+        "ariaLabel": "",
+        "role": "",
+        "inputmode": "numeric",
+        "maxlength": "11",
+        "outer": "<input maxlength=\"11\" inputmode=\"numeric\" placeholder=\"请输入您的手机号以继续\" class=\"outline-none bg-transparent flex-1 min-w-0 placeholder:c-black-40\">"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "",
+        "id": "",
+        "placeholder": "验证码",
+        "autocomplete": "",
+        "ariaLabel": "",
+        "role": "",
+        "inputmode": "",
+        "maxlength": "",
+        "outer": "<input placeholder=\"验证码\" class=\"border-transparent text-3 c-black px-4 py-3 border rounded-25 bg-black-10 h-10 w-full md:text-4 placeholder:c-black-40 md:px-6 md:h-15\">"
+      }
+    ],
+    "buttons": [
+      {
+        "tag": "a",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/"
+      },
+      {
+        "tag": "button",
+        "text": "3D 工作台",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "a",
+        "text": "3D 工作台",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/generate"
+      },
+      {
+        "tag": "a",
+        "text": "首页",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/"
+      },
+      {
+        "tag": "a",
+        "text": "资产",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/assets"
+      },
+      {
+        "tag": "a",
+        "text": "活动",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/event"
+      },
+      {
+        "tag": "button",
+        "text": "注册/登录",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "ICP",
+        "id": "reka-popover-trigger-v-0-1",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "a",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/help.html"
+      },
+      {
+        "tag": "button",
+        "text": "升级",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "发送至 3D 软件",
+        "id": "reka-popover-trigger-v-0-2",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "a",
+        "text": "模型",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/generate"
+      },
+      {
+        "tag": "a",
+        "text": "智能拆分",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/segmentation"
+      },
+      {
+        "tag": "a",
+        "text": "部件补全",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/fill-parts"
+      },
+      {
+        "tag": "a",
+        "text": "重拓扑",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/retopology"
+      },
+      {
+        "tag": "a",
+        "text": "智能 UV",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/smart-uv"
+      },
+      {
+        "tag": "a",
+        "text": "贴图生成",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture"
+      },
+      {
+        "tag": "a",
+        "text": "编辑",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture-edit"
+      },
+      {
+        "tag": "a",
+        "text": "贴图放大",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture-upscale"
+      },
+      {
+        "tag": "a",
+        "text": "PBR",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/texture-pbr"
+      },
+      {
+        "tag": "a",
+        "text": "动画",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "/workspace/rigging"
+      },
+      {
+        "tag": "button",
+        "text": "高精度模型",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "智能网格",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "switch",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "switch",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "公开",
+        "id": "",
+        "role": "combobox",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "v3.1 – 最高质量 预计等待更久",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "v3.1 – 最高质量 预计等待更久",
+        "id": "",
+        "role": "combobox",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "生成模型 50",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-popover-trigger-v-0-0-34",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "资产",
+        "id": "reka-tabs-v-0-0-10-trigger-assets",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-10-trigger-property",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-10-trigger-history",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-17-trigger-mine",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "reka-tabs-v-0-0-17-trigger-collected",
+        "role": "tab",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "id": "",
+        "role": "",
+        "ariaLabel": "Close",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "发送验证码",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "登录/注册",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "text": "使用微信登录",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": ""
+      },
+      {
+        "tag": "a",
+        "text": "使用条款",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "https://studio.tripo3d.com/terms.html"
+      },
+      {
+        "tag": "a",
+        "text": "隐私协议",
+        "id": "",
+        "role": "",
+        "ariaLabel": "",
+        "disabled": false,
+        "href": "https://studio.tripo3d.com/privacy.html"
+      }
+    ],
+    "textHits": [
+      {
+        "tag": "div",
+        "text": "注册/登录",
+        "id": "",
+        "cls": "flex gap-1 items-center justify-center relative z-1"
+      },
+      {
+        "tag": "p",
+        "text": "发送至 3D 软件",
+        "id": "",
+        "cls": "text-3"
+      },
+      {
+        "tag": "div",
+        "text": "发送验证码",
+        "id": "",
+        "cls": "flex gap-1 items-center justify-center relative z-1 wrapper-default"
+      },
+      {
+        "tag": "div",
+        "text": "登录/注册",
+        "id": "",
+        "cls": "flex gap-1 items-center justify-center relative z-1 wrapper-default"
+      },
+      {
+        "tag": "span",
+        "text": "其他登录方式",
+        "id": "",
+        "cls": "text-3.5 c-black-40 font-400 md:text-4"
+      },
+      {
+        "tag": "span",
+        "text": "使用微信登录",
+        "id": "",
+        "cls": "min-w-0 truncate"
+      }
+    ],
+    "dialogs": [
+      {
+        "tag": "button",
+        "id": "reka-popover-trigger-v-0-1",
+        "role": "",
+        "state": "closed",
+        "cls": "text-3.5 px-3 border border-white-5 rounded-25 h-8 truncate transition box-borde",
+        "text": "ICP"
+      },
+      {
+        "tag": "button",
+        "id": "reka-popover-trigger-v-0-2",
+        "role": "",
+        "state": "closed",
+        "cls": "px-2.25 border border-white-5 rounded-25 flex gap-1 h-8 cursor-pointer whitespac",
+        "text": "发送至 3D 软件"
+      },
+      {
+        "tag": "span",
+        "id": "reka-popover-trigger-v-0-0-22",
+        "role": "",
+        "state": "open",
+        "cls": "",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-popover-trigger-v-0-0-5",
+        "role": "",
+        "state": "closed",
+        "cls": "group/advanced p-3 rounded-2 bg-white-5 flex w-full cursor-pointer items-center ",
+        "text": "几何与贴图"
+      },
+      {
+        "tag": "button",
+        "id": "reka-popover-trigger-v-0-0-34",
+        "role": "",
+        "state": "closed",
+        "cls": "p-2 rounded-4 size-8 data-[state=open]:text-purple-1 hover:bg-white-5",
+        "text": ""
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-10-trigger-assets",
+        "role": "tab",
+        "state": "active",
+        "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+        "text": "资产"
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-10-trigger-property",
+        "role": "tab",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+        "text": ""
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-10-trigger-history",
+        "role": "tab",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none group flex flex-1 gap-1 h-full items-center justify-c",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-tabs-v-0-0-10-content-assets",
+        "role": "tabpanel",
+        "state": "active",
+        "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+        "text": "上传 3D 模型 OBJ、FBX、STL、GLB 大小 ≤150MB"
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-17-trigger-mine",
+        "role": "tab",
+        "state": "active",
+        "cls": "focus-visible:outline-none c-gray-400 p-1.5 rounded-full data-[state=active]:c-b",
+        "text": ""
+      },
+      {
+        "tag": "button",
+        "id": "reka-tabs-v-0-0-17-trigger-collected",
+        "role": "tab",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none p-1.5 rounded-full data-[state=active]:c-black data-[",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-popover-trigger-v-0-0-20",
+        "role": "",
+        "state": "closed",
+        "cls": "",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-tabs-v-0-0-10-content-property",
+        "role": "tabpanel",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-tabs-v-0-0-10-content-history",
+        "role": "tabpanel",
+        "state": "inactive",
+        "cls": "focus-visible:outline-none flex-1 overflow-hidden",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "reka-popover-content-v-0-0-33",
+        "role": "dialog",
+        "state": "open",
+        "cls": "py-4 pl-10.5 pr-4 rounded-4 bg-[url('/images/workspace/feature-tips-bg.webp')] b",
+        "text": "智能拓扑网格 P2.0 干净、可编辑的四边面拓扑，适合游戏与网页应用"
+      },
+      {
+        "tag": "div",
+        "id": "",
+        "role": "",
+        "state": "open",
+        "cls": "bg-black-80 inset-0 fixed z-50 data-[state=closed]:animate-fade-out data-[state=",
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "id": "",
+        "role": "dialog",
+        "state": "open",
+        "cls": "left-1/2 top-1/2 fixed z-50 -translate-x-1/2 -translate-y-1/2 data-[state=closed",
+        "text": "开始创建 3D 模型 +86 发送验证码 登录/注册 其他登录方式 使用微信登录 继续操作表示您同意我们的 使用条款 和 隐私协议."
+      },
+      {
+        "tag": "h2",
+        "id": "reka-dialog-title-v-1",
+        "role": "",
+        "state": "",
+        "cls": "",
+        "text": ""
+      }
+    ]
+  },
+  "verdict": {
+    "sameHost": true,
+    "uniqueStudioPageBefore": true,
+    "uniqueStudioPageAfter": true,
+    "pageCountBefore": 2,
+    "pageCountAfter": 2,
+    "hostPageCountBefore": 1,
+    "hostPageCountAfter": 1,
+    "loginEntryDetected": true,
+    "loginEntryClicked": true,
+    "loginFormDetected": true,
+    "loginUiIsSamePageModal": true,
+    "loginOpensSeparatePage": false,
+    "loginRouteChanged": false,
+    "loginPathnameAfter": "/workspace/generate",
+    "identityField": "phone",
+    "textInputCandidates": [
+      "请输入您的手机号以继续",
+      "验证码"
+    ],
+    "identityCandidates": [
+      "请输入您的手机号以继续"
+    ],
+    "codeCandidates": [
+      "验证码"
+    ],
+    "passwordCandidates": [],
+    "loginButtonCandidates": [
+      "注册/登录",
+      "发送验证码",
+      "登录/注册",
+      "使用微信登录"
+    ],
+    "modalOrIframe": true,
+    "shadowDom": false,
+    "nuxtClientAvailable": true,
+    "recommendation": "proceed: fixed login scripts can be designed from this evidence"
+  }
+}
