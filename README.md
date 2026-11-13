@@ -25,6 +25,7 @@
 | [单一插件融合与旧插件卸载](docs/BRIDGE-MERGE.md) | 60630 归属、安装接管、一键卸载与验收边界 |
 | [来源记录](references/README.md) | 原项目参考、Bridge 快照和哈希 |
 | [UI 分支路线与探针计划](docs/BRANCH-ROUTES.md) | 自建 UI 的候选容器（R1–R3）与数据层（R4/R5）、探针与决策闸口 |
+| [官方 API v3 功能面对照表](docs/API-V3-COVERAGE.md) | R4 数据层调研：v3 端点清单与项目功能覆盖缺口 |
 
 ## 本地目录
 

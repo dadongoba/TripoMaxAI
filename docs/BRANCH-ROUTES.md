@@ -22,7 +22,7 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
 | R1 | UI | 自建 Web 前端 + auroraview `QtWebView` 停靠进 Max | [loonghao/auroraview](https://github.com/loonghao/auroraview)（Rust+Python，pip 装） | 首选探针 |
 | R2 | UI | 自建 Web 前端 + C++ gup 内嵌 WebView2 | [cl0nazepamm/maxjs](https://github.com/cl0nazepamm/maxjs)（MIT，Max 2026 实机可用）；MaxAgent（闭源，示范 .gup + WebView2Loader.dll 分发） | R1 失败才立项 |
 | R3 | UI | 自建 Web 前端 + 独立外窗（auroraview HWND / pywebview） | 同 R1 | 容器保底，UI 仍是自建 |
-| R4 | 数据 | 官方 API v3 直调（登录退化为 API Key） | [VAST-AI-Research/tripo-3d-for-blender](https://github.com/VAST-AI-Research/tripo-3d-for-blender)（MIT，官方样板） | 与 R1/R3 正交，并行测试 |
+| R4 | 数据 | 官方 API v3 直调（登录退化为 API Key） | [VAST-AI-Research/tripo-3d-for-blender](https://github.com/VAST-AI-Research/tripo-3d-for-blender)（MIT，官方样板） | **出局**：2026-11-14 用户裁定不实施，避免浪费资源（详见 G3） |
 | R5 | 数据 | 现有 Studio 后台会话（无头 Edge + 固定模板脚本） | — | 现状，作对照与回退 |
 | 淘汰 | UI | 嵌入 Studio 页面（WebView2 / QtWebEngine 套壳） | — | 违背「UI 自建」硬需求，出局 |
 | 淘汰 | UI | QtWebEngine 直接嵌自建页面 | — | 撞 `studioRenderingIssue` 已记录的 5.15 渲染问题，不重蹈 |
@@ -46,6 +46,14 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
 
 证据落 `verification/branch-routes-probe-r1.json`（沿用现有证据命名惯例），探针脚本放 `scripts/`，**P0–P1 可以先在 Max 外做，P2 起必须真机**。
 
+### R1 探针进度（2026-11-14）
+
+- **P0 通过**：Max 2024 内嵌 Python 3.10 + PySide2（含 QtWebEngine pyd，但 auroraview 底层是 **WebView2**/wry，不碰 QtWebEngine，渲染风险排除）；wheel `cp38-abi3-win_amd64` 与 Python 3.10 兼容；本机 WebView2 Runtime（EdgeWebView 157）在位。
+- **P1 通过**：独立窗口可起、WebView2 运行时真实初始化（msedgewebview2.exe 子进程实证）、WM_CLOSE 干净退出。像素级渲染正确性留待 P2 目视确认。
+- **新集成约束**：wry 0.54.4 对 `file://` URI 直接 panic（`InvalidUri`），自建前端必须由本地回环 HTTP 服务提供（与 Bridge 60630 同模式，需在 P4 验证端口共存策略）。
+- 证据：`verification/branch-routes-probe-r1.json`；脚本 `scripts/probe_p1_auroraview.py` + `probe_p1_child.py`。
+- R4 数据层对照已完成初版：[官方 API v3 功能面对照表](API-V3-COVERAGE.md)——核心工作流全覆盖，展UV/局部重绘/纹理放大/独立 PBR 四项为缺口。
+
 ## 4. R2：C++ gup + WebView2（备胎）
 
 原理：参照 max.js 的嵌入实现（WebView2 + HWND 重父 + 共享内存同步），为 Max 2024 编译 `.gup`。max.js 源码（MIT）可抄嵌入协议，但它是 Three.js 视口插件，剥离其渲染部分只取 WebView2 宿主骨架仍需 C++/CMake 功课。
@@ -62,7 +70,9 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
 - 代价：窗口分离、Alt-Tab 往返；失去 dock 吸附。**这正是现状路线的 UI 痛点，只是把「别人的网页」换成「自己的网页」**。
 - 探针：仅 P1 + 通信 + 与 60630 并存，半天量级。
 
-## 6. 数据层：R4 与 R5 并行测试
+## 6. 数据层：R4 已出局，R5 为唯一数据层（2026-11-14 用户裁定）
+
+原计划 R4（官方 API）与 R5（Studio 会话）并行测试；用户裁定 R4 不实施，避免浪费资源。以下对照表保留为决策依据。
 
 UI 层决策（R1/R2/R3）不感知数据层，两者通过统一命令契约衔接（对齐 `contracts/studio-channel.json` 的既有语义）。
 
@@ -82,7 +92,7 @@ R4 不要求立即替换 R5：可以先建对照表，功能面结论出来再�
 |---|---|---|
 | G1 | P0–P3 完成后 | R1 全过 → 主线；P1 过 P2 败 → R3 主线 + 记录停靠缺口；P1 败 → R2 立项评估 |
 | G2 | R3 主线落地后 | 若「不停靠」实际使用中成为高频痛点，重启 R2 评估 |
-| G3 | R4 对照表完成后 | 功能面覆盖核心工作流 → R4 升主数据层；不足 → R5 主 + R4 补 |
+| G3 | R4 对照表完成后 | **已关闭（2026-11-14 用户裁定）**：R4 整体不实施——四个功能缺口（展UV/局部重绘/纹理放大/独立 PBR）注定它只能当备胎，双数据层契约与计费对接的工程量不划算。R5 为唯一数据层；对照表（[API-V3-COVERAGE.md](API-V3-COVERAGE.md)）保留为决策依据，将来重启 R4 时从 0 积分的 `GET /v3/account/balance` 只读探针起步 |
 
 ## 8. 验收边界
 

@@ -4,7 +4,7 @@
   "timezone": "Asia/Shanghai",
   "project": "TripoMaxAI",
   "designVersion": "0.5",
-  "checks": 434,
+  "checks": 445,
   "errors": [],
   "referenceFiles": 82,
   "referencePythonFilesParsed": 68,

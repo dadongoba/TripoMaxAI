@@ -225,16 +225,31 @@
       "R3": "own_frontend_external_window_fallback"
     },
     "dataLayerCandidates": {
-      "R4": "official_api_v3_api_key_login",
-      "R5": "studio_headless_session_current"
+      "R4": "eliminated_2026-11-14_user_ruling_no_implementation",
+      "R5": "studio_headless_session_current_primary_and_only"
     },
     "eliminated": [
       "embed_studio_page_webview_shell",
       "qtwebengine_5_15_embed_conflicts_studioRenderingIssue"
     ],
     "probes": ["P0_env", "P1_standalone", "P2_dock", "P3_bind_api", "P4_coexist", "P5_real_max"],
+    "probeResults": {
+      "P0_env": "passed_max_python_3_10_auroraview_webview2_backend_abi3_compatible",
+      "P1_standalone": "passed_window_and_webview2_runtime_verified_file_uri_unsupported_use_local_http",
+      "renderingVisuallyConfirmed": false,
+      "evidence": "verification/branch-routes-probe-r1.json",
+      "probeScripts": ["scripts/probe_p1_auroraview.py", "scripts/probe_p1_child.py"]
+    },
+    "apiV3Coverage": {
+      "design": "docs/API-V3-COVERAGE.md",
+      "coreWorkflowCovered": true,
+      "gaps": ["uv_smart_unwrap", "brush_repaint", "texture_upscale", "standalone_pbr"],
+      "userRuling": "not_implemented_2026-11-14_avoid_wasted_resources_archived_as_decision_basis",
+      "runtimeValidated": false,
+      "paidTasksSubmitted": false
+    },
     "gates": ["G1_after_P0_P3", "G2_if_docking_pain", "G3_api_coverage_table"],
-    "evidence": "verification/branch-routes-probe-r1.json (planned)",
+    "evidence": "verification/branch-routes-probe-r1.json",
     "design": "docs/BRANCH-ROUTES.md",
     "runtimeValidated": false
   },
