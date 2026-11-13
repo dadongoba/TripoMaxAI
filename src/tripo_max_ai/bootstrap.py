@@ -10,6 +10,8 @@ _host = None
 
 def register(data_root=None, show=True):
     global _panel, _host
+    from .proxy_runtime import auto_start
+    auto_start()  # 代理可选：未配置订阅或启动失败时保持直连，不阻断插件加载
     if _panel is not None:
         if show:
             _panel.show()
@@ -51,3 +53,5 @@ def unregister():
     if _host is not None:
         _host.close()
         _host = None
+    from .proxy_runtime import auto_stop
+    auto_stop()
