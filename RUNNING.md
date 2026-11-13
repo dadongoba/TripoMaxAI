@@ -1,12 +1,12 @@
-# TripoMaxAI 0.6.1 开发版
+# TripoMaxAI 0.6.2 开发版
 
 本版包含四个 AI 工作流的界面、请求、任务记录与 Max 应用代码。**尚未在 Max 和真实云账户中验证这些新增流程。** 当前已打开的旧版面板不会自动更新。
 
 ## 安装
 
-在 Max 2024 使用 Scripting → Run Script，选择本项目根目录的 `install.ms`，或将该文件拖入 Max 视口。保留整个项目目录，不要单独复制安装脚本。安装到用户 scripts/tripo_max_ai，配置独立 startup/tripo_max_ai_loader.py，原 Tripo Bridge 保留。插件数据在用户 scripts/TripoMaxAI_data。
+在 Max 2024 使用 Scripting → Run Script，选择本项目根目录的 `install.ms`，或将该文件拖入 Max 视口。保留整个项目目录，不要单独复制安装脚本。安装到用户 scripts/tripo_max_ai，配置独立 startup/tripo_max_ai_loader.py。安装时会先停止并备份旧的独立 Tripo Bridge，再停用它的 startup loader 与宏；TripoMaxAI 是唯一插件，内置导入服务独占 60630。详见 [单一插件融合](docs/BRIDGE-MERGE.md)。插件数据在用户 scripts/TripoMaxAI_data。
 
-再次安装先备份本插件旧文件，然后卸载本次面板并加载新版本。应看到标题 `TripoMaxAI · 0.6.1 开发版`。
+再次安装先备份本插件旧文件，然后卸载本次面板并加载新版本。应看到标题 `TripoMaxAI · 0.6.2 开发版`。
 
 ## 功能说明
 
@@ -40,7 +40,7 @@
 
 ## Tripo Studio
 
-Studio 页当前显示原生资产列表，支持已有资产读取、筛选与翻页。登录及官网操作在独立 Edge 中进行；需要现在发送模型到 Max 时，继续使用官网原版 Bridge 功能。详见 [原生 Studio 资产页](docs/STUDIO-NATIVE-ASSETS.md)。
+Studio 页当前显示原生资产列表，支持已有资产读取、筛选与翻页。登录及官网操作在独立 Edge 中进行。把模型放进 Max 工程有两条路：插件自己的「发送到 Max / 导出当前模型到 Max」直接下载后交给原版 importer 队列，不依赖 Bridge 小窗口；官网 ASSETS 面板的「导出」按钮则通过 60630 WebSocket 分块传输，必须保持那个小窗口开启。两条路的完整机制、取舍与未验证边界见 [导出模型到 Max 工程](docs/STUDIO-EXPORT-TO-MAX.md)。区域下拉可选「国际 Studio · 只读会话」，本机需启用内置代理才能访问国际站，详见 [国际版 Studio 接入](docs/STUDIO-INTL.md)。国内区功能详见 [原生 Studio 资产页](docs/STUDIO-NATIVE-ASSETS.md)。Studio 页的「连接 3ds Max」按钮会替你打开官网的 3ds Max Bridge 连接窗口，说明见 [连接 3ds Max Bridge 窗口](docs/STUDIO-BRIDGE-CONNECT.md)。
 
 ## 展UV
 
@@ -84,9 +84,9 @@ UV 或槽位不能对应时保留结果分支，不把整模型重新导入当�
 
 ## Studio / API 模式（0.6.0）
 
-Studio 改为自己的 Qt 资产界面，使用独立 Edge 会话及外部 Python，不加载 Max 的 QWebEngine。API 保留原工作区与全局 Key。默认国内 Studio，端口 9223，原版 Bridge 为 60630。详情见 [原生 Studio 资产页](docs/STUDIO-NATIVE-ASSETS.md)。
+Studio 改为自己的 Qt 资产界面，使用独立 Edge 会话及外部 Python，不加载 Max 的 QWebEngine。API 保留原工作区与全局 Key。默认国内 Studio，端口 9223，TripoMaxAI 内置导入服务为 60630。详情见 [原生 Studio 资产页](docs/STUDIO-NATIVE-ASSETS.md)。
 
-本轮下载与自动发送按钮禁用；已有网页生成、处理、发送功能可在独立 Studio 中操作。旧的网页精简与布局修补不再用于当前主页面。
+0.6.0 时下载与自动发送按钮仍禁用，0.6.2 已接入真实导出链路（见下文）。已有网页生成、处理、发送功能可在独立 Studio 中操作。旧的网页精简与布局修补不再用于当前主页面。
 
 
 0.5.1 已增加默认工作台页与九项工具入口，点击在独立 Studio 窗口打开。详见 [工作台入口](docs/STUDIO-WORKBENCH-ENTRIES.md)。
@@ -96,3 +96,76 @@ Studio 改为自己的 Qt 资产界面，使用独立 Edge 会话及外部 Pytho
 
 
 0.6.1 修复调试端口超时但未监听时不启动 Edge 的问题，并增加连接诊断。请先登录独立 Edge，再连接 / 刷新，确认会话已连接后才生成。详见 [连接修复](docs/STUDIO-CONNECTION-FIX.md)。
+
+## 0.6.2 资产导出与传入 Max（2026-11-13）
+
+Studio 资产页的「下载模型」「发送到 Max」已接入，不再是禁用占位按钮：
+
+- 选中资产后点击任一按钮，会弹窗确认将创建**一次真实 Studio FBX 导出**，可能消耗导出额度或计费；浏览和翻页不会触发导出。
+- 导出提交后每 8 秒查询一次进度；成功后自动通过 `download_with_name` 重新获取授权地址并下载，校验 ZIP / FBX 文件头，超过 2 GB 拒绝写入。
+- 「发送到 Max」在下载完成后把文件交给内置导入队列；加入队列不代表已导入成功，仍需在 Max 确认几何与材质。
+- 提交超时或结果未知时记为 submission_unknown，不重试、不自动重复导出；需先在 Studio 核对，再通过按钮重置本地状态。
+- 代理运行时拆成两段：后台线程启动内核（订阅拉取最坏 50 秒，不占用 Max 主线程），Max 主线程用 Qt 定时器完成进程级注入；`NO_PROXY` 改为合并用户原有白名单，卸载时完整还原。详见 [本地代理运行时](docs/PROXY-RUNTIME.md)。
+- 本版没有启动 Max、没有提交任何真实导出；代理内核与订阅已在本机做过只读连通性测试，但没有在 Max 进程内验证。导出参数接受情况、结果接收与代理对宿主其它插件的影响仍需用户手动验证。
+
+## 0.6.2 国际版 Studio 只读会话（2026-11-13）
+
+本机只读实测：**不通过插件，5 个 `*.tripo3d.ai` 域名全部超时；启用插件内置代理后，国际 Studio、官网与两个 API 主机均可访问**（401 / 404 是正常业务响应，不是连通失败）。测试只发匿名 GET，没有登录、没有生成、没有导出、没有消耗额度。
+
+- 区域下拉的「国际 Studio · 只读会话」已可用：打开 / 复用独立 Edge、连接诊断、工作台导航、资产列表读取。
+- 国际站前端的 176 个公开 chunk 命中同一套 `$request` + `/v2/studio/*` 接口面；这只是静态证据，登录态与响应字段尚未在 Max 中采样。
+- 文生模型、导出、下载、发送到 Max 在国际区**明确拒绝**（UI 与会话进程各拦一次），避免误发付费任务。
+- 代理健康检查地址从实测 TLS 断连的 `cdn.tripo3d.ai` 改为稳定返回 200 的 `www.tripo3d.ai`，否则 fallback 组会把所有节点误判为失败。
+
+完整证据与未验收清单见 [国际版 Studio 接入](docs/STUDIO-INTL.md) 和 [只读记录](verification/studio-intl-readonly-0.6.2.json)。
+
+## 可选后台 Studio 会话（0.6.2，默认关闭）
+
+在 Studio 页「会话设置」勾选「后台运行」后，插件启动的独立 Edge 照常常驻，但所有顶层窗口（含官网 Bridge 小窗口）会按记录的 PID 隐藏，桌面与任务栏都不出现。默认不勾选时行为与之前完全一致。
+
+- 只有登录、用户主动点开的官网工具 / 工作台、计费确认与排障会升窗；资产读取、生成、导出、下载、连接 Bridge 与诊断全部后台执行。
+- 登录完成后「连接 / 刷新」读取资产成功会自动收回后台；也可用「显示窗口」「收回后台」「重新打开登录窗口」「退出后台会话」手动控制。
+- 浏览器被关或 Edge 退出时，worker 内的看门狗用同一持久化 profile 自动重建并隐藏；登录态通常保留，但 Bridge 需重新连接，进行中的付费任务不会被自动重跑。
+- 进程与状态：`data_root/studio_browser_profile`、`data_root/studio_session_state.json`（只存 PID，无凭证）；退出插件时关闭自己启动的隐藏 Edge，可勾选「退出插件后保留后台浏览器」。
+- 不改动日常浏览器：独立 profile、不改默认浏览器与系统代理；代价是多一组 Edge 进程占用与 9223 端口。
+- 验证边界：离线自检查 72 项 / 0 错误（`scripts/verify_background_session.py`），既有启动回归 9 项通过；**真机窗口隐藏、Bridge 心跳、WebGL 视口与自动恢复时序均未在 3ds Max 中验收**，详见 [后台会话设计](docs/STUDIO-BACKGROUND-SESSION.md) 第七节。
+
+## 单插件融合与旧插件卸载
+
+0.6.2 起 TripoMaxAI 是唯一插件。原独立 `Tripo3d_3dsMax_Bridge` 的全部能力已作为 `tripo_max_ai/upstream_bridge` 内置，本机 `127.0.0.1:60630` 导入服务由 `tripo_max_ai.bootstrap.register()` 启动、`unregister()` 停止；菜单与宏统一为 `TripoMaxAI` / `OpenTripoMaxAI`，宏动作指向主面板 `show_panel()`。
+
+- 安装 `install.ms` 时，`install.py` 会先停止旧插件运行时、等待 60630 释放、备份其 startup loader 与宏到 `TripoMaxAI_data/legacy_bridge_backup/<stamp>/`，再写入惰性桩禁止其自启动，最后才启动内置服务。结果写入 `TripoMaxAI_data/bridge_merge.json`。**不删除旧文件**，可随时回滚。
+- 需要彻底移除旧插件：在 Max 中运行项目根目录 `uninstall_legacy_bridge.ms`（同目录保留 `uninstall_legacy_bridge.py`）。它先停止旧服务、只移除名为 `Tripo Bridge` 的旧菜单，再备份并删除旧插件目录、旧 loader、旧宏；报告写入 `TripoMaxAI_data/legacy_uninstall_report.json`。**不触碰 TripoMaxAI 本体**。
+- 卸载后请重启 3ds Max：此时只有一个插件、一个菜单、一个 60630 监听者。
+- 详见 [单一插件融合文档](docs/BRIDGE-MERGE.md)；离线证据见 [融合自检查记录](verification/bridge-merge-static-0.6.2.json)。**真机接管 60630、官网 Bridge 小窗口连接与导出入队尚未在 Max 中验收。**
+
+## 菜单持久化与一键安装反馈（0.6.2）
+
+旧独立插件的菜单与宏曾被写进 Max 的用户 UI 配置（`MaxStartUI.mnux`、`usermacros/Tripo Bridge-OpenBridge.mcr`），所以重启后长驻；本插件此前只用 `menuMan.createMenu()` 在内存里建菜单、用 `macros.new()` 注册宏，两者都不落盘，于是出现「旧菜单还在、新菜单不在」。
+
+本版新增 `tripo_max_ai/menu_persistence.py`（仅 Max 2022–2024 的 menuMan 路径）：
+
+- 安装/启动时把 `TripoMaxAI` 菜单写入当前激活的 `.mnux`（`getMenuFile()` → `saveMenuFile()`），并从内存与磁盘配置中移除残留的 `Tripo Bridge` 条目。
+- 覆盖前把原 `.mnux` 复制到 `TripoMaxAI_data/menu_backups/<stamp>/`；菜单文件无法解析或备份失败时**不写入**，只回退为原来的内存菜单，不破坏用户 UI 配置。
+- 在 `usermacros` 写入 `TripoMaxAI-OpenTripoMaxAI.mcr`（幂等，内容不同时先备份），保证菜单项指向的宏重启后仍存在。
+- `install.ms` 恢复一键安装的可见反馈：成功弹窗、失败弹窗（`getCurrentException()`）；`installation.json` 新增 `menu` 字段记录只读复核结果（内存菜单 / 磁盘配置 / 宏文件）。
+- 2025+ 的 CUI `#cuiRegisterMenus` 路径未改动，也未实测；本修复只针对 3ds Max 2024。
+
+离线证据见 [菜单持久化自检查](verification/menu-persistence-static-0.6.2.json)。**真机重启后菜单是否长驻、`.mnux` 是否被 Max 正确保存、菜单点击是否打开主面板，仍需在 Max 中验收。**
+
+### 重启报错修复（2026-11-14，0.6.2 第二个补丁）
+
+重启后点击菜单报 `ModuleNotFoundError: No module named 'tripo_max_ai'`：3ds Max **忽略 startup 目录中的 `.py`，只执行 `.ms`**（Autodesk *Creating Startup Scripts*），此前的 `tripo_max_ai_loader.py` 从未在重启时运行，`sys.path` 与 `register()` 双双缺位。修复新增 `TripoMaxAI_startup.ms` 启动桥（`python.ExecuteFile` 调 loader）、`tripo_max_ai/launcher.py` 自引导宏入口（自己补 `sys.path`，必要时就地注册），并把磁盘宏与运行时宏统一指向 launcher；`startup_status.json` / `launcher_status.json` 用于无 GUI 验收。`hotfix.ms` 可在当前会话免重启生效。详见 [融合文档第 8 节](docs/BRIDGE-MERGE.md)。
+
+## 单一面板与登录后自动连接（0.6.2，2026-11-14）
+
+此前融合只合并了服务，UI 仍是「一个插件、两个窗口」：主面板与 Studio 页里的两个按钮会调 `show_bridge_panel()` 弹出独立的 Bridge dock。本版把上游导入服务的内容 widget 直接嵌进主面板第三个页签「导入服务」；融合模式 `embed_panel=True` 时上游 shell 不再 `addDockWidget`，两个旧按钮改为切到该页签，`BridgeAdapter.show_bridge_panel()` 也只切页签（保留兼容别名）。**菜单、宏、60630 服务归属不变**。
+
+自动连接分两层：插件侧 60630 服务本来就随 `register()` 自启；缺的是官网 DCC 开关。新增纯逻辑 `bridge_autoconnect.py` 看门狗：
+
+- 只在**登录 / 会话就绪**后武装（资产读取成功、会话打开 / 工作台切换成功），绝不主动启动浏览器、不登录、不提交任务；国际站不启用。
+- 武装后立即幂等点一次官网开关（`already_on` 不会误关）；瞬态失败按 2 / 5 / 10 / 20 / 30 秒退避，认证或区域错误停止并提示重新登录。
+- 开关已开但 WS 20 秒未连上会再检查一次；从「已连接」掉线立即重连；60630 服务掉线时按 10 秒冷却幂等自愈。
+- 会话设置里可关（`studioSessionAutoBridge`，默认开）；「立即连接 3ds Max」按钮保留手动兜底。
+
+离线证据见 [单一面板与自动连接自检查](verification/single-panel-autoconnect-static-0.6.2.json) 与 [设计说明](docs/SINGLE-PANEL-AUTOCONNECT.md)。**真机行为（页签嵌入、登录后自动点开关、断联重连）尚未在 3ds Max 中验收**，需先在 Max 里运行 `hotfix.ms` 或重启。

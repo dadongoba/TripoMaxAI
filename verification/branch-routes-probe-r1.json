@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "probe": "branch-routes-r1-P0-P1",
+  "date": "2026-11-14",
+  "timezone": "Asia/Shanghai",
+  "scope": "Max 外只读探针；未在 3ds Max 进程内验证，未做任何产品代码改动",
+  "p0_env": {
+    "maxVersion": "3ds Max 2024",
+    "maxPython": "3.10 (python310.dll)",
+    "pyside2": "present",
+    "qtWebEnginePyds": ["QtWebEngine.pyd", "QtWebEngineCore.pyd", "QtWebEngineWidgets.pyd"],
+    "qtWebEngineRisk": "conflicts with PROJECT.json.studioRenderingIssue (5.15.1.29) if used as container; auroraview does NOT use it",
+    "auroraviewWheel": "0.5.11 cp38-abi3-win_amd64 (maturin) -> abi3 stable ABI compatible with Max Python 3.10",
+    "auroraviewBackend": "WebView2 via wry 0.54.4; WebView2Loader.dll bundled in package; no QtWebEngine dependency",
+    "webview2Runtime": "present (EdgeWebView 157.0.4341.46)",
+    "integrationConstraint": "wry 0.54.4 panics (InvalidUri) on file:// URIs; self-built frontend must be served over local loopback HTTP",
+    "pass": true
+  },
+  "p1_standalone": {
+    "childPython": "C:/Users/JDWuX/AppData/Local/Programs/Python/Python312/python.exe (3.12.10)",
+    "command": "python -X utf8 scripts/probe_p1_auroraview.py",
+    "scripts": ["scripts/probe_p1_auroraview.py", "scripts/probe_p1_child.py"],
+    "windowFound": true,
+    "windowTitle": "TripoMaxAI P1 Probe",
+    "webview2ChildProcesses": 1,
+    "webview2CommandlineSample": "msedgewebview2.exe --embedded-browser-webview=1 --webview-exe-name=python.exe --webview-exe-version=3.12.10 --user-data-dir=C:/Users/JDWuX/AppData/Local/AuroraView/WebView2/process_23800/EBWebView",
+    "cleanClose": "WM_CLOSE posted, child exited without force terminate",
+    "renderingVisuallyConfirmed": false,
+    "renderingNote": "probe HTML includes an embedded PNG image as minimal reproduction case for the 5.15 rendering issue; WebView2 runtime initialized successfully, but pixel-level correctness requires human eyeball at P2",
+    "initialFailures": [
+      "first run: child ran under WorkBuddy bundled Python 3.13 without auroraview -> ModuleNotFoundError; fixed by pinning system Python 3.12",
+      "second run: wry 0.54.4 panics on file:// URI (InvalidUri); fixed by serving probe HTML over local loopback HTTP"
+    ],
+    "pass": true
+  },
+  "conclusion": "R1 的 P0/P1 通过：auroraview 底层为 WebView2，避开 QtWebEngine 5.15 渲染问题；wheel ABI 与 Max Python 3.10 兼容；独立窗口可起可关。下一步 P2（真机停靠）必须在 3ds Max 2024 进程内做。",
+  "runtimeValidated": false,
+  "paidTasksSubmitted": false
+}

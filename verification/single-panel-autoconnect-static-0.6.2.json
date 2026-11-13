@@ -1,0 +1,9 @@
+{
+  "version": "0.6.2",
+  "stage": "single_panel_auto_connect_offline_verified",
+  "generatedAt": "2026-11-13T19:33:42.821558+00:00",
+  "checks": 61,
+  "errors": [],
+  "runtimeValidated": false,
+  "notes": "Single dock + login-gated DCC auto-connect verified offline; Max runtime still requires hotfix.ms or a restart."
+}

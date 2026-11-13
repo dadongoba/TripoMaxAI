@@ -1,6 +1,6 @@
 """TripoMaxAI. Importing this module never starts Max, a server or a cloud job."""
 
-__version__ = "0.6.1"
+__version__ = "0.6.2"
 
 
 def register(data_root=None, show=True):

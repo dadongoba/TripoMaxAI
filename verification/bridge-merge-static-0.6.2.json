@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-14",
+  "timezone": "Asia/Shanghai",
+  "topic": "single_plugin_bridge_merge",
+  "version": "0.6.2",
+  "checks": 149,
+  "errors": [],
+  "releaseBundleChecked": true,
+  "validationScope": "Offline static + temp-dir functional checks only. No 3ds Max process, no 60630 bind/stop, no website Bridge connection, no cloud task and no paid submission.",
+  "runtimeValidated": false,
+  "paidTasksSubmitted": false,
+  "python": "3.12.10"
+}

@@ -1,6 +1,6 @@
 """
-Tripo3D 3dsMax Bridge — Plugin Entry Point
-==========================================
+Bundled import service for TripoMaxAI (formerly the standalone Tripo Bridge).
+=========================================================================
 
 WebSocket bridge for importing 3D models (FBX / OBJ / STL) from the Tripo3D
 web frontend directly into the active 3ds Max scene.
@@ -9,16 +9,17 @@ WebSocket endpoint: ``core.constants`` (``WS_HOST`` / ``WS_PORT``)
 Protocol         : chunked binary transfer (5 MB / chunk)
 Compatibility    : 3ds Max 2022+ (Python 3.9+), PySide2 / PySide6
 
-Usage (3ds Max Python Listener or startup script)::
+This package is **not** a standalone plugin any more.  It ships inside
+``tripo_max_ai`` and its lifecycle is owned by ``tripo_max_ai.bootstrap``::
 
-    import sys
-    sys.path.insert(0, r"<folder containing Tripo3d_3dsMax_Bridge>")
+    import tripo_max_ai
+    tripo_max_ai.register()      # starts the 60630 service + main panel
+    tripo_max_ai.unregister()    # stops both
 
-    import Tripo3d_3dsMax_Bridge as bridge
-    bridge.register()       # start WS server + menu/panel shell
-
-    # To stop:
-    bridge.unregister()
+There is one startup loader (``tripo_max_ai_loader.py``), one installer
+(``install.ms``) and one menu.  ``register()`` / ``unregister()`` below are
+kept as the package-level lifecycle API for that owner; ``register_menu``
+defaults to True for standalone use but the merged plugin passes False.
 """
 
 from .core.model_loader import prime_dir_cache
@@ -31,7 +32,8 @@ __version__ = "1.0.2"
 __author__ = "Tripo3D"
 
 
-def register(show_panel: bool = False):
+def register(show_panel: bool = False, register_menu: bool = True,
+             embed_panel: bool = False):
     """Start the bridge: launch WS server, register menu + panel shell.
 
     Panel show/hide does not start or stop the WebSocket server (same as Maya).
@@ -40,10 +42,15 @@ def register(show_panel: bool = False):
     Parameters
     ----------
     show_panel:
-        False (default, used by Max startup) — panel stays hidden until the
-        user opens it from the menu.
-        True (install-time only) — show the panel once after install so the
-        user sees it immediately.
+        False (default) — panel stays hidden until the user opens it.
+        True — show the panel immediately.
+    embed_panel:
+        True in merged mode — the panel shell is created but NOT attached to
+        the Max main window; ``tripo_max_ai.ui.bridge_page`` takes its content
+        widget into the single TripoMaxAI dock.  Menu / macro / WS are intact.
+    register_menu:
+        False in merged mode: TripoMaxAI owns the single menu, so this
+        package must not create a second "Tripo Bridge" menu or macro.
     """
     logger.info(f"Tripo3D 3dsMax Bridge v{__version__} — registering…")
 
@@ -68,7 +75,8 @@ def register(show_panel: bool = False):
 
     # 2. Create dock panel + menu (visibility independent of WS).
     try:
-        panel.register(show=show_panel)
+        panel.register(show=show_panel, register_menu=register_menu,
+                       attach=not embed_panel)
     except Exception as e:
         logger.warning(f"Panel registration failed (non-fatal): {e}")
 

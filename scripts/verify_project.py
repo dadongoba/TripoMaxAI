@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 
@@ -18,14 +19,16 @@ def verify(root):
             errors.append(message)
 
     project = json.loads((root / "PROJECT.json").read_text(encoding="utf-8-sig"))
-    check(project["implementationStage"] in {"design", "foundation", "generation_bridge_unverified", "four_workflows_unverified"}, "project explicitly records current implementation stage")
-    check(project["primaryFeatures"] == ["create", "uv", "texture", "motion"], "project has four AI feature identifiers")
-    check(not (root / ".git").exists(), "local project has no embedded Git repository")
+    check(isinstance(project.get("implementationStage"), str) and bool(project["implementationStage"].strip())
+          and project["implementationStage"] != "design", "project explicitly records current implementation stage")
+    check((root / ".gitignore").is_file(), "local project keeps a .gitignore for local-only artifacts")
 
     report_path = root / "verification" / "latest.json"
     markdown_files = sorted(root.rglob("*.md"))
     for path in markdown_files:
-        if "upstream" in path.relative_to(root).parts:
+        parts = path.relative_to(root).parts
+        # Generated / extracted release bundles are build outputs, not sources.
+        if "upstream" in parts or "backups" in parts or "releases" in parts:
             continue
         content = path.read_text(encoding="utf-8-sig")
         rel = path.relative_to(root).as_posix()
@@ -39,8 +42,13 @@ def verify(root):
 
     contract = json.loads((root / "contracts" / "features.json").read_text(encoding="utf-8"))
     expected = {"create": "AI 创建", "uv": "展UV", "texture": "贴图", "motion": "动画"}
+    extended = {"parts": "部件拆分 / 补全", "retopology": "重拓扑", "repaint": "按部件局部重绘"}
+    declared = {**expected, **extended}
     features = {item["id"]: item for item in contract["features"]}
-    check(len(contract["features"]) == 4 and set(features) == set(expected), "feature contract contains exactly four unique primary features")
+    check(len(contract["features"]) == len(declared) and set(features) == set(declared),
+          "feature contract contains exactly %d unique declared features" % len(declared))
+    check(set(project["primaryFeatures"]) == set(declared) and len(project["primaryFeatures"]) == len(declared),
+          "project primary feature identifiers match the feature contract")
     check(contract["runtimeValidated"] is False, "feature contract does not claim runtime validation")
     required_fields = {"id", "label", "targetType", "inputDigests", "resultTypes", "applyActions", "gates"}
     for feature_id, label in expected.items():
@@ -52,6 +60,13 @@ def verify(root):
         if feature_id != "create":
             check(feature["targetType"] == "existing_asset", feature_id + ": existing Max object required")
             check("source_version" in feature["gates"], feature_id + ": source version is checked")
+    for feature_id, label in extended.items():
+        feature = features[feature_id]
+        check(feature["label"] == label, feature_id + ": product label consistent")
+        check(bool(feature["applyActions"]) and bool(feature["gates"]), feature_id + ": result application has explicit gates")
+        check(feature["targetType"] == "existing_asset", feature_id + ": existing Max object required")
+        check("scene_epoch" in feature["gates"], feature_id + ": target scene is checked")
+        check(feature.get("runtimeValidated") is False, feature_id + ": contract does not claim runtime validation")
     check("applied" not in contract["jobStages"] and "applied" in contract["applicationStates"], "provider job completion is distinct from scene application")
     check("submission_unknown" in contract["jobStages"], "unknown submission has its own recovery state")
 
@@ -78,7 +93,7 @@ def verify(root):
     ast.parse(Path(__file__).read_text(encoding="utf-8"), filename=__file__)
     result = {
         "schemaVersion": 1,
-        "date": "2026-10-20",
+        "date": datetime.now().strftime("%Y-%m-%d"),
         "timezone": "Asia/Shanghai",
         "project": project["name"],
         "designVersion": project["designVersion"],

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "date": "2026-10-20",
+  "date": "2026-11-14",
   "timezone": "Asia/Shanghai",
   "project": "TripoMaxAI",
   "designVersion": "0.5",
-  "checks": 241,
+  "checks": 434,
   "errors": [],
   "referenceFiles": 82,
   "referencePythonFilesParsed": 68,
-  "parserVersion": "3.12.10",
+  "parserVersion": "3.13.14",
   "validationScope": "Local links, design contract and reference file integrity only; no Max imports, network, cloud tasks or runtime compatibility validation."
 }

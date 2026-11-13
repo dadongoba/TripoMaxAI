@@ -1,4 +1,4 @@
-"""Explicit Studio-only workflows, preserving the original Bridge return path."""
+"""Explicit Studio-only workflows, returning through the bundled import service."""
 try:
     from PySide6 import QtCore, QtWidgets
 except ImportError:
@@ -26,8 +26,8 @@ class StudioToolWidget(QtWidgets.QWidget):
         folder = QtWidgets.QPushButton("打开已准备文件的位置")
         folder.clicked.connect(lambda: self._run(self.open_prepared_folder))
         form.addWidget(folder)
-        bridge = QtWidgets.QPushButton("打开 Bridge 状态与设置")
-        bridge.clicked.connect(lambda: self._run(lambda: self.window_panel.studio.bridge.show_original_panel()))
+        bridge = QtWidgets.QPushButton("打开导入服务状态与设置")
+        bridge.clicked.connect(lambda: self._run(lambda: self.window_panel.studio.bridge.show_bridge_panel()))
         form.addWidget(help_row(bridge, "studio"))
         if kind == "pbr" and open_texture:
             native = QtWidgets.QPushButton("进入 AI 贴图生成 PBR")
@@ -63,7 +63,7 @@ class StudioToolWidget(QtWidgets.QWidget):
         try:
             action()
             if getattr(action, "__name__", "") == "open_studio":
-                self.status.setText("已打开 Studio；选择相应工具，完成后通过 Bridge 发送回 Max")
+                self.status.setText("已打开 Studio；选择相应工具，完成后通过内置导入服务发送回 Max")
         except Exception as exc:
             self.status.setText(str(exc))
 

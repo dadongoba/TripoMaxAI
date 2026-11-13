@@ -73,6 +73,14 @@ def validate_model(payload):
     return body
 
 
+def export_body(project,name):
+    """FBX export payload shared by text-model jobs and asset-browser exports."""
+    return {'animate_in_place':False,'animations':[],'bake_animation_frame':0,'enable_bake_animation':False,
+            'model_version':'default','name':name,'pack_uv':False,
+            'pivot_to_center_bottom':True,'project_id':project,'texture_size':2048,'with_animation':True,
+            'export_vertex_colors':False,'fbx_preset':'3dsmax','format':'fbx','texture_packaging':'zip'}
+
+
 def allowed_download(url):
     u=urlsplit(url)
     host=(u.hostname or '').lower()
@@ -181,11 +189,12 @@ class StudioTextWorkflow:
         source=self._get(source_id)
         if source['kind']!='model' or source['stage']!='success':raise ValueError('请选择已完成的文生模型任务')
         project=valid_id(source['project_id'])
-        body={'animate_in_place':False,'animations':[],'bake_animation_frame':0,'enable_bake_animation':False,
-              'model_version':'default','name':'TripoMaxAI_'+source['id'][:8],'pack_uv':False,
-              'pivot_to_center_bottom':True,'project_id':project,'texture_size':2048,'with_animation':True,
-              'export_vertex_colors':False,'fbx_preset':'3dsmax','format':'fbx','texture_packaging':'zip'}
-        return self._new('export',body,project,source_id)
+        return self._new('export',export_body(project,'TripoMaxAI_'+source['id'][:8]),project,source_id)
+
+    def export_asset(self,project_id):
+        """Explicit export from the asset browser; listing an asset never triggers it."""
+        project=valid_id(project_id)
+        return self._new('export',export_body(project,'TripoMaxAI_'+project[:8]),project,None)
 
     def recover(self,payload):
         if set(payload)-{'job_id','operator_id','project_id'}:raise ValueError('接回参数无效')

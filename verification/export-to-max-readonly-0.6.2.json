@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-13",
+  "scope": "Small Bridge popup's model export -> 3ds Max scene; plugin-side equivalent and one-click entry",
+  "mode": "read-only",
+  "neverDone": [
+    "click any export button",
+    "create a real Studio export task or spend credits",
+    "connect to 127.0.0.1:60630",
+    "start or close a browser window",
+    "modify the 3ds Max scene",
+    "write any credential into the project"
+  ],
+  "evidence": {
+    "cdpTargetsAtStudy": [
+      "https://studio.tripo3d.com/workspace/rigging/94444ee1-6771-4653-a938-a65d5598a9eb",
+      "about:blank (Bridge popup, hasOpener=true, htmlBytes=42769, scripts=0)"
+    ],
+    "popupPanelText": "3ds Max 1.0.2 已连接 / ASSETS / 精选 / 我的资产 / LOG / Protocol Version: 1.0.0 / Plugin Version: 1.0.2 / DCC Version: 26000 / 3dsMax connected / Connection success / Start Connecting / 积分: 1105",
+    "popupExportButtons": 20,
+    "popupExportButtonClass": "group c-black p-1.25 rounded-full bg-yellow-1 flex gap-0.5 cursor-pointer",
+    "popupExportLabel": "p.text-2.5 hidden group-hover:block (hover only)",
+    "popupCardHasProjectIdAttribute": false,
+    "officialChunk": "_nuxt/mzvvSiEk.js (69903 bytes, dcc-bridge-store / DCCBridgeAssets)",
+    "dccConfig": {
+      "key": "3ds_max",
+      "port": 60630,
+      "format": "FBX",
+      "fbx_preset": "3dsMax",
+      "texturePackaging": "embedded",
+      "version": "v1.0.2"
+    },
+    "handshake": {
+      "url": "ws://localhost:60630",
+      "payload": {"clientName": "Tripo Studio", "protocolVersion": "1.1.0"},
+      "heartbeatMs": 5000,
+      "immediate": false,
+      "autoReconnect": false
+    },
+    "transfer": {
+      "messageType": "file_transfer",
+      "chunkBytes": 5242880,
+      "payloadFields": ["chunkIndex", "chunkSize", "chunkTotal", "fileId", "fileName", "fileType"],
+      "ackType": "file_transfer_ack",
+      "completionTypes": ["file_transfer_complete", "import_complete"],
+      "preconditions": ["dcc switch on", "websocket OPEN", "no task in progress", "credits available"]
+    },
+    "maxSide": [
+      "core/ws_server.py::_handle_file_transfer_blob",
+      "core/file_transfer.py::FileTransferSession.assemble",
+      "core/task.py::TaskManager._on_file_ready (queue.put, thread-safe)",
+      "core/task.py::TaskManager._poll (QTimer 500 ms, main thread)",
+      "core/model_loader.py::ModelImporter.import_model -> rt.importFile"
+    ],
+    "singleClientRule": "ws_server.handle() closes all existing sockets when a new client connects",
+    "pluginLocalPath": [
+      "ui/studio_session.py::_start_export / _import_text_result",
+      "bridge.py::BridgeAdapter.import_local_result",
+      "core/task.py::TaskManager._on_file_ready",
+      "core/model_loader.py::ModelImporter.import_model"
+    ],
+    "sharedEndpoint": "Both paths converge on TaskManager._on_file_ready -> ModelImporter.import_model"
+  },
+  "dryRun": {
+    "currentAssetJsOnRealPage": {
+      "project_id": "94444ee1-6771-4653-a938-a65d5598a9eb",
+      "module": "rigging",
+      "region": "cn",
+      "wrongRegionRejected": true,
+      "apiCalls": 0,
+      "clicks": 0,
+      "credentialsRead": 0
+    }
+  },
+  "changes": [
+    "src/tripo_max_ai/studio_browser_transport.py: CURRENT_ASSET_JS + current_asset(region)",
+    "src/tripo_max_ai/studio_worker.py: session.current_asset dispatch (no payload, region-aware, read-only)",
+    "src/tripo_max_ai/ui/studio_session.py: '导出当前模型到 Max' button, current-model state, confirmation, import error text",
+    "src/tripo_max_ai/ui/help.py: studio_session_export_current",
+    "scripts/build_bundle.py: new doc + verification record whitelist",
+    "docs/STUDIO-EXPORT-TO-MAX.md (new)",
+    "verification/export-to-max-readonly-0.6.2.json (new)",
+    "RUNNING.md / README.md: link and wording"
+  ],
+  "staticChecks": {
+    "compiledFiles": 5,
+    "offlineChecks": "70/70",
+    "coreTests": "31 passed",
+    "startupTests": "9 passed",
+    "assetExportChecks": "passed",
+    "intlChecks": "52/52",
+    "bridgeConnectChecks": "50/50",
+    "proxySelftest": "15/15",
+    "proxyLifecycle": "25/25",
+    "qtimerChecks": "10/10",
+    "distributionChecks": "8/8",
+    "devtoolsTargets": "9/9",
+    "projectVerification": "424 checks / 0 errors",
+    "bundle": {
+      "entries": 150,
+      "sha256MatchesManifest": true,
+      "inconsistentEntries": 0,
+      "pluginFilesCovered": "122/122",
+      "markdownFiles": 17,
+      "relativeLinksChecked": 29,
+      "brokenLinks": 0
+    }
+  },
+  "remainingLimits": [
+    "Real export creation, download and rt.importFile() are NOT runtime-validated in Max or against the live cloud.",
+    "Qt event-loop timing of the deferred confirmation dialog is not measured.",
+    "The official popup export button was never clicked; its paid result is not sampled.",
+    "Official page DOM/tab state may change; plugin does not depend on it for path B.",
+    "International Studio remains read-only; the new button is disabled for region ov."
+  ]
+}

@@ -11,14 +11,66 @@ from .studio_channel import StudioUnavailable
 ASSET_FILTERS = {"all", "rigged", "smart_mesh", "textured", "untextured"}
 READ_ACTIONS = {"session.status", "assets.list", "project.history", "task.get", "asset.export_limits"}
 
+# Fixed, parameter-free UI script for the official DCC Bridge toggle.
+# It only clicks the site's own "3ds Max" switch; the site creates its own
+# WebSocket to 127.0.0.1:60630 and renders the popup. No $request, no URL,
+# no credentials and no caller-provided JavaScript ever reach the page.
+BRIDGE_CONNECT_JS = r"""(async () => {
+  const host = __HOST__, recreate = __RECREATE__, dryRun = __DRY__;
+  if (location.hostname !== host) return {ok:false,error:'wrong_region'};
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const norm = s => String(s || '').replace(/\s+/g, '');
+  const trigger = [].slice.call(document.querySelectorAll('button'))
+    .find(b => norm(b.innerText).indexOf('发送至3D软件') >= 0);
+  if (!trigger) return {ok:false,error:'trigger_not_found'};
+  const findContent = () => document.querySelector('[id^="reka-popover-content"][data-state="open"]')
+    || document.querySelector('[id^="reka-popover-content"]');
+  let content = trigger.getAttribute('aria-expanded') === 'true' ? findContent() : null;
+  if (!content && dryRun) content = findContent();
+  if (!content && !dryRun) { trigger.click(); await wait(350); content = findContent(); }
+  if (!content) return {ok:false,error:'popover_not_ready'};
+  const row = [].slice.call(content.querySelectorAll('div')).find(d => {
+    const label = [].slice.call(d.children)
+      .find(c => c.tagName === 'P' && (c.innerText || '').trim() === '3ds Max');
+    return label && d.querySelector('button[role="switch"]');
+  });
+  if (!row) return {ok:false,error:'dcc_row_not_found'};
+  const sw = row.querySelector('button[role="switch"]');
+  const isOn = () => sw.getAttribute('aria-checked') === 'true';
+  const before = isOn();
+  if (dryRun) return {ok:true,data:{state:'dry_run',checked:before,
+    trigger:trigger.id || '',content:content.id || '',recreate:!!recreate}};
+  if (before && !recreate) return {ok:true,data:{state:'already_on',checked:true}};
+  if (before) { sw.click(); await wait(300); if (isOn()) return {ok:false,error:'switch_off_failed'}; }
+  sw.click(); await wait(300);
+  return {ok:true,data:{state:before ? 'recreated' : 'switched_on',checked:isOn()}};
+})()"""
+
+# Fixed read-only script: which model is currently open in the official Studio
+# workspace. No $request/API call, no credentials, no popup and no clicking.
+CURRENT_ASSET_JS = r"""(async () => {
+  const host = __HOST__, region = __REGION__;
+  if (location.hostname !== host) return {ok:false,error:'wrong_region'};
+  const m = location.pathname.match(/^\/(?:[a-z]{2}\/)?workspace\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]{1,128})/);
+  if (!m) return {ok:false,error:'not_a_project_page',path:location.pathname.slice(0,120)};
+  return {ok:true,data:{project_id:m[2],module:m[1],region:region,
+    title:String(document.title||'').slice(0,120),href:location.href.slice(0,180)}};
+})()"""
+
+# 国际站与国内站使用同一套 Nuxt / $request / /v2/studio/* 客户端接口面，
+# 证据见 verification/studio-intl-readonly-0.6.2.json（公开前端静态比对）。
+# 业务主机不同：cn=api-cn.tripo3d.com，ov=api.tripo3d.ai，但由页面自身决定，
+# 本模块只负责在正确的官网页面里调用它自己的请求客户端。
+STUDIO_HOSTS = {"cn": "studio.tripo3d.com", "ov": "studio.tripo3d.ai"}
+
 # Executed only on the user-selected official Studio page. All auth stays in $request.
 DISPATCH_JS = r"""(async () => {
 const command = __COMMAND__;
-if (location.hostname !== 'studio.tripo3d.com') return {ok:false,error:'wrong_region'};
+if (location.hostname !== __HOST__) return {ok:false,error:'wrong_region'};
 let app;
 try { app = window.useNuxtApp?.(); } catch { return {ok:false,error:'page_not_ready'}; }
 if (typeof app?.$request !== 'function') return {ok:false,error:'client_unavailable'};
-if (command.action === 'session.status') return {ok:true,data:{clientAvailable:true,region:'cn',authentication:'not_probed'}};
+if (command.action === 'session.status') return {ok:true,data:{clientAvailable:true,region:__REGION__,authentication:'not_probed'}};
 const p = command.payload;
 const specs = {
  'assets.list': ['/v2/studio/assets/v2',{method:'GET',query:p}],
@@ -104,13 +156,57 @@ class StudioBrowserTransport:
         self.port=port
 
     def call(self, region, action, payload=None):
-        if region!='cn': raise StudioUnavailable("国际 Studio 客户端尚未确认")
+        if region not in STUDIO_HOSTS: raise StudioUnavailable("未知的 Studio 区域")
         if action not in READ_ACTIONS: raise StudioUnavailable("当前会话适配器只开放已梳理的读取操作")
         p=_payload(action,payload)
-        expression=DISPATCH_JS.replace('__COMMAND__',json.dumps({'action':action,'payload':p},ensure_ascii=True))
-        return self._evaluate(expression)
+        expression=(DISPATCH_JS
+            .replace('__COMMAND__',json.dumps({'action':action,'payload':p},ensure_ascii=True))
+            .replace('__HOST__',json.dumps(STUDIO_HOSTS[region],ensure_ascii=True))
+            .replace('__REGION__',json.dumps(region,ensure_ascii=True)))
+        return self._evaluate(expression,host=STUDIO_HOSTS[region])
 
-    def _evaluate(self, expression, timeout_ms=30000):
+    def bridge_popup_present(self):
+        """True while the official Bridge console popup target still exists."""
+        try:
+            http=build_opener(ProxyHandler({}))
+            with http.open('http://127.0.0.1:%d/json/list'%self.port,timeout=5) as response:
+                pages=json.load(response)
+            return any(p.get('type')=='page' and p.get('url')=='about:blank' for p in pages)
+        except Exception:
+            return False
+
+    def connect_bridge(self):
+        """Open the official 3ds Max Bridge console through the site's own switch.
+
+        Never constructs a second WebSocket client: the upstream server keeps
+        exactly one, so duplicating it would evict the user's live session.
+        """
+        recreate=not self.bridge_popup_present()
+        expression=(BRIDGE_CONNECT_JS
+            .replace('__HOST__',json.dumps(STUDIO_HOSTS['cn'],ensure_ascii=True))
+            .replace('__RECREATE__',json.dumps(bool(recreate)))
+            .replace('__DRY__',json.dumps(False)))
+        return self._evaluate(expression,host=STUDIO_HOSTS['cn'])
+
+    def current_asset(self, region='cn'):
+        """Read the model id currently open in the official Studio workspace.
+
+        Fixed read-only script: no $request/API call, no credentials, no popup
+        interaction and no paid action. Only pre-fills the export target.
+        """
+        host=STUDIO_HOSTS.get(region)
+        if not host:raise StudioUnavailable('未知的 Studio 区域')
+        expression=(CURRENT_ASSET_JS
+            .replace('__HOST__',json.dumps(host,ensure_ascii=True))
+            .replace('__REGION__',json.dumps(region,ensure_ascii=True)))
+        reply=self._evaluate(expression,host=host)
+        pid=(reply.get('data') or {}).get('project_id')
+        if reply.get('ok'):
+            try:_id(pid)
+            except ValueError:return {'ok':False,'error':'invalid_project_id'}
+        return reply
+
+    def _evaluate(self, expression, timeout_ms=30000, host='studio.tripo3d.com'):
         """Internal fixed-code operations only; never exposed as a JSON command."""
         try:
             import websocket
@@ -120,8 +216,8 @@ class StudioBrowserTransport:
             http=build_opener(ProxyHandler({}))
             with http.open('http://127.0.0.1:%d/json/list'%self.port,timeout=5) as response:
                 targets=json.load(response)
-            pages=[x for x in targets if x.get('type')=='page' and urlsplit(x.get('url','')).hostname=='studio.tripo3d.com']
-            if len(pages)!=1: raise StudioUnavailable("需要唯一的国内 Studio 调试页面")
+            pages=[x for x in targets if x.get('type')=='page' and urlsplit(x.get('url','')).hostname==host]
+            if len(pages)!=1: raise StudioUnavailable("需要唯一的 %s 调试页面" % host)
             target=urlsplit(pages[0]['webSocketDebuggerUrl'])
             if target.scheme!='ws' or target.hostname not in {'localhost','127.0.0.1','::1'} or target.port!=self.port:
                 raise StudioUnavailable("仅允许连接指定本机 CDP 端口")
@@ -141,13 +237,16 @@ class StudioBrowserTransport:
         except Exception:raise StudioUnavailable("本机会话执行中断；若正在提交请核对任务，不能自动重试") from None
 
 
-def create_readonly_studio_channel(port=9223):
-    """Explicitly construct the one capability observed in the current CN session.
-
-    Other read routes remain unavailable through the unified channel until sampled.
-    Current session readiness is checked at every dispatch, not persisted as login.
+def create_readonly_studio_channel(port=9223,region="cn"):
+    """Read-only channel. CN has a sampled runtime session; OV has static
+    frontend evidence only, so its capability stays verified=False.
     """
+    if region not in STUDIO_HOSTS: raise ValueError("未知的 Studio 区域")
     from .studio_channel import StudioCapability, StudioChannel
-    return StudioChannel(region="cn",transport=StudioBrowserTransport(port),capabilities=[
-        StudioCapability(action="assets.list",region="cn",
-            evidence="verification/studio-session-readonly.json",verified=True)])
+    if region=="cn":
+        capability=StudioCapability(action="assets.list",region="cn",
+            evidence="verification/studio-session-readonly.json",verified=True)
+    else:
+        capability=StudioCapability(action="assets.list",region="ov",
+            evidence="verification/studio-intl-readonly-0.6.2.json",verified=False)
+    return StudioChannel(region=region,transport=StudioBrowserTransport(port),capabilities=[capability])

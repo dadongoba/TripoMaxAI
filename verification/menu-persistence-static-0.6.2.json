@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-14",
+  "timezone": "Asia/Shanghai",
+  "topic": "persistent_tripomaxai_menu_macro_and_startup_bridge",
+  "restartFailureFixed": true,
+  "startupBridge": "TripoMaxAI_startup.ms -> Python.ExecuteFile -> tripo_max_ai_loader.py",
+  "version": "0.6.2",
+  "checks": 96,
+  "errors": [],
+  "validationScope": "Offline static + fake menuManager checks only. No 3ds Max process, no pymxs, no .mnux in the user profile, no 60630, no network and no paid task.",
+  "runtimeValidated": false,
+  "paidTasksSubmitted": false,
+  "python": "3.12.10"
+}

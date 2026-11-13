@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-13",
+  "timezone": "Asia/Shanghai",
+  "version": "0.6.2",
+  "subject": "International Tripo Studio reachability and public frontend protocol evidence",
+  "method": {
+    "readOnly": true,
+    "httpMethods": ["GET"],
+    "targets": "public landing pages and publicly served static JS chunks only",
+    "loginPerformed": false,
+    "cookiesOrTokensRead": false,
+    "generationSubmitted": false,
+    "exportSubmitted": false,
+    "downloadPerformed": false,
+    "maxOrEdgeStarted": false,
+    "cdpSessionUsed": false,
+    "subscriptionCredentialsInThisRecord": false,
+    "note": "Requests went through the plugin's own proxy_runtime hook using the locally installed mihomo kernel. No subscription URL, proxy credential or node detail is recorded here."
+  },
+  "directWithoutPlugin": {
+    "setup": "explicit ProxyHandler({}) bypassing all system and plugin proxies",
+    "result": "all five *.tripo3d.ai targets timed out; only studio.tripo3d.com answered",
+    "targets": {
+      "studio.tripo3d.ai": {"status": null, "error": "urlopen error timed out", "ms": 24027.7},
+      "www.tripo3d.ai": {"status": null, "error": "urlopen error timed out", "ms": 24040.2},
+      "api.tripo3d.ai": {"status": null, "error": "urlopen error timed out", "ms": 24040.7},
+      "openapi.tripo3d.ai": {"status": null, "error": "urlopen error timed out", "ms": 24059.5},
+      "cdn.tripo3d.ai": {"status": null, "error": "urlopen error timed out", "ms": 24075.3},
+      "studio.tripo3d.com": {"status": 200, "ms": 215.5}
+    },
+    "conclusion": "The international Tripo service cannot be reached from this machine without the plugin proxy."
+  },
+  "viaPluginProxy": {
+    "setup": "proxy_runtime.auto_start() then process-global urllib opener",
+    "kernel": "Mihomo Meta v1.19.34 windows amd64 (official release, sha256 verified at download time)",
+    "nodesSelected": 9,
+    "activationState": "active",
+    "targets": {
+      "studio.tripo3d.ai": {"status": 200, "title": "Tripo Studio - Millions of Free 3D Models Ready for Edit, Create, Download", "nuxt": true},
+      "studio.tripo3d.ai/zh/workspace/generate": {"status": 200, "nuxt": true},
+      "www.tripo3d.ai": {"status": 200, "nuxt": true},
+      "api.tripo3d.ai": {"status": 404, "note": "reachable; root path has no content"},
+      "openapi.tripo3d.ai": {"status": 401, "note": "reachable; authentication required"},
+      "cdn.tripo3d.ai": {"status": null, "error": "SSL UNEXPECTED_EOF_WHILE_READING"},
+      "studio.tripo3d.com": {"status": 200, "nuxt": true}
+    },
+    "conclusion": "International Studio, marketing site and both API hosts are reachable through the plugin proxy. 401/404 are normal service responses, not connectivity failures."
+  },
+  "healthUrlFinding": {
+    "previous": "https://cdn.tripo3d.ai/",
+    "observed": "TLS handshake consistently aborted on every tested exit group",
+    "impact": "fallback proxy group health check marked all nodes failed",
+    "fixedTo": "https://www.tripo3d.ai/",
+    "fixedEvidence": "returned 200 in all three follow-up trials",
+    "codeChange": "proxy_runtime.DEFAULT_HEALTH_URL"
+  },
+  "frontendStaticEvidence": {
+    "source": "publicly served Nuxt JS chunks referenced by https://studio.tripo3d.ai/",
+    "chunksEnumerated": 176,
+    "chunksFetched": 176,
+    "bytesScanned": 7945474,
+    "noExecution": true,
+    "hits": {
+      "/v2/studio/": 115,
+      "$request": 34,
+      "useNuxtApp": 2,
+      "/v2/studio/assets/v2": 1,
+      "/v2/studio/progress": 1,
+      "/v2/studio/operation/export": 8,
+      "/v2/studio/operation/download_with_name": 2,
+      "/v2/studio/marketing/export-limit": 1
+    },
+    "matchedFiles": {
+      "/v2/studio/assets/v2": ["BPzG5hrV.js"],
+      "/v2/studio/progress": ["DL0YiY1q.js"],
+      "/v2/studio/marketing/export-limit": ["DV-cw_9L.js"],
+      "/v2/studio/operation/export": ["DDQ0bJBb.js", "L-rVDoD0.js"],
+      "/v2/studio/operation/download_with_name": ["DDQ0bJBb.js", "L-rVDoD0.js"]
+    },
+    "hostsSeenInInternationalPage": ["api.tripo3d.ai", "auth.tripo3d.ai", "msapi.tripo3d.ai", "studio.tripo3d.ai", "tripo-webapp-assets.tripo3d.ai"],
+    "hostsSeenInDomesticPage": ["api-cn.tripo3d.com", "auth-cn.tripo3d.com", "msapi.tripo3d.com", "studio.tripo3d.com"],
+    "conclusion": "International Studio reuses the same Nuxt $request client and the same /v2/studio/* route surface as the domestic site. Business hosts differ. This is static bundle evidence, not a sampled authenticated session."
+  },
+  "implementation": {
+    "studioBrowserTransport": "STUDIO_HOSTS map; DISPATCH_JS host/region placeholders; region-aware CDP page selection",
+    "studioWorker": "session.diagnose / session.open / session.workspace enabled for ov; text.* and asset.* remain cn-only",
+    "studioSessionBootstrap": "region-aware page filter, new-page URL, Edge launch URL and diagnostics",
+    "uiStudioSession": "region combo no longer marked pending; read-only controls enabled for ov; paid actions blocked at UI and worker",
+    "channelCapability": "ov assets.list capability stays verified=False",
+    "offlineChecks": "52/52",
+    "coreTests": "31 passed",
+    "startupTests": "5 passed",
+    "projectVerification": "381 checks / 0 errors",
+    "compiledFiles": 6,
+    "regressions": {
+      "proxySelftest": "15/15",
+      "proxyLifecycle": "25/25",
+      "distributionObfuscation": "8/8",
+      "startupRegression": "5 passed",
+      "deliveryChecks": "18/18",
+      "bundle": "145 entries, sha256 match, 0 inconsistent, 15 md / 25 relative links / 0 broken"
+    }
+  },
+  "notValidated": [
+    "Real 3ds Max host and Qt event loop",
+    "Authenticated international Studio session, login state and session expiry",
+    "assets.list response schema, paging and filter semantics on the international host",
+    "Export / download / generation parameter acceptance on the international host",
+    "Any paid cloud task; no quota was consumed",
+    "Proxy impact on other plugins inside the shared 3ds Max process",
+    "Stability of individual subscription exit nodes (intermittent TLS aborts were observed)"
+  ],
+  "decision": "International Studio is wired for read-only session, diagnostics, workspace navigation and asset listing. All mutation and paid actions remain domestic-only until a real authenticated session is sampled."
+}

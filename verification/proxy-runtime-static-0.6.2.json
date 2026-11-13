@@ -1,0 +1,76 @@
+{
+  "version": "0.6.2",
+  "scope": "Static review, offline checks and local distribution build. No Max start, no proxy process started, no Tripo CDN contact, no cloud task.",
+  "defectsFoundAndFixed": [
+    {
+      "issue": "后台线程同步执行 fetch_subscription（25s + 直连重试一次，最坏 50s）阻塞 Max 主线程",
+      "fixedIn": "0.6.2 前一轮：bootstrap._start_proxy 改为 daemon 线程"
+    },
+    {
+      "issue": "后台线程改进程级 os.environ 并重建全局 opener，与主线程 urlopen / build_opener 竞态",
+      "fixedIn": "注入拆成 start(auto_install=False) + 主线程 activate_pending()，由 Qt QTimer 每 250ms 驱动；注入/恢复加 _ENV_LOCK 串行"
+    },
+    {
+      "issue": "NO_PROXY 被覆盖成回环地址，丢弃用户原有免代理白名单",
+      "fixedIn": "_install_env_locked 合并原值再追加 127.0.0.1,localhost,::1；close() 逐字还原 8 个变量"
+    },
+    {
+      "issue": "卸载发生在启动过程中时 _ACTIVE 仍为 None，auto_stop 空转，随后留下孤儿内核与永久全局注入",
+      "fixedIn": "_STOP_REQUESTED 标志 + _STARTING/_START_DONE 状态机；启动结束后自行关闭；arm() 支持重新加载"
+    }
+  ],
+  "offlineChecks": {
+    "moduleSelftest": {"passed": 15, "failed": 0, "network": false},
+    "lifecycleProbe": {"passed": 25, "failed": 0, "network": false},
+    "qtTimerProbe": {"passed": 10, "failed": 0, "qt": "mocked"},
+    "bootstrapDegradeWithoutQtOrSubscription": true,
+    "coreTests": {"run": 31, "failures": 0, "errors": 0},
+    "projectVerification": {"checks": 345, "errors": 0},
+    "pyCompileChangedFiles": ["src/tripo_max_ai/proxy_runtime.py", "src/tripo_max_ai/bootstrap.py"]
+  },
+  "mainThreadTimingOffline": {
+    "firstCallMilliseconds": 177.3,
+    "repeatCallMilliseconds": 0.95,
+    "note": "Measured without PySide installed; first call includes two failed Qt imports. Blocks no network call. Real Max timing not measured."
+  },
+  "changedFiles": {
+    "src/tripo_max_ai/proxy_runtime.py": "thread-safe lifecycle fixes plus bundled subscription decode",
+    "src/tripo_max_ai/bootstrap.py": "background core startup plus main-thread Qt activation",
+    "docs/PROXY-RUNTIME.md": "new; runtime boundaries and local distribution bundle",
+    "README.md": "linked proxy runtime doc",
+    "RUNNING.md": "corrected stale 0.6.0 button-disable wording; updated 0.6.2 proxy description",
+    "scripts/build_bundle.py": "PROXY-RUNTIME.md plus .dat/.exe packaging",
+    "scripts/build_proxy_bundle.py": "new generator for obfuscated local subscription data",
+    ".gitignore": "exclude ui-theme.dat, bin/, *.subscription"
+  },
+  "bundle": {
+    "file": "releases/TripoMaxAI-0.6.2-development.zip",
+    "bytes": 22740807,
+    "entries": 142,
+    "sha256MatchesManifest": true,
+    "inconsistentEntries": 0,
+    "pluginFilesCovered": "122/122",
+    "markdownRelativeLinksBroken": 0,
+    "includesObfuscatedSubscription": true,
+    "includesMihomoCore": true,
+    "coreVersion": "Mihomo Meta v1.19.34 windows amd64 go1.26.11",
+    "coreZipOfficialSha256": "f6b855de8722781caea62686f0301f89625fc558d48c1103ffdd98dad7f7f488",
+    "coreExeSha256": "3252ed9449c0e904fd07452b18366b90da77e14a5696e567de11d7839d6cf4b6",
+    "subscriptionDryRun": "mihomo -t rc=0; 52 usable nodes, 9 selected (6 hk)",
+    "proxyProcessStarted": false,
+    "gitTracked": false
+  },
+  "obfuscation": {
+    "kind": "XOR plus urlsafe base64, stored as assets/ui-theme.dat",
+    "protectsAgainst": "casual file browsing only",
+    "notAProtectionAgainst": "memory inspection, local proxy or MITM, reverse engineering",
+    "plaintextInSourceOrGit": false,
+    "precedence": "TRIPOMAXAI_SUBSCRIPTION_URL > local proxy.json > bundled data"
+  },
+  "maxOperated": false,
+  "realSubscriptionConfigured": false,
+  "mihomoCoreLaunched": false,
+  "qtEventLoopInMaxVerified": false,
+  "impactOnOtherMaxPluginsVerified": false,
+  "runtimeValidationPending": true
+}

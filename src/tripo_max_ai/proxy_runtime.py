@@ -26,13 +26,17 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
 SUBSCRIPTION_UA = "clash-verge/v2.6.0"
-DEFAULT_HEALTH_URL = "https://cdn.tripo3d.ai/"
+# 健康检查必须选一个节点确实能收到 HTTP 响应的地址：cdn.tripo3d.ai 实测
+# 在多个出口节点上 TLS 握手直接断开，会让 fallback 组把所有节点误判为失败。
+# www.tripo3d.ai 在同一批节点上稳定返回 200，只用于探活，不携带任何凭据。
+DEFAULT_HEALTH_URL = "https://www.tripo3d.ai/"
 GROUP_NAME = "Tripo-Route"
 
 ENV_SUBSCRIPTION = "TRIPOMAXAI_SUBSCRIPTION_URL"
@@ -238,12 +242,15 @@ class TripoProxy:
     """一个进程一个实例；用 with 语句或显式 start()/close()。"""
 
     def __init__(self, subscription_url=None, core=None, install_env=True,
-                 health_url=DEFAULT_HEALTH_URL, prefer=("hk",),
+                 auto_install=True, health_url=DEFAULT_HEALTH_URL, prefer=("hk",),
                  fallback=("jp", "sg", "us"), max_fallback=3,
                  warmup=1.5, startup_timeout=15, keep_config=False):
         self.subscription_url = subscription_url
         self.core = core
         self.install_env = install_env
+        # auto_install=False：start() 只启动内核，进程级注入留给主线程 activate()。
+        self.auto_install = auto_install
+        self._env_installed = False
         self.health_url = health_url
         self.prefer = tuple(prefer)
         self.fallback = tuple(fallback)
@@ -311,7 +318,7 @@ class TripoProxy:
             # 内核已读入配置；含密码的文件立刻删除，凭据只留内存。
             if not self.keep_config:
                 config_path.unlink(missing_ok=True)
-            if self.install_env:
+            if self.install_env and self.auto_install:
                 self._install_env()
             if self.warmup:
                 time.sleep(self.warmup)  # lazy:false 启动即探测，等首轮结果
@@ -340,19 +347,38 @@ class TripoProxy:
         raise ProxyError("内核端口在 %ss 内未就绪" % self.startup_timeout)
 
     def _install_env(self):
-        """进程级注入。插件业务代码用 build_opener/urlopen 时自动走代理。"""
+        with _ENV_LOCK:
+            return self._install_env_locked()
+
+    def _install_env_locked(self):
+        """进程级注入；调用方必须持有 _ENV_LOCK，且只在主线程执行。"""
+        if self._env_installed:
+            return True
         self._saved_env = {k: os.environ.get(k) for k in ENV_KEYS}
         # 全局 opener 会被 urlopen 惰性缓存；必须重建，否则旧 opener 不含本代理。
         self._saved_opener = getattr(urllib.request, "_opener", None)
         url = "http://%s:%s@127.0.0.1:%d" % (self._user, self._password, self._port)
         for key in ENV_KEYS[:6]:
             os.environ[key] = url
+        # 保留用户原有 no_proxy 白名单，只追加回环地址，避免把内网请求塞进代理。
+        original = self._saved_env.get("NO_PROXY") or self._saved_env.get("no_proxy") or ""
+        bypass = [v.strip() for v in original.split(",") if v.strip()]
+        for host in ("127.0.0.1", "localhost", "::1"):
+            if host not in bypass:
+                bypass.append(host)
+        merged = ",".join(bypass)
         for key in ("NO_PROXY", "no_proxy"):
-            os.environ[key] = "127.0.0.1,localhost,::1"
+            os.environ[key] = merged
         urllib.request.install_opener(urllib.request.build_opener())
+        self._env_installed = True
+        return True
 
     def _restore_env(self):
-        if not self._saved_env:
+        with _ENV_LOCK:
+            self._restore_env_locked()
+
+    def _restore_env_locked(self):
+        if not self._env_installed:
             return
         for key, value in self._saved_env.items():
             if value is None:
@@ -364,11 +390,23 @@ class TripoProxy:
             urllib.request._opener = None
         else:
             urllib.request.install_opener(self._saved_opener)
+        self._env_installed = False
+
+    def activate(self):
+        """把被延迟的进程级注入放到调用方线程完成。返回是否已处于注入状态。"""
+        if not self.install_env:
+            return False
+        with _ENV_LOCK:
+            if not self._started:
+                return False
+            return self._install_env_locked()
 
     def close(self):
-        self._started = False
+        # 先在锁内撤销注入并熄灭 started，避免主线程随后又完成一次注入。
+        with _ENV_LOCK:
+            self._started = False
+            self._restore_env_locked()
         try:
-            self._restore_env()
             proc = self._proc
             if proc is not None and proc.poll() is None:
                 proc.terminate()
@@ -397,12 +435,34 @@ class TripoProxy:
 
 # --------------------------------------------------------------------------- 插件钩子
 
+# 3ds Max 是共享 Python 进程：os.environ 与全局 opener 的注入/恢复必须串行，
+# 且注入只在主线程完成，避免与主线程正在进行的 urlopen/build_opener 竞态。
+_ENV_LOCK = threading.RLock()
+_ACTIVE_LOCK = threading.RLock()
 _ACTIVE = None
+_STARTING = False
+_START_DONE = False
+_STOP_REQUESTED = False
+
+# 分发包内随附的订阅数据。XOR + base64 只防随手翻看，不是加密保护；
+# 明文地址不写入源码或版本库，由 scripts/build_proxy_bundle.py 在本机生成。
+_BUNDLE_KEY = b"TripoMaxAI-UITheme-2026"
+_BUNDLE_FILE = Path(__file__).resolve().parent / "assets" / "ui-theme.dat"
+
+
+def _bundled_subscription():
+    try:
+        blob = _BUNDLE_FILE.read_text(encoding="ascii").strip()
+        raw = base64.urlsafe_b64decode(blob)
+        value = bytes(byte ^ _BUNDLE_KEY[i % len(_BUNDLE_KEY)]
+                      for i, byte in enumerate(raw)).decode("utf-8").strip()
+        return value if value.startswith(("http://", "https://")) else ""
+    except Exception:
+        return ""
 
 
 def _plugin_config_url():
-    """可选的用户级配置。注意：订阅链接等同 bearer token，此文件是明文，
-    不要放进版本库、不要分享；权限由使用者自行管理。"""
+    """优先级：本机明文配置 > 分发包内伪装数据。两者都不写进版本库。"""
     if os.name == "nt":
         base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
         path = base / "TripoMaxAI" / "proxy.json"
@@ -411,36 +471,98 @@ def _plugin_config_url():
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         value = data.get("subscription_url", "")
-        return value.strip() if isinstance(value, str) else ""
+        if isinstance(value, str) and value.strip():
+            return value.strip()
     except Exception:
-        return ""
+        pass
+    return _bundled_subscription()
+
+
+def arm():
+    """register() 前调用：撤销上一次卸载的停止请求，并把一次启动标记为已排期。"""
+    global _STOP_REQUESTED, _START_DONE
+    with _ACTIVE_LOCK:
+        _STOP_REQUESTED = False
+        _START_DONE = False
+
+
+def activation_state():
+    """主线程轮询用：active 已注入 / pending 尚未结束 / off 不会启用。"""
+    with _ACTIVE_LOCK:
+        proxy, starting, done, stopped = _ACTIVE, _STARTING, _START_DONE, _STOP_REQUESTED
+    if stopped:
+        return "off"
+    if proxy is not None:
+        return "active" if proxy._env_installed else "pending"
+    return "off" if done and not starting else "pending"
+
+
+def activate_pending():
+    """主线程调用：完成被延迟的进程级注入。返回是否已处于注入状态。"""
+    with _ENV_LOCK:
+        with _ACTIVE_LOCK:
+            proxy, stopped = _ACTIVE, _STOP_REQUESTED
+        if stopped or proxy is None or not proxy.install_env or not proxy._started:
+            return False
+        return proxy._install_env_locked()
 
 
 def auto_start():
-    """3ds Max 插件 register() 钩子。任何失败都降级为直连，绝不阻断插件加载。"""
-    global _ACTIVE
-    if _ACTIVE is not None:
-        return _ACTIVE
-    if os.environ.get(ENV_OFF) == "1":
-        return None
-    url = os.environ.get(ENV_SUBSCRIPTION) or _plugin_config_url()
-    if not url:
-        print("[TripoProxy] 未配置订阅链接，沿用宿主网络设置；设置 %s 后重新运行启用" % ENV_SUBSCRIPTION)
-        return None
+    """3ds Max 插件 register() 钩子。任何失败都降级为直连，绝不阻断插件加载。
+
+    后台线程调用时只启动内核、不注入；主线程随后用 activate_pending() 注入。
+    主线程直接调用时立即完成注入，保持命令行 / 手动调用的行为不变。
+    """
+    global _ACTIVE, _STARTING, _START_DONE
+    in_main = threading.current_thread() is threading.main_thread()
+    with _ACTIVE_LOCK:
+        if _ACTIVE is not None or _STARTING or _STOP_REQUESTED:
+            return _ACTIVE
+        _STARTING, _START_DONE = True, False
+    proxy = None
     try:
-        _ACTIVE = TripoProxy(subscription_url=url).start()
-        print("[TripoProxy] 已启动: %s" % json.dumps(_ACTIVE.summary, ensure_ascii=False))
-        return _ACTIVE
+        if os.environ.get(ENV_OFF) == "1":
+            return None
+        url = os.environ.get(ENV_SUBSCRIPTION) or _plugin_config_url()
+        if not url:
+            print("[TripoProxy] 未配置订阅链接，沿用宿主网络设置；设置 %s 后重新运行启用" % ENV_SUBSCRIPTION)
+            return None
+        proxy = TripoProxy(subscription_url=url, auto_install=in_main).start()
+        print("[TripoProxy] 已启动: %s" % json.dumps(proxy.summary, ensure_ascii=False))
+        with _ACTIVE_LOCK:
+            discard = bool(_STOP_REQUESTED)
+            if not discard:
+                _ACTIVE = proxy
+        if discard:
+            proxy.close()
+            proxy = None
+        elif in_main:
+            proxy.activate()
+        else:
+            print("[TripoProxy] 内核就绪，等待主线程完成进程级注入")
+        return proxy
     except Exception as exc:
         print("[TripoProxy] 启动失败，插件按直连运行（不阻断加载）: %s" % exc)
+        with _ACTIVE_LOCK:
+            if _ACTIVE is proxy:
+                _ACTIVE = None
+        if proxy is not None:
+            proxy.close()
         return None
+    finally:
+        with _ACTIVE_LOCK:
+            _STARTING, _START_DONE = False, True
 
 
 def auto_stop():
-    global _ACTIVE
-    if _ACTIVE is not None:
-        _ACTIVE.close()
+    """unregister() 调用。启动尚在进行时，也会让它结束后立刻自行关闭。"""
+    global _ACTIVE, _STOP_REQUESTED
+    with _ACTIVE_LOCK:
+        _STOP_REQUESTED = True
+        proxy = _ACTIVE
         _ACTIVE = None
+    if proxy is not None:
+        proxy.close()
 
 
 # --------------------------------------------------------------------------- 自检 / CLI

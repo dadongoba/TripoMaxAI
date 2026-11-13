@@ -1,0 +1,89 @@
+# UI 分支路线与探针计划（设计稿，未实施）
+
+状态：**设计阶段**。本文只定义候选线路、探针与决策闸口，不含任何实施代码；所有线路均未在真实 3ds Max 中验证。背景硬需求（2026-11-14 用户裁定）：**插件 UI 必须是自建、可 DIY 的**，不套 Studio 网页的样子；网页外壳路线（外挂 Edge + CDP 代点）仅保留为数据层候选与回退基线，不再作为 UI 方案。
+
+## 1. 硬需求与既有约束
+
+| 项 | 内容 | 来源 |
+|---|---|---|
+| UI 自建可 DIY | 前端样式交互完全自主，UI 迭代不随 Studio 改版 | 用户裁定 2026-11-14 |
+| Max 内嵌 Qt | PySide2 / Qt **5.15**，且 QtWebEngine 5.15.1.29 有图片渲染问题记录 | `PROJECT.json.studioRenderingIssue`，当时决策为 `native_UI_no_embedded_website` |
+| 启动链 | 3ds Max startup 目录只执行 `.ms`，`.py` 被忽略 | `docs/BRIDGE-MERGE.md` 第 8.1 节 |
+| 已验收资产 | Bridge 60630 导入链、单一 dock 面板、菜单持久化 | `docs/BRIDGE-MERGE.md`（真机门槛仍未全过） |
+| 数据层现状 | Studio 会话 = 无头 Edge + CDP 固定模板脚本，登录难题见 `docs/PLUGIN-LOGIN-DESIGN.md` | 0.6.2 |
+| 官方 API | v3 REST，credit 计费；v2 已于 2026-11-01 停止接受请求 | 官方文档；与 Studio 会话不是同一体系 |
+
+## 2. 候选线路总览
+
+UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 API）是两个独立维度，分别决策。
+
+| 编号 | 层 | 方案 | 开源参照 | 状态 |
+|---|---|---|---|---|
+| R1 | UI | 自建 Web 前端 + auroraview `QtWebView` 停靠进 Max | [loonghao/auroraview](https://github.com/loonghao/auroraview)（Rust+Python，pip 装） | 首选探针 |
+| R2 | UI | 自建 Web 前端 + C++ gup 内嵌 WebView2 | [cl0nazepamm/maxjs](https://github.com/cl0nazepamm/maxjs)（MIT，Max 2026 实机可用）；MaxAgent（闭源，示范 .gup + WebView2Loader.dll 分发） | R1 失败才立项 |
+| R3 | UI | 自建 Web 前端 + 独立外窗（auroraview HWND / pywebview） | 同 R1 | 容器保底，UI 仍是自建 |
+| R4 | 数据 | 官方 API v3 直调（登录退化为 API Key） | [VAST-AI-Research/tripo-3d-for-blender](https://github.com/VAST-AI-Research/tripo-3d-for-blender)（MIT，官方样板） | 与 R1/R3 正交，并行测试 |
+| R5 | 数据 | 现有 Studio 后台会话（无头 Edge + 固定模板脚本） | — | 现状，作对照与回退 |
+| 淘汰 | UI | 嵌入 Studio 页面（WebView2 / QtWebEngine 套壳） | — | 违背「UI 自建」硬需求，出局 |
+| 淘汰 | UI | QtWebEngine 直接嵌自建页面 | — | 撞 `studioRenderingIssue` 已记录的 5.15 渲染问题，不重蹈 |
+
+## 3. R1：auroraview 停靠（首选）
+
+原理：auroraview 在 Windows 上基于 wry/WebView2（系统 Edge 内核），其 Qt 模式声称可在 3ds Max 内做 `QDockWidget` 可停靠面板，`bind_api` 支持 JS ↔ Python 双向调用。若成立，自建 Vite 前端可整体复用，UI 层与数据层经 `bind_api` 桥接。
+
+**关键风险（探针第一优先）**：auroraview 的 Qt 模式底层必须是 **WebView2**，而不是 QtWebEngine 5.15 —— 若是后者，直接复现 `studioRenderingIssue` 的图片渲染问题，线路出局。
+
+### 探针
+
+| 编号 | 内容 | 通过标准 | 失败处置 |
+|---|---|---|---|
+| P0 环境普查 | Max 2024 内 Python / PySide2 版本、是否自带 QtWebEngine、auroraview wheel 与 Max Python 的 ABI 兼容性 | 全部记录在案，无硬冲突 | ABI 不兼容 → 直接降 R3（外窗不需要 Max 内 Python 装包也可走子进程） |
+| P1 内核独立起 | Max 外先 `run_standalone` 起 WebView2 加载本地页面 | 窗口正常渲染图片（针对渲染问题的最小复现用例） | 渲染失败 → 出局，转 R2 评估 |
+| P2 停靠嵌入 | Max 内以 `dcc_main_window()` 为父建 `QDockWidget`，WebView 作子件 | 可停靠、可浮动、关闭不崩、焦点正常、Max 主窗口无异常 | 停靠异常 → 降 R3 |
+| P3 双向通信 | `bind_api`：JS 调 Python 打印并经 pymxs 创建一个测试盒子；Python 推事件回 JS | 双向均通，时延可接受 | 仅单向 → 记录限制，评估轮询降级 |
+| P4 与现插件共存 | 与 `register()`/`unregister()` 生命周期、60630 服务、代理注入同进程共存 | 互不干扰；`unregister()` 后无残留窗口/进程 | 冲突 → 在生命周期钩子里显式接管，再验 |
+| P5 真机门槛 | 重启 Max 后面板可重建、DPI 缩放、中文输入、多显示器 | 全过 | 按项记录 |
+
+证据落 `verification/branch-routes-probe-r1.json`（沿用现有证据命名惯例），探针脚本放 `scripts/`，**P0–P1 可以先在 Max 外做，P2 起必须真机**。
+
+## 4. R2：C++ gup + WebView2（备胎）
+
+原理：参照 max.js 的嵌入实现（WebView2 + HWND 重父 + 共享内存同步），为 Max 2024 编译 `.gup`。max.js 源码（MIT）可抄嵌入协议，但它是 Three.js 视口插件，剥离其渲染部分只取 WebView2 宿主骨架仍需 C++/CMake 功课。
+
+- 成本：编译链、按 Max 版本分发 `WebView2Loader.dll`、每次 Max 大版本重编。
+- 启动条件：**仅当 R1 的 P1/P2 失败且 R3 的「不停靠」不可接受**时立项；立项前先做「max.js 源码骨架可移植性评估」（离线，只读）。
+- 探针沿用 R1 的 P2–P5 语义，容器换成 gup。
+
+## 5. R3：自建前端 + 独立外窗（保底）
+
+原理：auroraview HWND 模式或 pywebview 起一个独立窗口加载自建前端；不占用 Max 内 Python 环境（可起子进程），UI 仍是完全自建的，只是不停靠。与 Max 的通信走本地 HTTP/WS（可复用 60630 的套路，另开端口）。
+
+- 优点：绕开 Max 内 Qt/ABI 全部不确定性，工程量最小。
+- 代价：窗口分离、Alt-Tab 往返；失去 dock 吸附。**这正是现状路线的 UI 痛点，只是把「别人的网页」换成「自己的网页」**。
+- 探针：仅 P1 + 通信 + 与 60630 并存，半天量级。
+
+## 6. 数据层：R4 与 R5 并行测试
+
+UI 层决策（R1/R2/R3）不感知数据层，两者通过统一命令契约衔接（对齐 `contracts/studio-channel.json` 的既有语义）。
+
+| 项 | R4 官方 API v3 | R5 Studio 会话（现状） |
+|---|---|---|
+| 登录 | API Key 输入框，DPAPI 加密存储（沿用现有账号设置层） | 无头 Edge + 验证码/密码代填（`PLUGIN-LOGIN-DESIGN.md` 全套难题仍在） |
+| 功能面 | 以官方 v3 端点为准，需对照表确认覆盖本项目 7 个 primaryFeatures 与 studioOnlyTools（brush_repaint / texture_upscale / standalone_pbr 是否有等价物） | Studio 网页全部功能 |
+| 计费 | credit 计费，独立于网页会员 | 网页账号体系 |
+| 风险 | 功能面不足则仍需 R5 兜底 | CDP 脆弱性、官网改版、登录口径 cn/ov 不一致（已记录） |
+| 测试 | 只读探针：列 v3 端点清单与 Studio 功能面对照表（离线可做），再付费小任务验证 | 沿用现有验收 |
+
+R4 不要求立即替换 R5：可以先建对照表，功能面结论出来再定主备。
+
+## 7. 决策闸口
+
+| 闸口 | 时机 | 判定 |
+|---|---|---|
+| G1 | P0–P3 完成后 | R1 全过 → 主线；P1 过 P2 败 → R3 主线 + 记录停靠缺口；P1 败 → R2 立项评估 |
+| G2 | R3 主线落地后 | 若「不停靠」实际使用中成为高频痛点，重启 R2 评估 |
+| G3 | R4 对照表完成后 | 功能面覆盖核心工作流 → R4 升主数据层；不足 → R5 主 + R4 补 |
+
+## 8. 验收边界
+
+本文是设计稿：**未写任何实施代码，未运行任何探针，所有「声称可用」均来自上游文档与开源项目 README，未在本机 Max 2024 中复现**。探针顺序、证据文件名、真机门槛以本文为准；实施轮次须先补 P0/P1 的实测证据，再谈 UI 层选型。相关既有边界见 [开发版运行说明](../RUNNING.md) 与 [设计决策](DECISIONS.md)。

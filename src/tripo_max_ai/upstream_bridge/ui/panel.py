@@ -37,6 +37,10 @@ from ..utils import version_compat
 from ..i18n import tr
 
 _panel_instance: "TripoPanel" = None
+# In merged mode the panel's content widget lives inside TripoMaxAI's single
+# dock.  The QDockWidget shell stays alive as the owner of the status.updated
+# slot, but is never attached to the Max main window.
+_embedded_content = None
 
 TRIPO_STUDIO_URL = "https://studio.tripo3d.com/workspace/generate"
 TUTORIAL_URL = "https://studio.tripo3d.com/help.html#api"
@@ -240,7 +244,7 @@ class TripoPanel(QtWidgets.QDockWidget):
     """
 
     def __init__(self, parent=None):
-        super().__init__("Tripo Bridge", parent)
+        super().__init__("TripoMaxAI · 导入服务", parent)
         self.setObjectName("Tripo3DMaxBridgeDockPanel")
         self.setAllowedAreas(Qt.LeftDockWidgetArea | Qt.RightDockWidgetArea)
         self.setFeatures(
@@ -613,7 +617,12 @@ class TripoPanel(QtWidgets.QDockWidget):
     # ------------------------------------------------------------------
 
     def _open_studio(self):
-        QDesktopServices.openUrl(QUrl(TRIPO_STUDIO_URL))
+        try:
+            from ...ui.studio_url_router import open_studio_url
+        except ImportError:
+            QDesktopServices.openUrl(QUrl(TRIPO_STUDIO_URL))
+        else:
+            open_studio_url(TRIPO_STUDIO_URL, self)
 
     def _open_tutorial(self):
         QDesktopServices.openUrl(QUrl(TUTORIAL_URL))
@@ -689,7 +698,7 @@ class TripoPanel(QtWidgets.QDockWidget):
 
 
 def toggle_panel():
-    """Toggle visibility of the Tripo Bridge panel (does not affect WS)."""
+    """Toggle visibility of the bundled import-service panel (does not affect WS)."""
     global _panel_instance
     if _panel_instance is None:
         register(show=False)
@@ -712,8 +721,8 @@ def toggle_panel():
 _CUI_MENU_ID = "B7E4A91C-3F2D-4A8E-9C1B-5D6E7F8A9B0C"
 _CUI_ACTION_ID = "C8F5B02D-4E3A-5B9F-0D2C-6E7F8A9B0C1D"
 _CUI_CALLBACK_ID = "tripoBridgeCuiMenu"
-_MACRO_CATEGORY = "Tripo Bridge"
-_MACRO_NAME = "OpenBridge"
+_MACRO_CATEGORY = "TripoMaxAI"
+_MACRO_NAME = "OpenTripoMaxAI"
 
 
 def _max_attr(obj, *names):
@@ -735,21 +744,55 @@ def _swallow(fn, *args, **kwargs):
 
 
 def _ensure_open_bridge_macro(rt):
-    """Register / refresh the MacroScript that toggles the panel."""
-    cmd = "import Tripo3d_3dsMax_Bridge.ui.panel as p; p.toggle_panel()"
+    """Register / refresh the MacroScript that toggles the panel.
+
+    The body must stay behaviourally identical to the persisted .mcr: a bare
+    ``import tripo_max_ai`` fails after a restart because Max ignores .py
+    startup files.  launcher.py seeds sys.path itself and registers on demand.
+    """
+    cmd = ('python.ExecuteFile ((getDir #userScripts) + '
+           '"/tripo_max_ai/launcher.py")')
     rt.macros.new(
         _MACRO_CATEGORY,
         _MACRO_NAME,
         tr("menu_open_panel"),
-        "Tripo Bridge",
-        f'python.execute "{cmd}"',
+        "TripoMaxAI",
+        cmd,
     )
 
 
 def _setup_menu_legacy(rt):
-    """menuMan (Max 2022–2024)."""
-    menu_name = "Tripo Bridge"
+    """menuMan (Max 2022-2024): build the single menu AND persist it to disk.
+
+    menuMan mutations are in-memory only.  The retired standalone plugin had
+    its menu saved into MaxStartUI.mnux, so it survived restarts while ours did
+    not.  See tripo_max_ai.menu_persistence for the API and the safety rules.
+    Any persistence failure falls back to the historical in-memory behaviour,
+    so the plugin still loads and this session still has a usable menu.
+    """
+    try:
+        from tripo_max_ai import menu_persistence
+        backup_root = (Path(str(rt.getDir(rt.name("userScripts"))))
+                       / "TripoMaxAI_data" / menu_persistence.BACKUP_DIR_NAME)
+        macro = menu_persistence.ensure_macro_file(rt, backup_root=str(backup_root))
+        if not macro.get("ok"):
+            logger.warning(f"TripoMaxAI macro file not persisted: {macro.get('errors')}")
+        report = menu_persistence.persist_menu(rt, backup_root=str(backup_root))
+        if report.get("ok"):
+            logger.info("TripoMaxAI menu persisted to %s (backup %s) [%s]"
+                        % (report.get("activeMenuFile"), report.get("backup"),
+                           version_compat.describe()))
+            return report
+        logger.warning(f"TripoMaxAI menu persistence incomplete: {report.get('errors')}")
+    except Exception as e:
+        logger.warning(f"TripoMaxAI menu persistence unavailable, in-memory fallback: {e}")
+
+    # Fallback: exactly the pre-fix behaviour.  No disk writes at all.
+    menu_name = "TripoMaxAI"
     menu_man = rt.menuMan
+    stale = menu_man.findMenu("Tripo Bridge")
+    if stale:
+        menu_man.unRegisterMenu(stale)
     existing = menu_man.findMenu(menu_name)
     if existing:
         menu_man.unRegisterMenu(existing)
@@ -759,7 +802,8 @@ def _setup_menu_legacy(rt):
         menu_man.createSubMenuItem(menu_name, tripo_menu), -1
     )
     menu_man.updateMenuBar()
-    logger.info(f"Tripo Bridge menu created (legacy menuMan) [{version_compat.describe()}]")
+    logger.info(f"Tripo Bridge menu created (legacy menuMan, in-memory fallback) [{version_compat.describe()}]")
+    return {"ok": False, "fallback": True, "errors": ["menu persistence unavailable"]}
 
 
 def _create_cui_macro_action(sub_menu, title: str):
@@ -805,7 +849,7 @@ def _cui_register_menus_callback():
                     return
             except Exception:
                 pass
-        sub = menu_mgr.mainMenuBar.CreateSubMenu(_CUI_MENU_ID, "Tripo Bridge")
+        sub = menu_mgr.mainMenuBar.CreateSubMenu(_CUI_MENU_ID, "TripoMaxAI")
         _create_cui_macro_action(sub, tr("menu_open_panel"))
         logger.info(f"Tripo Bridge menu created (CuiMenuMgr) [{version_compat.describe()}]")
     except Exception as e:
@@ -847,13 +891,21 @@ def _remove_menu_cui(rt):
     _swallow(_force_cui_menu_refresh, rt)
 
 
-def _remove_menu_legacy(rt):
+def _remove_menu_legacy(rt, names=("TripoMaxAI", "Tripo Bridge")):
+    """Unregister menuMan menus.  ``names`` lets the one-time legacy
+    uninstaller remove only "Tripo Bridge" without killing the merged
+    plugin's own menu.
+    """
     menu_man = getattr(rt, "menuMan", None)
     if menu_man is None:
         return
-    existing = menu_man.findMenu("Tripo Bridge")
-    if existing:
-        menu_man.unRegisterMenu(existing)
+    removed = False
+    for name in names:
+        existing = menu_man.findMenu(name)
+        if existing:
+            menu_man.unRegisterMenu(existing)
+            removed = True
+    if removed:
         menu_man.updateMenuBar()
 
 
@@ -892,11 +944,15 @@ def _remove_menu():
 # Register / unregister
 # ---------------------------------------------------------------------------
 
-def register(show: bool = False):
-    """Create the dock panel and menu. Panel stays hidden unless show=True.
+def register(show: bool = False, register_menu: bool = True,
+             attach: bool = True):
+    """Create the dock panel; optionally create the menu/macro.
 
-    WebSocket lifecycle is owned by ``bridge.register()`` / ``unregister()``,
-    not by panel visibility.
+    In merged mode TripoMaxAI passes ``register_menu=False`` so there is only
+    one menu in 3ds Max, and ``attach=False`` so the import-service UI does not
+    become a second QDockWidget: ``embedded_content()`` hands its content to
+    the single TripoMaxAI dock instead.  WebSocket lifecycle is owned by the
+    package-level ``register()`` / ``unregister()``, not by panel visibility.
     """
     global _panel_instance
 
@@ -910,24 +966,69 @@ def register(show: bool = False):
     created = False
     if _panel_instance is None:
         _panel_instance = TripoPanel(main_window)
-        if main_window:
+        if attach and main_window:
             main_window.addDockWidget(Qt.RightDockWidgetArea, _panel_instance)
+        else:
+            logger.info("Tripo3D panel shell created for embedding in the single TripoMaxAI dock")
         created = True
         logger.info("Tripo3D panel created")
 
-    if show:
+    if show and _embedded_content is not None:
+        # Embedded mode: the shell no longer owns a content widget.  Never show
+        # an empty second dock; the single dock hosts the Import Service page.
+        logger.info("Tripo3D panel is embedded; open the single dock's Import Service page instead")
+    elif show:
         _panel_instance.show()
         _panel_instance.raise_()
     else:
         _panel_instance.hide()
 
-    _setup_menu()
+    if register_menu:
+        _setup_menu()
     logger.info(f"Tripo3D panel registered (visible={_panel_instance.isVisible()}, created={created})")
 
 
+def embedded_content(parent=None):
+    """Detach the panel's content widget for the single TripoMaxAI dock.
+
+    Returns the same QWidget built by ``TripoPanel._build_ui()``.  The
+    QDockWidget shell stays in ``_panel_instance`` so its ``status.updated``
+    -> ``_refresh`` connection keeps driving those widgets; it is simply never
+    added to the Max main window in merged mode.
+    """
+    global _panel_instance, _embedded_content
+    if _embedded_content is not None:
+        return _embedded_content
+    if _panel_instance is None:
+        _panel_instance = TripoPanel(None)
+    content = _panel_instance.widget()
+    if content is None:
+        return None
+    content.setParent(parent)
+    _embedded_content = content
+    return content
+
+
 def unregister():
+    # Always clear menus (including the retired standalone one); safe when
+    # no panel was ever created.
     _remove_menu()
-    global _panel_instance
+    global _panel_instance, _embedded_content
+    if _embedded_content is not None:
+        # The content widget belongs to the main dock now.  Retire only the
+        # empty shell; its Python object owns the status refresh slot.
+        try:
+            status.updated.disconnect(_panel_instance._refresh)
+        except Exception:
+            pass
+        _embedded_content = None
+        shell = _panel_instance
+        _panel_instance = None
+        if shell:
+            shell.hide()
+            shell.deleteLater()
+        logger.info("Tripo3D embedded panel shell released")
+        return
     if _panel_instance:
         # Disconnect signal to avoid stale references
         try:

@@ -6,7 +6,7 @@
   "timezone": "Asia/Shanghai",
   "projectType": "local_folder",
   "intendedProjectRoot": "E:/AIPJ/TripoMaxAI",
-  "implementationStage": "studio_session_startup_fix_unverified",
+  "implementationStage": "single_plugin_bridge_merged_offline_verified",
   "primaryFeatures": [
     "create",
     "parts",
@@ -23,11 +23,11 @@
   "runtimeValidated": false,
   "installationPerformed": true,
   "paidTasksSubmitted": false,
-  "implementationVersion": "0.6.1",
+  "implementationVersion": "0.6.2",
   "targetMaxInstallation": "D:/Max/3ds Max 2024",
   "uiStyleReference": "Tripo Bridge 1.0.2 supplied panel",
   "installedVersion": "0.1.0",
-  "sourceVersion": "0.6.1",
+  "sourceVersion": "0.6.2",
   "latestSourceLoadedInMax": false,
   "generationCloudValidated": false,
   "manualTestingByUser": true,
@@ -129,6 +129,21 @@
     "forcedReflowRemoved": true,
     "runtimeValidated": false
   },
+  "studioBackgroundSession": {
+    "browser": "edge",
+    "defaultEnabled": false,
+    "stage": "implemented_offline_verified_runtime_unvalidated",
+    "windowMechanism": "SW_HIDE_on_recorded_pid",
+    "profile": "data_root/studio_browser_profile",
+    "settingKeys": [
+      "studioSessionBackgroundMode",
+      "studioSessionKeepBrowser"
+    ],
+    "design": "docs/STUDIO-BACKGROUND-SESSION.md",
+    "evidence": "verification/background-session-static-0.6.2.json",
+    "runtimeValidated": false,
+    "paidTasksSubmitted": false
+  },
   "studioRenderingIssue": {
     "reported": true,
     "maxWebEngineFileVersion": "5.15.1.29",
@@ -136,14 +151,134 @@
     "runtimeFixValidated": false,
     "resolutionStrategy": "native_UI_no_embedded_website"
   },
+  "menuPersistence": {
+    "menuFileAPI": "menuMan.saveMenuFile",
+    "scope": "3ds Max 2022-2024 legacy menuMan; 2025+ CUI path unchanged",
+    "persistedArtifacts": [
+      "TripoMaxAI-OpenTripoMaxAI.mcr",
+      "MaxStartUI.mnux TripoMaxAI menu entry",
+      "TripoMaxAI_startup.ms (MAXScript startup bridge)",
+      "tripo_max_ai/launcher.py (self-bootstrapping macro entry)"
+    ],
+    "retiredEntryRemoved": true,
+    "backupRoot": "TripoMaxAI_data/menu_backups",
+    "startupBridge": "3ds Max ignores .py in startup folders; TripoMaxAI_startup.ms calls Python.ExecuteFile on tripo_max_ai_loader.py",
+    "restartFailureFixed": "ModuleNotFoundError: No module named 'tripo_max_ai' when the saved menu macro was clicked after a restart",
+    "design": "docs/BRIDGE-MERGE.md",
+    "evidence": "verification/menu-persistence-static-0.6.2.json",
+    "runtimeValidated": false
+  },
+  "singlePanelAutoConnect": {
+    "stage": "implemented_offline_verified_runtime_unvalidated",
+    "dock": "one TripoMaxAI QDockWidget with a third Import Service page",
+    "upstreamShell": "created with attach=False; content detached via embedded_content()",
+    "legacyPopupsRemoved": [
+      "打开导入服务状态与设置",
+      "Bridge 状态与设置"
+    ],
+    "autoConnect": {
+      "trigger": "login_ready() only: successful assets.list / session.open / session.login / workspace switch",
+      "region": "cn",
+      "backoffSeconds": [2, 5, 10, 20, 30],
+      "linkTimeoutSeconds": 20,
+      "serviceCooldownSeconds": 10,
+      "disconnect": "immediate retry with a fresh backoff ladder",
+      "fatalErrorsStop": "authentication_or_permission_required / wrong_region / session_unavailable / client_unavailable",
+      "browser": "never launched by the watchdog; only an existing session is reused",
+      "userSetting": "studioSessionAutoBridge (default on)",
+      "serviceHeal": "BridgeAdapter.connect() idempotently restarts 60630",
+      "paidTasksSubmitted": false
+    },
+    "design": "docs/SINGLE-PANEL-AUTOCONNECT.md",
+    "evidence": "verification/single-panel-autoconnect-static-0.6.2.json",
+    "runtimeValidated": false
+  },
+  "bridgeMerge": {
+    "stage": "implemented_offline_verified_runtime_unvalidated",
+    "singlePlugin": "TripoMaxAI",
+    "retiredPackage": "Tripo3d_3dsMax_Bridge",
+    "bundledService": "tripo_max_ai.upstream_bridge",
+    "port": 60630,
+    "serviceOwner": "tripo_max_ai.bootstrap.register / unregister",
+    "singleMenu": "TripoMaxAI",
+    "macro": "OpenTripoMaxAI in category TripoMaxAI",
+    "macroTarget": "tripo_max_ai.bootstrap.show_panel()",
+    "installer": "install.ms + install.py retires the standalone plugin before register()",
+    "uninstaller": "uninstall_legacy_bridge.ms + uninstall_legacy_bridge.py",
+    "backupRoot": "TripoMaxAI_data/legacy_bridge_backup/<stamp>",
+    "reports": [
+      "TripoMaxAI_data/bridge_merge.json",
+      "TripoMaxAI_data/legacy_uninstall_report.json"
+    ],
+    "legacyInstallers": "inert_stubs_excluded_from_bundle",
+    "design": "docs/BRIDGE-MERGE.md",
+    "evidence": "verification/bridge-merge-static-0.6.2.json",
+    "runtimeValidated": false,
+    "paidTasksSubmitted": false
+  },
+  "uiBranchRoutes": {
+    "stage": "design_only_not_implemented",
+    "hardRequirement": "self_built_diy_ui_no_studio_page_shell",
+    "uiCandidates": {
+      "R1": "auroraview_QtWebView_docked_probe_first",
+      "R2": "cpp_gup_webview2_fallback",
+      "R3": "own_frontend_external_window_fallback"
+    },
+    "dataLayerCandidates": {
+      "R4": "official_api_v3_api_key_login",
+      "R5": "studio_headless_session_current"
+    },
+    "eliminated": [
+      "embed_studio_page_webview_shell",
+      "qtwebengine_5_15_embed_conflicts_studioRenderingIssue"
+    ],
+    "probes": ["P0_env", "P1_standalone", "P2_dock", "P3_bind_api", "P4_coexist", "P5_real_max"],
+    "gates": ["G1_after_P0_P3", "G2_if_docking_pain", "G3_api_coverage_table"],
+    "evidence": "verification/branch-routes-probe-r1.json (planned)",
+    "design": "docs/BRANCH-ROUTES.md",
+    "runtimeValidated": false
+  },
   "studioChannel": {
     "architecture": "custom_frontend_with_separate_session_adapter",
-    "stage": "native_text_generation_export_download_code_unverified",
+    "stage": "native_text_generation_and_asset_export_code_unverified",
     "runtimeWired": true,
     "protocolEvidencePending": true,
     "contract": "contracts/studio-channel.json",
     "design": "docs/STUDIO-CHANNEL.md",
     "paidTasksSubmitted": false,
+    "assetExport": {
+      "actions": [
+        "asset.export",
+        "asset.query",
+        "asset.download"
+      ],
+      "explicitConfirmation": true,
+      "bridgeHandoff": "send_to_max_uses_original_bridge_queue",
+      "runtimeValidated": false,
+      "paidExportSubmitted": false
+    },
+    "international": {
+      "region": "ov",
+      "host": "studio.tripo3d.ai",
+      "stage": "read_only_session_code_wired_static_frontend_evidence_unverified",
+      "directReachable": false,
+      "requiresPluginProxy": true,
+      "enabledActions": [
+        "session.status",
+        "session.diagnose",
+        "session.open",
+        "session.workspace",
+        "assets.list"
+      ],
+      "blockedActions": [
+        "text.*",
+        "asset.*"
+      ],
+      "evidence": "verification/studio-intl-readonly-0.6.2.json",
+      "documentation": "docs/STUDIO-INTL.md",
+      "runtimeValidated": false,
+      "paidTasksSubmitted": false
+    },
     "evidence": "docs/STUDIO-PROTOCOL-EVIDENCE-CN.md",
     "readOnlySessionEvidence": "verification/studio-session-readonly.json",
     "staticCatalog": "contracts/studio-static-catalog-cn.json",

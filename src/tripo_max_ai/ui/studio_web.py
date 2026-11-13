@@ -11,8 +11,10 @@ except ImportError:
     from PySide2 import QtCore, QtGui, QtWidgets
 from .help import help_row, HelpButton
 
-STUDIO_URLS = {"cn": "https://studio.tripo3d.com/zh/workspace/generate",
-               "ov": "https://studio.tripo3d.ai/zh/workspace/generate"}
+# 国内站 /zh/workspace/generate 实测返回 404；两区统一不带语言前缀。
+# 证据：verification/studio-landing-paths-0.6.2.json
+STUDIO_URLS = {"cn": "https://studio.tripo3d.com/workspace/generate",
+               "ov": "https://studio.tripo3d.ai/workspace/generate"}
 
 class StudioWebWidget(QtWidgets.QWidget):
     def __init__(self, bridge, data_root, expand, default_region="ov", parent=None):
@@ -46,7 +48,7 @@ class StudioWebWidget(QtWidgets.QWidget):
         tools = QtWidgets.QHBoxLayout()
         tools.setSpacing(4)
         tools.addWidget(self._button("在浏览器打开",self.open_external))
-        tools.addWidget(self._button("Bridge 设置",self.bridge.show_original_panel))
+        tools.addWidget(self._button("导入服务设置",self.bridge.show_bridge_panel))
         self.zoom = QtWidgets.QComboBox()
         for percent in (60,75,90,100,110,125):
             self.zoom.addItem(str(percent)+"%",percent/100)
@@ -347,7 +349,8 @@ class StudioWebWidget(QtWidgets.QWidget):
 
     def open_external(self):
         # Explicit user choice; failure never silently replaces the embedded page.
-        QtGui.QDesktopServices.openUrl(QtCore.QUrl(STUDIO_URLS[self.region.currentData()]))
+        from .studio_url_router import open_studio_url
+        open_studio_url(STUDIO_URLS[self.region.currentData()], self)
 
     def dispose(self):
         self._disposed = True

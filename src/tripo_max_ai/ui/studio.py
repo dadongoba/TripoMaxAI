@@ -9,9 +9,10 @@ from .help import help_row, help_heading
 
 
 class StudioWidget(QtWidgets.QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, on_bridge_requested=None):
         super().__init__(parent)
         self.bridge = BridgeAdapter()
+        self.on_bridge_requested = on_bridge_requested
         self._error = ""
         self._disposed = False
         layout = QtWidgets.QVBoxLayout(self)
@@ -23,8 +24,8 @@ class StudioWidget(QtWidgets.QWidget):
         connect.setProperty("primary", True)
         connect.clicked.connect(lambda: self._guard(self.open_studio))
         layout.addWidget(help_row(connect, "studio"))
-        settings = QtWidgets.QPushButton("打开 Bridge 状态与设置")
-        settings.clicked.connect(lambda: self._guard(self.bridge.show_original_panel))
+        settings = QtWidgets.QPushButton("导入服务 · 状态与设置")
+        settings.clicked.connect(lambda: self._guard(self._open_bridge))
         layout.addWidget(help_row(settings, "studio"))
         self.connection = QtWidgets.QLabel()
         layout.addWidget(self.connection)
@@ -52,9 +53,20 @@ class StudioWidget(QtWidgets.QWidget):
             self._error = str(exc)
         self.refresh()
 
+    def _open_bridge(self):
+        """Switch the single TripoMaxAI dock to its Import Service page."""
+        opener = self.on_bridge_requested
+        if opener is None:
+            owner = getattr(self, "window_panel", None)
+            opener = getattr(owner, "open_bridge_page", None)
+        if not callable(opener):
+            raise RuntimeError("导入服务页未挂载，请从主面板顶部「导入服务」页签打开")
+        opener()
+
     def open_studio(self):
         self.bridge.connect()
-        QtGui.QDesktopServices.openUrl(QtCore.QUrl("https://studio.tripo3d.com/workspace/generate"))
+        from .studio_url_router import open_studio_url
+        open_studio_url("https://studio.tripo3d.com/workspace/generate", self)
 
     def refresh(self):
         if self._disposed:

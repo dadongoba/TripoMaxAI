@@ -1,0 +1,43 @@
+{
+  "version": "0.6.2",
+  "scope": "Static and offline checks only. No Max start, no live CDP Studio session, no cloud export submitted.",
+  "offlineAssetExportChecks": {
+    "passed": 10,
+    "failed": 0,
+    "networkSocketProcessCallsMocked": true,
+    "checks": [
+      "asset.export routes to workflow.export_asset and records operator_id",
+      "identical export is blocked while a submission_unknown record exists",
+      "asset.export rejects a missing project_id",
+      "asset.export rejects a non-UUID project id",
+      "asset.export rejects a non-CN region",
+      "asset.query rejects a missing job_id",
+      "unknown asset action is rejected",
+      "asset.query reaches the task.get progress route",
+      "asset.download is rejected before the export succeeds",
+      "export_body keeps the 3dsmax preset with zip texture packaging"
+    ]
+  },
+  "staticChecks": {
+    "pythonFilesCompiled": 4,
+    "uiAttributeReferencesConsistent": true,
+    "proxyThreadDaemon": true,
+    "proxyAutostartTimingAndLifecycle": "see verification/proxy-runtime-static-0.6.2.json",
+    "python": "3.13.14"
+  },
+  "coreTests": {
+    "run": 31,
+    "failures": 0,
+    "errors": 0
+  },
+  "projectVerification": {
+    "checks": 345,
+    "errors": 0,
+    "backupsAndUpstreamExcluded": true
+  },
+  "relatedRecords": ["verification/proxy-runtime-static-0.6.2.json"],
+  "maxOperated": false,
+  "cloudExportsSubmitted": false,
+  "paidQuotaConsumed": false,
+  "liveExportValidationPending": true
+}

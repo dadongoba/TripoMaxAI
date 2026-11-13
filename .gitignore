@@ -11,6 +11,7 @@ references/
 backups/
 releases/
 runtime/
+.workbuddy/
 
 # 校验过程中的浏览器抓包（含内部接口路径）
 verification/studio-cdp-*/
@@ -44,3 +45,8 @@ logs/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# 随分发包携带的可解密订阅数据与本地内核（含凭证 / 第三方二进制，绝不入库或推送）
+src/tripo_max_ai/assets/ui-theme.dat
+src/tripo_max_ai/bin/
+*.subscription

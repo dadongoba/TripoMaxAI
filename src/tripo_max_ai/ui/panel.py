@@ -15,6 +15,7 @@ from .studio_tool import StudioToolWidget
 from .creation import CreationWidget
 from .studio import StudioWidget
 from .studio_session import StudioSessionWidget
+from .bridge_page import BridgePage
 from .processing import ProcessingWidget
 from .style import STYLE
 from .account import AccountDialog
@@ -66,6 +67,7 @@ class TripoPanel(QtWidgets.QDockWidget):
         self.workspace_mode.setExpanding(True)
         self.workspace_mode.addTab("Studio 模式")
         self.workspace_mode.addTab("API 模式")
+        self.workspace_mode.addTab("导入服务")
         self.workspace_mode.setCurrentIndex(0 if self.workspace_preferences.value("interfaceMode", "api") == "studio" else 1)
         layout.addWidget(help_row(self.workspace_mode,"workspace_modes"))
         self.api_account = QtWidgets.QWidget()
@@ -94,7 +96,8 @@ class TripoPanel(QtWidgets.QDockWidget):
         for feature in (Feature.PARTS,Feature.RETOPO,Feature.UV,Feature.TEXTURE,Feature.REPAINT,Feature.MOTION):
             cls = MeshWidget if feature in {Feature.PARTS,Feature.RETOPO,Feature.REPAINT} else ProcessingWidget
             self.widgets[feature] = cls(self.service,feature,lambda op,feature=feature:self._selected(feature,op))
-        self.studio = StudioWidget()
+        self.studio = StudioWidget(on_bridge_requested=self.open_bridge_page)
+        self.studio.window_panel = self
         self.widgets["studio"] = self.studio
         self.widgets["upscale"] = StudioToolWidget("upscale",self._open_studio_workspace)
         self.widgets["pbr"] = StudioToolWidget("pbr",self._open_studio_workspace,self._open_pbr_texture)
@@ -157,10 +160,13 @@ class TripoPanel(QtWidgets.QDockWidget):
         self.api_workspace = QtWidgets.QWidget()
         self.api_workspace.setLayout(body)
         self.studio_workspace = StudioSessionWidget(self.studio.bridge,self.service.root,
-                                                  self._expand_studio,"cn")
+                                                  self._expand_studio,"cn",
+                                                  open_bridge=self.open_bridge_page)
+        self.bridge_page = BridgePage()
         self.workspace = QtWidgets.QStackedWidget()
         self.workspace.addWidget(self.studio_workspace)
         self.workspace.addWidget(self.api_workspace)
+        self.workspace.addWidget(self.bridge_page)
         layout.addWidget(self.workspace,1)
         self.tabs.currentRowChanged.connect(self._switch)
         self.creation.generationPageChanged.connect(self._sync_creation_navigation)
@@ -173,15 +179,25 @@ class TripoPanel(QtWidgets.QDockWidget):
     def _workspace_mode_changed(self,index):
         studio = index == 0
         self.workspace.setCurrentIndex(index)
-        self.api_account.setVisible(not studio)
-        self.workspace_preferences.setValue("interfaceMode","studio" if studio else "api")
-        for page,is_active in ((self.studio_workspace,studio),(self.api_workspace,not studio)):
+        self.api_account.setVisible(index == 1)
+        if index < 2:
+            self.workspace_preferences.setValue("interfaceMode","studio" if studio else "api")
+        pages = (self.studio_workspace,self.api_workspace,self.bridge_page)
+        for position,page in enumerate(pages):
+            is_active = position == index
             policy = page.sizePolicy()
             policy.setHorizontalPolicy(QtWidgets.QSizePolicy.Preferred if is_active else QtWidgets.QSizePolicy.Ignored)
             policy.setVerticalPolicy(QtWidgets.QSizePolicy.Preferred if is_active else QtWidgets.QSizePolicy.Ignored)
             page.setSizePolicy(policy)
         if studio:
             self.studio_workspace.activate()
+
+    def open_bridge_page(self):
+        """Single-dock entry point: show the embedded import-service page."""
+        self.workspace_mode.setCurrentIndex(2)
+        self.show()
+        self.raise_()
+        return True
 
     def _open_studio_workspace(self):
         if self.workspace_mode.currentIndex() == 0:
@@ -291,6 +307,7 @@ class TripoPanel(QtWidgets.QDockWidget):
         self._disposed = True
         self.timer.stop()
         self.studio_workspace.dispose()
+        self.bridge_page.dispose()
         for widget in self.widgets.values():
             widget.dispose()
         self.service.accounts.close()

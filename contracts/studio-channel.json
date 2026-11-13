@@ -1,6 +1,20 @@
 {
   "schemaVersion": 1,
   "status": "native_text_model_pipeline_implemented_unverified",
+  "international": {
+    "region": "ov",
+    "host": "studio.tripo3d.ai",
+    "businessHost": "api.tripo3d.ai",
+    "stage": "read_only_session_and_assets_list_static_evidence_unverified",
+    "evidence": "verification/studio-intl-readonly-0.6.2.json",
+    "documentation": "docs/STUDIO-INTL.md",
+    "directReachable": false,
+    "requiresPluginProxy": true,
+    "enabledActions": ["session.status", "session.diagnose", "session.open", "session.workspace", "assets.list"],
+    "blockedActions": ["text.*", "asset.*"],
+    "runtimeValidated": false,
+    "paidTasksSubmitted": false
+  },
   "runtimeWired": false,
   "regions": [
     "cn",

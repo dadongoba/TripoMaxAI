@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-13",
+  "timezone": "Asia/Shanghai",
+  "topic": "optional_background_studio_session",
+  "version": "0.6.2",
+  "status": "implemented_offline_verified_runtime_unvalidated",
+  "browser": "edge",
+  "defaultEnabled": false,
+  "settingKeys": [
+    "studioSessionBackgroundMode",
+    "studioSessionKeepBrowser"
+  ],
+  "design": "docs/STUDIO-BACKGROUND-SESSION.md",
+  "mechanism": {
+    "window": "ShowWindow(SW_HIDE) applied to every Chrome_WidgetWin_1 top-level window owned by the recorded Edge PID, including the official about:blank Bridge console",
+    "windowClass": "Chrome_WidgetWin_1",
+    "reveal": "ShowWindow(SW_RESTORE/SW_SHOW) + SetForegroundWindow on the main window only",
+    "profile": "data_root/studio_browser_profile",
+    "stateFile": "data_root/studio_session_state.json (PID, port, region, flags; no cookie, token or subscription)",
+    "antiThrottlingFlags": [
+      "--disable-background-timer-throttling",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling"
+    ],
+    "watchdog": "daemon thread in the external session worker; 2.5s local CDP and process probes; emits only on state change",
+    "restartCap": "3 restarts per 300 seconds, then a manual re-login prompt",
+    "recovery": "same profile Popen -> immediate SW_HIDE -> UI asks for a fresh assets.list; no paid task is ever re-submitted",
+    "shutdown": "UI dispose closes only the recorded msedge.exe PID unless keepOnExit is set",
+    "ownershipCheck": "PID is verified as msedge.exe before any show/hide/close, preventing PID-reuse accidents"
+  },
+  "commandsAdded": [
+    "session.login",
+    "session.attach",
+    "session.reveal",
+    "session.background",
+    "session.background_status",
+    "session.close_browser"
+  ],
+  "commandsChanged": [
+    "session.workspace accepts optional reveal flag",
+    "focus_workspace makes Page.bringToFront conditional",
+    "session.bridge_connect hides the new official popup in background mode"
+  ],
+  "legacySessionStatusPreserved": true,
+  "bypassEntriesRouted": [
+    "ui/studio.py",
+    "ui/studio_web.py",
+    "upstream_bridge/ui/panel.py"
+  ],
+  "verification": {
+    "offlineSelfCheck": "scripts/verify_background_session.py",
+    "offlineChecks": 72,
+    "offlineErrors": 0,
+    "existingStartupRegressionTests": 9,
+    "existingStartupRegressionPassed": true,
+    "scope": "AST/syntax, mocked websocket/CDP/Popen, state-file round trip, watchdog classification, restart cap, UI wiring. No real window was shown, hidden or closed; all window calls used pid=0."
+  },
+  "boundaries": {
+    "browserLaunched": false,
+    "port60630Connected": false,
+    "paidTaskSubmitted": false,
+    "maxSceneModified": false,
+    "credentialsRead": false,
+    "dailyBrowserChanged": false,
+    "changesCommittedToGit": false
+  },
+  "runtimeGatesStillOpen": [
+    "SW_HIDE leaves zero taskbar residue including windows created while running",
+    "Bridge 5s heartbeat and 8s export polling survive hidden-window throttling",
+    "window.open about:blank popup is hidden without closing its 60630 WebSocket",
+    "WebGL viewport remains interactive after SW_SHOW",
+    "SW_SHOW / SetForegroundWindow / Page.bringToFront ordering",
+    "login-complete criterion (assets.list) across reveal/hide transitions",
+    "persistent profile keeps login state and does not mix cn/ov",
+    "hidden Edge reclaimed when Max crashes or the plugin is unloaded",
+    "ov read-only actions under the hidden window",
+    "watchdog distinguishes tab loss / process exit / busy port",
+    "new windows are hidden before the user notices; login window is never auto-hidden",
+    "profile lock release and interrupted third-party authorization",
+    "login-completed-then-close full recovery chain and restart cap",
+    "dual Edge profiles do not interfere",
+    "worker-injected proxy environment variables inherited by the isolated Edge",
+    "long-running resource use and orphan-process reclamation",
+    "Qt dialog timing and real rt.importFile import in 3ds Max"
+  ]
+}

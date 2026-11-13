@@ -1,0 +1,62 @@
+{
+  "title": "Studio 落地路径只读实测与 /zh/ 404 回归修复",
+  "date": "2026-11-13",
+  "version": "0.6.2",
+  "scope": "匿名 GET 首页与工作台路径，记录状态码、重定向链、最终 URL、Nuxt 标记与标题",
+  "boundaries": {
+    "methodsUsed": ["GET"],
+    "noLogin": true,
+    "noPaidAction": true,
+    "noMaxStarted": true,
+    "noBrowserAutomation": true,
+    "noCredentialsInRecord": true
+  },
+  "probeScript": "C:/Users/JDWuX/AppData/Local/Temp/probe_landing_paths.py",
+  "rawResults": "C:/Users/JDWuX/AppData/Local/Temp/probe_landing_paths.json",
+  "modes": {
+    "direct": "显式 ProxyHandler({})，禁用所有代理",
+    "pluginProxy": "插件内置 mihomo v1.19.34，52 个节点中启用 9 个"
+  },
+  "results": {
+    "studio.tripo3d.com/": {"direct": "200 落地页", "pluginProxy": "200 落地页"},
+    "studio.tripo3d.com/workspace/generate": {"direct": "200 工作台", "pluginProxy": "200 工作台"},
+    "studio.tripo3d.com/zh/workspace/generate": {"direct": "404 Nuxt 404 页", "pluginProxy": "404 Nuxt 404 页"},
+    "studio.tripo3d.com/en/workspace/generate": {"direct": "404", "pluginProxy": "404"},
+    "studio.tripo3d.ai/": {"direct": "URLError timeout", "pluginProxy": "200 落地页"},
+    "studio.tripo3d.ai/workspace/generate": {"direct": "URLError timeout", "pluginProxy": "200 工作台"},
+    "studio.tripo3d.ai/zh/workspace/generate": {"direct": "URLError timeout", "pluginProxy": "200 中文工作台"},
+    "studio.tripo3d.ai/en/workspace/generate": {"direct": "URLError timeout", "pluginProxy": "404"}
+  },
+  "redirectChains": "全部为空；404 是 Nuxt 客户端渲染的 404 组件，不是 HTTP 重定向，也不是网络失败",
+  "whyWorkspaceSuffix": [
+    "工作台页才挂载官网 Nuxt 应用的 $router，focus_workspace 用 app.$router.push('/workspace/<module>') 切模块，再用 Page.bringToFront 置前",
+    "studio_focus.js 的 allowedLocation() 只认 /workspace 路径，首页上精简显示会主动退出",
+    "工作台按钮每个模块对应一条官网路由，默认模块是 generate（模型创建）",
+    "登录本身不依赖后缀；加后缀是为了让独立 Edge 一打开就落在插件可操作的 SPA 工作台页"
+  ],
+  "rootCause": "上一轮接入国际区时，只在国际站实测了 /zh/workspace/generate 返回 200，就把 STUDIO_LANDING 与内嵌页 STUDIO_URLS 统一改成带 /zh 前缀；国内站该路径实测为 404。旧注释「两站均对 /zh/workspace/generate 返回 200」是错误推断，缺少国内站的对照采样。",
+  "fix": [
+    "src/tripo_max_ai/studio_session_bootstrap.py：STUDIO_LANDING 改为 /workspace/generate，注释写明两站差异",
+    "src/tripo_max_ai/ui/studio_web.py：STUDIO_URLS 两区统一不带语言前缀",
+    "src/tripo_max_ai/studio_session_bootstrap.py：复用旧标签页时，若 URL 以 /zh/ 或 /en/ 开头，用官网路由推回工作台；不强制重载、不影响正常页面",
+    "src/tripo_max_ai/ui/help.py：登录窗口文案改为区域中立，并说明打开的是工作台页",
+    "tests/test_studio_startup.py：新增 4 项回归，覆盖两区 landing、内嵌 URL、坏标签页自愈、正常标签页不导航",
+    "docs/STUDIO-INTL.md：新增落地路径实测小节"
+  ],
+  "finalChecks": {
+    "startupRegression": "9 passed / 0 failed",
+    "coreTests": "31 passed / 0 failed",
+    "intlOfflineSelfcheck": "52/52",
+    "projectVerification": "407 checks / 0 errors",
+    "proxySelftest": "15/15",
+    "proxyLifecycle": "25/25",
+    "qtTimerChain": "10/10",
+    "distributionObfuscation": "8/8"
+  },
+  "remainingLimits": [
+    "未启动真实 Edge / 3ds Max，未验证 $router.push 在 404 页上的实际执行结果",
+    "未验证登录态、会话过期及工作台各模块路由在两区的完整可用性",
+    "国际站仍须通过插件代理访问，直连全部超时；订阅出口节点存在偶发 TLS 断连",
+    "探测进程的 envRestored 标记为 false 是因为宿主原有 *_proxy 变量，不是注入残留；close() 已逐字还原 8 个变量"
+  ]
+}
