@@ -1,0 +1,160 @@
+{
+  "probe": "web_m2_real_max",
+  "label": "M2 首条只读链路真机验收（assets.list，零付费）",
+  "recorded": "2026-11-14T16:56:07+08:00",
+  "result": "pass",
+  "score": "10/10",
+  "env": {
+    "host": "3ds Max 2024",
+    "pythonInMax": "3.10 (PySide2 only)",
+    "dataLayer": "external python 3.12 -> studio_worker.py --oneshot -> CDP 9223",
+    "frontend": "Vue 3 + TS + Naive UI"
+  },
+  "checks": [
+    {
+      "id": "asset_job_done",
+      "desc": "assets.list 经 job 通道成功完成",
+      "pass": true,
+      "detail": "state=done action=assets.list"
+    },
+    {
+      "id": "job_off_main_thread",
+      "desc": "数据层跑在 TripoMaxAIJob 线程，不占 Qt 主线程",
+      "pass": true,
+      "detail": "TripoMaxAIJob#7212"
+    },
+    {
+      "id": "callback_on_main_thread",
+      "desc": "JS → Python 回调仍落在 Qt 主线程（可安全调 Max）",
+      "pass": true,
+      "detail": "MainThread#18540"
+    },
+    {
+      "id": "multiple_calls",
+      "desc": "用户实际翻页/切筛选多次（>=2 次 job）",
+      "pass": true,
+      "detail": "jobsDone=6"
+    },
+    {
+      "id": "latency",
+      "desc": "单次资产往返 < 5s（含外部解释器冷启动）",
+      "pass": true,
+      "detail": "1.0s"
+    },
+    {
+      "id": "no_job_errors",
+      "desc": "最近 5 条 job 失败记录为空",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "no_errors",
+      "desc": "整条链路无异常记录",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "event_channel",
+      "desc": "事件通道送达（lastEvent 为 job.result）",
+      "pass": true,
+      "detail": "job.result"
+    },
+    {
+      "id": "capabilities_ack",
+      "desc": "握手后的 app.capabilities 成功返回",
+      "pass": true,
+      "detail": "bindCount=2 readyHits=2"
+    },
+    {
+      "id": "stages_ok",
+      "desc": "asset_server / webview / bind_api / host_ready 全部 ok",
+      "pass": true,
+      "detail": "asset_server,bind_api,capabilities_ack,event_pushed,host_ready_sent,job_queued,webview"
+    }
+  ],
+  "job": {
+    "jobId": "fcb9e6a8fde4",
+    "action": "assets.list",
+    "state": "done",
+    "queuedAt": "2026-11-14T16:55:14+08:00",
+    "thread": "TripoMaxAIJob#7212",
+    "finishedAt": "2026-11-14T16:55:15+08:00"
+  },
+  "rawStatus": {
+    "probe": "web_panel_m0",
+    "boot": "e35eefb9286747eca08973e1dd848e85",
+    "createdAt": "2026-11-14T16:54:19+08:00",
+    "assetUrl": "http://127.0.0.1:8213",
+    "devUrl": "",
+    "distExists": true,
+    "readyHits": 2,
+    "bindCount": 2,
+    "hostReadySent": true,
+    "capabilitiesAck": true,
+    "callbackThread": "MainThread#18540",
+    "lastAction": "assets.list",
+    "lastEvent": "job.result",
+    "region": "cn",
+    "studioPort": 9223,
+    "actions": [
+      "app.capabilities",
+      "app.job",
+      "app.ping",
+      "assets.list"
+    ],
+    "stages": {
+      "asset_server": {
+        "at": "2026-11-14T16:54:19+08:00",
+        "ok": true,
+        "url": "http://127.0.0.1:8213",
+        "distExists": true
+      },
+      "webview": {
+        "at": "2026-11-14T16:54:19+08:00",
+        "ok": true,
+        "url": "http://127.0.0.1:8213/?boot=e35eefb9286747eca08973e1dd848e85",
+        "udf": "C:\\Users\\JDWuX\\AppData\\Local\\TripoMaxAI\\WebView2\\dock-46116"
+      },
+      "bind_api": {
+        "at": "2026-11-14T16:55:08+08:00",
+        "ok": true,
+        "readyHits": 2,
+        "bindCount": 2,
+        "mode": "core:allow_rebind"
+      },
+      "host_ready_sent": {
+        "at": "2026-11-14T16:55:09+08:00",
+        "ok": true
+      },
+      "capabilities_ack": {
+        "at": "2026-11-14T16:55:12+08:00",
+        "ok": true,
+        "thread": "MainThread#18540"
+      },
+      "job_queued": {
+        "at": "2026-11-14T16:55:14+08:00",
+        "ok": true,
+        "jobId": "fcb9e6a8fde4",
+        "action": "assets.list"
+      },
+      "event_pushed": {
+        "at": "2026-11-14T16:55:15+08:00",
+        "ok": true,
+        "name": "job.result"
+      }
+    },
+    "errors": [],
+    "recentJobErrors": [],
+    "lastJobId": "fcb9e6a8fde4",
+    "jobsDone": 6,
+    "lastJob": {
+      "jobId": "fcb9e6a8fde4",
+      "action": "assets.list",
+      "state": "done",
+      "queuedAt": "2026-11-14T16:55:14+08:00",
+      "thread": "TripoMaxAIJob#7212",
+      "finishedAt": "2026-11-14T16:55:15+08:00"
+    }
+  },
+  "pendingManual": []
+}
