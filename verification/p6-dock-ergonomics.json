@@ -1,0 +1,33 @@
+{
+  "probe": "P6_dock_ergonomics",
+  "checkedAt": "2026-11-14T14:17:03+08:00",
+  "userRuling": "B_most_comfortable",
+  "chosen": "margin_8px_container",
+  "rootCause": {
+    "summary": "WebView2 是 Win32 子 HWND，铺满 QtWebView 客户区，dock 的 2-4px resize 手柄被原生子窗口吃掉鼠标事件",
+    "codeSite": "auroraview/integration/qt/_core.py::resizeEvent -> container.setGeometry(0, 0, width, height)",
+    "symptom": "能停靠、能渲染，但拖边框改大小和拖标题栏移动都很难命中"
+  },
+  "modes": [
+    {"id": "A", "name": "基线", "impl": "dock.setWidget(webview)，margins 0", "result": "最差，对照组"},
+    {"id": "B", "name": "留边距", "impl": "QWidget 容器 + QVBoxLayout contentsMargins(8,8,8,8)", "result": "最顺畅，采用"},
+    {"id": "C", "name": "宽分隔条", "impl": "B + QMainWindow::separator 10px（改 Max 全局样式）", "result": "动全局样式，收益不稳，弃"},
+    {"id": "D", "name": "浮动", "impl": "dock.setFloating(True)", "result": "拖拽缩放顺，但不占 dock 位，不符诉求"}
+  ],
+  "switchTrace": [
+    {"at": "14:16:32", "mode": "A"},
+    {"at": "14:16:45", "mode": "B"},
+    {"at": "14:16:50", "mode": "D"},
+    {"at": "14:16:56", "mode": "C"},
+    {"at": "14:17:03", "mode": "B", "note": "用户最终停留"}
+  ],
+  "dockFacts": {
+    "features": 7,
+    "featuresDecoded": ["closable", "movable", "floatable"],
+    "allowedAreas": 15,
+    "maxMainWindowStyleSheetLength": 0,
+    "styleSheetRestore": "Max 主窗口原本无样式（长度 0），C 模式的临时样式每次切换均已还原；切回 B 后为空"
+  },
+  "constraint": "今后所有自建 UI 容器必须套 QWidget + margins(8,8,8,8)，禁止 dock.setWidget(webview) 裸放",
+  "script": "scripts/probe_p6_dock_ergonomics.py"
+}

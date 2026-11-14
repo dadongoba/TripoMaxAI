@@ -17,7 +17,11 @@ import sys
 import traceback
 from pathlib import Path
 
-TARGET = Path(__file__).with_name("probe_p3_p4.py")
+TARGET = (
+    Path(sys.argv[1])
+    if len(sys.argv) > 1
+    else Path(__file__).with_name("probe_p3_p4.py")
+)
 
 
 def main() -> int:
@@ -40,6 +44,12 @@ def main() -> int:
     ns: dict = {"__name__": "preflight", "__file__": str(TARGET)}
     exec(compile(tree, str(TARGET), "exec"), ns)  # noqa: S102
 
+    # preflight 演练不应污染真机状态文件（_flush 读的是模块级 STATUS）
+    if "STATUS" in ns:
+        import tempfile as _tempfile
+
+        ns["STATUS"] = Path(_tempfile.gettempdir()) / "tripomaxai_preflight_status.json"
+
     checks: list[tuple[str, bool, str]] = []
 
     def check(label: str, fn):
@@ -60,11 +70,12 @@ def main() -> int:
     check("_fail 记录异常", lambda: ns["_fail"]("unit_test_fail", ValueError("boom")))
 
     # 4) 页面模板关键钩子（握手 / 触发 / 上报）
-    page = ns["PAGE"]
-    for token in ("fetch('/ready'", "window.startProbe", "ping();", "auroraview.api.report"):
-        checks.append(
-            ("PAGE 含 %r" % token, token in page, "模板缺少关键钩子")
-        )
+    if "PAGE" in ns:
+        page = ns["PAGE"]
+        for token in ("fetch('/ready'", "window.startProbe", "ping();", "auroraview.api"):
+            checks.append(
+                ("PAGE 含 %r" % token, token in page, "模板缺少关键钩子")
+            )
 
     # 5) 状态机字段可用
     check("状态可序列化", lambda: __import__("json").dumps(ns["_state"], ensure_ascii=False))

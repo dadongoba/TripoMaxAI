@@ -259,6 +259,20 @@
     },
     "evidence": "verification/branch-routes-probe-r1.json",
     "evidenceP3P4": "verification/branch-routes-probe-p3-p4.json",
+    "dockErgonomics": {
+      "chosen": "margin_8px_container",
+      "userRuling": "B_most_comfortable_2026-11-14",
+      "testedModes": [
+        "A_baseline_zero_margin",
+        "B_margin_8px",
+        "C_margin_8px_plus_wide_separator",
+        "D_native_floating"
+      ],
+      "rootCause": "webview2_child_hwnd_fills_client_area_swallows_dock_resize_hit_area",
+      "constraint": "must_wrap_qtwebview_in_qwidget_container_with_8px_margins_never_bare_setWidget",
+      "evidence": "verification/p6-dock-ergonomics.json",
+      "probeScript": "scripts/probe_p6_dock_ergonomics.py"
+    },
     "design": "docs/BRANCH-ROUTES.md",
     "runtimeValidated": true
   },

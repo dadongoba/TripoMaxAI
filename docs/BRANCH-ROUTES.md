@@ -62,6 +62,28 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
   2. `QtWebView.bind_api` 签名只有 `(api, namespace="api")`，没有 `allow_rebind`（那是内层 core 的参数）。
   3. WebView2 用户数据目录被占用时创建失败 `HRESULT 0x8007139F`；Max 内外并存或同进程多面板必须各自独立 `data_directory`。
   4. `py_compile` 抓不到「编译期合法、运行期 NameError」的错（如改签名漏改函数体）；改动后先跑 `scripts/preflight_probe_p3_p4.py`（AST 摘掉 main() 后真执行模块并演练辅助函数），再进 Max。
+- **Dock 容器规范（P6 手感探针定案，2026-11-14）**：`dock.setWidget(webview)` 裸放会让 WebView2 子 HWND 铺满客户区（`_core.py::resizeEvent` 里 `container.setGeometry(0, 0, width, height)`），dock 那 2–4px 的 resize 手柄被原生子窗口吃掉鼠标事件——表现就是「能停靠、能渲染，但拖不动也拉不大」。
+  **必须**套一层 Qt 容器并留 8px 事件区：
+
+  ```python
+  container = QWidget(dock)
+  layout = QVBoxLayout(container)
+  layout.setContentsMargins(8, 8, 8, 8)   # 让出鼠标事件区，不要改成 0
+  layout.setSpacing(0)
+  webview = QtWebView(parent=container, ...)
+  layout.addWidget(webview)
+  dock.setWidget(container)
+  ```
+
+  四形态实测淘汰（用户逐个拖拽验证，轨迹 A→B→D→C→B）：
+  | 形态 | 做法 | 结论 |
+  |---|---|---|
+  | A 基线 | 0 边距裸容器 | 最差，留作对照 |
+  | **B 留边距** | 8px 容器 | **最顺畅，采用** |
+  | C 宽分隔条 | B + 改 `QMainWindow::separator` 到 10px | 动 Max 全局样式，收益不稳，弃 |
+  | D 浮动 | `setFloating(True)` | 拖拽缩放最顺，但不占 dock 位，不符合停靠诉求 |
+
+  证据：`verification/p6-dock-ergonomics.json`；探针 `scripts/probe_p6_dock_ergonomics.py`。
 
 ## 4. R2：C++ gup + WebView2（备胎）
 
