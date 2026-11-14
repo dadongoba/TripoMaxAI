@@ -217,7 +217,7 @@
     "paidTasksSubmitted": false
   },
   "uiBranchRoutes": {
-    "stage": "design_only_not_implemented",
+    "stage": "probe_validated_not_integrated",
     "hardRequirement": "self_built_diy_ui_no_studio_page_shell",
     "uiCandidates": {
       "R1": "auroraview_QtWebView_docked_probe_first",
@@ -237,6 +237,8 @@
       "P0_env": "passed_max_python_3_10_auroraview_webview2_backend_abi3_compatible",
       "P1_standalone": "passed_window_and_webview2_runtime_verified_file_uri_unsupported_use_local_http",
       "P2_dock": "passed_docked_in_max_2024_visual_render_confirmed_webview2_child_of_max_process_bind_api_attached",
+  "P3_bind_api": "passed_full_roundtrip_js_created_pymxs_box_echo_pong_push_closed_loop_binding_must_follow_page_ready_handshake",
+  "P4_coexist": "passed_port_60630_unaffected_no_exceptions_lifecycle_teardown_deferred",
       "renderingVisuallyConfirmed": true,
       "evidence": "verification/branch-routes-probe-r1.json",
       "probeScripts": ["scripts/probe_p1_auroraview.py", "scripts/probe_p1_child.py"]
@@ -250,9 +252,15 @@
       "paidTasksSubmitted": false
     },
     "gates": ["G1_after_P0_P3", "G2_if_docking_pain", "G3_api_coverage_table"],
+    "gateResults": {
+      "G1": "passed_2026-11-14_r1_promoted_to_primary_p0_p4_all_green_p5_deferred_to_integration",
+      "G3": "closed_r4_eliminated_by_user_ruling",
+      "G2": "n_a_r1_docking_works"
+    },
     "evidence": "verification/branch-routes-probe-r1.json",
+    "evidenceP3P4": "verification/branch-routes-probe-p3-p4.json",
     "design": "docs/BRANCH-ROUTES.md",
-    "runtimeValidated": false
+    "runtimeValidated": true
   },
   "studioChannel": {
     "architecture": "custom_frontend_with_separate_session_adapter",

@@ -54,6 +54,14 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
 - 证据：`verification/branch-routes-probe-r1.json`；脚本 `scripts/probe_p1_auroraview.py` + `probe_p1_child.py`。
 - **P2 通过（2026-11-14 真机）**：Max 2024 内 `QDockWidget` + auroraview `QtWebView` 停靠成功，用户目视确认渲染正常；抓图 `verification/p2-max-window.png` 显示探针页中文与配色正确；3dsmax 进程下实测出 msedgewebview2.exe 子进程。真机 import 复核：auroraview 0.5.11 在 Max Python 3.10.8 下导入成功，qtpy 识别 PySide2 / Qt 5.15.1。`bind_api` 挂载成功（JS 往返留给 P3）。
 - R4 数据层对照已完成并按用户裁定出局：[官方 API v3 功能面对照表](API-V3-COVERAGE.md)。
+- **P3 通过（2026-11-14 真机）**：JS↔Python 全链路往返——JS 经 `auroraview.api.create_box` 真实调用 pymxs 建盒（场景物体 0→1，探针 9 秒后自动删除）、`echo` 返回 `pong:js-to-py`、Python `eval_js` 推送被 JS 收到并回调 `report` 闭环。`roundtrip_complete=true`。
+- **P4 通过（2026-11-14 真机）**：与现插件同进程共存无异常，60630 在停靠前后均正常监听，代理环境变量不受影响。register/unregister 生命周期卸载未测（避免打断现场，留单独一轮）。
+- 证据：`verification/branch-routes-probe-p3-p4.json`（含桥真实键表）；脚本 `scripts/probe_p3_p4.py/.ms`、`verify_p3_p4.py`、`probe_p3_timing.py`（Max 外 A/B 对照实验）、`preflight_probe_p3_p4.py`（Max 外模块演练）。
+- **新集成约束（P3 两轮失败换来，写代码前必读）**：
+  1. `bind_api` 必须等页面 JS 活着之后再调——早绑定注入会落在被导航替换的旧文档，JS 侧只剩空 `api` 对象（`auroraview.api.* is not a function` 的根因，Max 外 A/B 对照实验已证）。就绪判据用页面 `fetch('/ready')` 回报，**不要用 `QtWebView.loadFinished` 信号——真机实测它不送达**。
+  2. `QtWebView.bind_api` 签名只有 `(api, namespace="api")`，没有 `allow_rebind`（那是内层 core 的参数）。
+  3. WebView2 用户数据目录被占用时创建失败 `HRESULT 0x8007139F`；Max 内外并存或同进程多面板必须各自独立 `data_directory`。
+  4. `py_compile` 抓不到「编译期合法、运行期 NameError」的错（如改签名漏改函数体）；改动后先跑 `scripts/preflight_probe_p3_p4.py`（AST 摘掉 main() 后真执行模块并演练辅助函数），再进 Max。
 
 ## 4. R2：C++ gup + WebView2（备胎）
 
@@ -91,7 +99,7 @@ R4 不要求立即替换 R5：可以先建对照表，功能面结论出来再�
 
 | 闸口 | 时机 | 判定 |
 |---|---|---|
-| G1 | P0–P3 完成后 | R1 全过 → 主线；P1 过 P2 败 → R3 主线 + 记录停靠缺口；P1 败 → R2 立项评估 |
+| G1 | P0–P3 完成后 | **已判定（2026-11-14）**：P0–P4 全部通过 → **R1 转主线**。剩余 P5（重启保留）随正式集成一起验；P2 的「停靠态 HWND 非顶层窗口」结论在 P5 仍适用 |
 | G2 | R3 主线落地后 | 若「不停靠」实际使用中成为高频痛点，重启 R2 评估 |
 | G3 | R4 对照表完成后 | **已关闭（2026-11-14 用户裁定）**：R4 整体不实施——四个功能缺口（展UV/局部重绘/纹理放大/独立 PBR）注定它只能当备胎，双数据层契约与计费对接的工程量不划算。R5 为唯一数据层；对照表（[API-V3-COVERAGE.md](API-V3-COVERAGE.md)）保留为决策依据，将来重启 R4 时从 0 积分的 `GET /v3/account/balance` 只读探针起步 |
 

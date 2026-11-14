@@ -1,0 +1,52 @@
+{
+  "probe": "P3_bind_api_and_P4_coexist",
+  "checkedAt": "2026-11-14T06:08:42+00:00",
+  "maxPid": 6456,
+  "webview2ChildrenCount": 1,
+  "webview2Children": [{"ProcessId": 48152, "ParentProcessId": 6456}],
+  "port60630Listening": true,
+  "screenshot": "verification/p3-p4-window.png",
+  "p3": {
+    "js_to_python_create_box": true,
+    "boxCreated": {"name": "TripoMaxAI_P3_Box", "objectsBefore": 0, "objectsAfter": 1},
+    "boxDeleted": true,
+    "js_to_python_echo": true,
+    "python_to_js_push_delivered": true,
+    "roundtrip_complete": true
+  },
+  "p4": {
+    "pluginPort60630AtStart": true,
+    "pluginPort60630AfterDock": true,
+    "coexistNoException": true,
+    "proxyEnvAllSet": true,
+    "lifecycleTeardownTested": false,
+    "lifecycleNote": "未卸载正在运行的插件；register/unregister 生命周期留单独一轮"
+  },
+  "bridgeShape": {
+    "rootKeysSample": ["call", "send_event", "on", "off", "trigger", "api", "invoke", "_ready", "whenReady", "isReady", "_registerApiMethods", "invokeCommand", "channel", "utils"],
+    "note": "auroraview.window.auroraview 全局对象实测键表（截断记录）"
+  },
+  "bindingTiming": {
+    "boundAt": "after_page_js_alive",
+    "readyHits": 1,
+    "conclusion": "bind_api 必须在页面 JS 活着之后调用；早绑定注入会落在被导航替换的旧文档（Max 外对照实验 scripts/probe_p3_timing.py 已证 early 失败 / after 成功）"
+  },
+  "hardConstraints": [
+    "QtWebView 的 loadFinished 信号在真机不送达（对照实验两种时序均为 null），不可作为就绪判据；用页面 fetch('/ready') 回报代替",
+    "QtWebView.bind_api 签名只有 (api, namespace='api')，无 allow_rebind",
+    "WebView2 共享用户数据目录被占用时创建失败 HRESULT 0x8007139F；Max 内外或双面板并存须各自独立 data_directory",
+    "wry 0.54.4 拒绝 file:// URI，页面必须由本地回环 HTTP 提供（P1 已证，本轮沿用）"
+  ],
+  "fixHistory": [
+    "首轮失败：bind_api 早绑定 → auroraview.api.* 缺失",
+    "二轮失败：_stage 形参 name 与业务参数 name 撞名（改签名漏改函数体 print，py_compile 抓不到）→ 引入 scripts/preflight_probe_p3_p4.py 在 Max 外演练模块",
+    "三轮：全绿"
+  ],
+  "scripts": [
+    "scripts/probe_p3_p4.py",
+    "scripts/probe_p3_p4.ms",
+    "scripts/verify_p3_p4.py",
+    "scripts/probe_p3_timing.py",
+    "scripts/preflight_probe_p3_p4.py"
+  ]
+}

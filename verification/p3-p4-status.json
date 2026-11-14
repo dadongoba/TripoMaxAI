@@ -1,0 +1,144 @@
+{
+  "probe": "P3_P4",
+  "checkedAt": "2026-11-14T06:09:34.963227+00:00",
+  "maxPid": 6456,
+  "webview2ChildrenCount": 1,
+  "webview2Children": [
+    {
+      "ProcessId": 48152,
+      "ParentProcessId": 6456
+    }
+  ],
+  "port60630Listening": true,
+  "captured": true,
+  "captureNote": "1155x639",
+  "probeStatus": {
+    "stage": "done",
+    "stages": {
+      "import": {
+        "at": "2026-11-14T06:08:32.711575+00:00",
+        "ok": true,
+        "auroraview": "0.5.11",
+        "binding": "PySide2",
+        "qt": "5.15.1"
+      },
+      "main_window": {
+        "at": "2026-11-14T06:08:32.722957+00:00",
+        "ok": true,
+        "title": "Untitled - Autodesk 3ds Max 2024 "
+      },
+      "pymxs": {
+        "at": "2026-11-14T06:08:32.727480+00:00",
+        "ok": true,
+        "maxVersion": "#(26000, 64, 0, 26, 2, 0, 22013, 2024, \".2 Update\")"
+      },
+      "http": {
+        "at": "2026-11-14T06:08:32.736991+00:00",
+        "ok": true,
+        "url": "http://127.0.0.1:3609/index.html"
+      },
+      "dock": {
+        "at": "2026-11-14T06:08:33.230416+00:00",
+        "ok": true,
+        "visible": true,
+        "port60630": true,
+        "proxyEnv": {
+          "HTTP_PROXY": "set",
+          "HTTPS_PROXY": "set",
+          "http_proxy": "set",
+          "https_proxy": "set",
+          "ALL_PROXY": "set",
+          "all_proxy": "set",
+          "NO_PROXY": "set",
+          "no_proxy": "set"
+        }
+      },
+      "bind_api": {
+        "at": "2026-11-14T06:08:33.397205+00:00",
+        "ok": true,
+        "boundAt": "after_page_js_alive",
+        "readyHits": 1,
+        "namespace": "api"
+      },
+      "js_report_bridge_shape": {
+        "at": "2026-11-14T06:08:33.816884+00:00",
+        "ok": true,
+        "detail": "{\"root\":[\"call\",\"send_event\",\"on\",\"off\",\"trigger\",\"api\",\"invoke\",\"_ready\",\"setConfig\",\"_pendingCalls\",\"whenReady\",\"isReady\",\"_boundMethods\",\"isMethodBound\",\"getBoundMethods\",\"startDrag\",\"_installAutoDragRegions\",\"_registerApiMethods\",\"state\",\"invokeCommand\",\"channel\",\"utils\",\"onDebounced\",\"onThrottl"
+      },
+      "js_create_box": {
+        "at": "2026-11-14T06:08:33.826414+00:00",
+        "ok": true,
+        "boxName": "TripoMaxAI_P3_Box",
+        "before": 0,
+        "after": 1
+      },
+      "python_push": {
+        "at": "2026-11-14T06:08:36.897475+00:00",
+        "ok": true,
+        "sent": true
+      },
+      "js_report_push_received": {
+        "at": "2026-11-14T06:08:36.903983+00:00",
+        "ok": true,
+        "detail": "py-to-js"
+      },
+      "done": {
+        "at": "2026-11-14T06:08:42.407184+00:00",
+        "ok": true
+      }
+    },
+    "errors": [],
+    "flags": {
+      "bridge_shape": true,
+      "js_create_box": true,
+      "js_echo": true,
+      "push_received": true
+    },
+    "pluginDetected": true,
+    "proxyEnv": {
+      "HTTP_PROXY": "set",
+      "HTTPS_PROXY": "set",
+      "http_proxy": "set",
+      "https_proxy": "set",
+      "ALL_PROXY": "set",
+      "all_proxy": "set",
+      "NO_PROXY": "set",
+      "no_proxy": "set"
+    },
+    "boxCreated": {
+      "name": "TripoMaxAI_P3_Box",
+      "objectsBefore": 0,
+      "objectsAfter": 1
+    },
+    "_finalized": true,
+    "p3": {
+      "js_to_python_create_box": true,
+      "js_to_python_echo": true,
+      "python_to_js_push_delivered": true,
+      "roundtrip_complete": true
+    },
+    "boxDeleted": true,
+    "p4": {
+      "pluginPort60630AtStart": true,
+      "pluginPort60630AfterDock": true,
+      "proxyEnv": {
+        "HTTP_PROXY": "set",
+        "HTTPS_PROXY": "set",
+        "http_proxy": "set",
+        "https_proxy": "set",
+        "ALL_PROXY": "set",
+        "all_proxy": "set",
+        "NO_PROXY": "set",
+        "no_proxy": "set"
+      },
+      "coexistNoException": true,
+      "lifecycleTeardownTested": false,
+      "lifecycleNote": "未卸载正在运行的插件；register/unregister 生命周期留单独一轮，避免打断用户现场"
+    },
+    "ok": true,
+    "dockTitle": "TripoMaxAI P3/P4 Dock",
+    "pid": 6456,
+    "python": "3.10.8",
+    "updatedAt": "2026-11-14T06:08:42.407184+00:00"
+  }
+}
