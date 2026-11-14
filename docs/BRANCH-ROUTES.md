@@ -1,6 +1,6 @@
 # UI 分支路线与探针计划（设计稿，未实施）
 
-状态：**设计阶段**。本文只定义候选线路、探针与决策闸口，不含任何实施代码；所有线路均未在真实 3ds Max 中验证。背景硬需求（2026-11-14 用户裁定）：**插件 UI 必须是自建、可 DIY 的**，不套 Studio 网页的样子；网页外壳路线（外挂 Edge + CDP 代点）仅保留为数据层候选与回退基线，不再作为 UI 方案。
+状态：**已定线（2026-11-14）**。G1 闸口通过，**R1 转主线**并已完成 M0 骨架真机验收（`verification/web-m0-real-max.json` 8/8 + 人工三项确认）；R2/R3 作为降级候选保留文档不实施，R4 出局，R5 仅作数据层。本文档保留候选线路与探针记录，供后续追溯。背景硬需求（2026-11-14 用户裁定）：**插件 UI 必须是自建、可 DIY 的**，不套 Studio 网页的样子；网页外壳路线（外挂 Edge + CDP 代点）仅保留为数据层候选与回退基线，不再作为 UI 方案。
 
 ## 1. 硬需求与既有约束
 
@@ -19,9 +19,9 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
 
 | 编号 | 层 | 方案 | 开源参照 | 状态 |
 |---|---|---|---|---|
-| R1 | UI | 自建 Web 前端 + auroraview `QtWebView` 停靠进 Max | [loonghao/auroraview](https://github.com/loonghao/auroraview)（Rust+Python，pip 装） | 首选探针 |
-| R2 | UI | 自建 Web 前端 + C++ gup 内嵌 WebView2 | [cl0nazepamm/maxjs](https://github.com/cl0nazepamm/maxjs)（MIT，Max 2026 实机可用）；MaxAgent（闭源，示范 .gup + WebView2Loader.dll 分发） | R1 失败才立项 |
-| R3 | UI | 自建 Web 前端 + 独立外窗（auroraview HWND / pywebview） | 同 R1 | 容器保底，UI 仍是自建 |
+| R1 | UI | 自建 Web 前端 + auroraview `QtWebView` 停靠进 Max | [loonghao/auroraview](https://github.com/loonghao/auroraview)（Rust+Python，pip 装） | **主线（G1 通过，M0 已验收）** |
+| R2 | UI | 自建 Web 前端 + C++ gup 内嵌 WebView2 | [cl0nazepamm/maxjs](https://github.com/cl0nazepamm/maxjs)（MIT，Max 2026 实机可用）；MaxAgent（闭源，示范 .gup + WebView2Loader.dll 分发） | 降级候选，不实施（R1 已成立） |
+| R3 | UI | 自建 Web 前端 + 独立外窗（auroraview HWND / pywebview） | 同 R1 | 降级候选（仅 R1 停靠失效时启用） |
 | R4 | 数据 | 官方 API v3 直调（登录退化为 API Key） | [VAST-AI-Research/tripo-3d-for-blender](https://github.com/VAST-AI-Research/tripo-3d-for-blender)（MIT，官方样板） | **出局**：2026-11-14 用户裁定不实施，避免浪费资源（详见 G3） |
 | R5 | 数据 | 现有 Studio 后台会话（无头 Edge + 固定模板脚本） | — | 现状，作对照与回退 |
 | 淘汰 | UI | 嵌入 Studio 页面（WebView2 / QtWebEngine 套壳） | — | 违背「UI 自建」硬需求，出局 |

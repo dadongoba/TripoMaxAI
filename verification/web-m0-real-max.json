@@ -107,9 +107,14 @@
     },
     "errors": []
   },
-  "pendingManual": [
-    "8px 边距拖拽手感（需人工确认，代码侧已按 B 方案 setContentsMargins(8,8,8,8)）",
-    "中文渲染（面板标题/文案是否正常）",
-    "页面刷新后重绑（F5 / 右键刷新后 Ping 是否仍可用）"
-  ]
+  "manualConfirmed": {
+    "confirmedAt": "2026-11-14T16:10:25+08:00",
+    "confirmedBy": "user",
+    "items": [
+      "8px 边距拖拽手感：通过（B 方案 setContentsMargins(8,8,8,8)）",
+      "中文渲染：通过（无豆腐块/无发虚）",
+      "页面刷新后重绑：通过（修复 R-01 后重启 Max 复测，Ping 与能力表均恢复）"
+    ]
+  },
+  "pendingManual": []
 }
