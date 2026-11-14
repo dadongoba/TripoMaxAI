@@ -351,7 +351,7 @@ P3 里 handler 直接调 pymxs 建盒成功，但**没有证明回调发生在�
 |---|---|---|
 | **M0 骨架** | `web/` Vite 工程 + `asset_server.py` + `panel_web.py` + `protocol.py` + `app.ping` / `app.capabilities` | Max 内停靠成功、8px 手感正常、握手日志齐全、刷新后仍可调用 |
 | **M1 契约层** | `commands.py` 路由 + 错误码 + 事件通道 + 降级页 | 未知 action 返回 `E_BAD_ACTION`；协议单测（Max 外）全过 —— **已完成（15/15, 7/7）** |
-| **M2 首条真实链路** | `assets.list` 只读接入 + 资产列表视图 | 真机列出当前账号资产；分页与失败态正常；零付费动作 —— **实现完成，待真机数据验证** |
+| **M2 首条真实链路** | `assets.list` 只读接入 + 资产列表视图 | 真机列出当前账号资产；分页与失败态正常；零付费动作 —— **数据层通路已实测（`ok=true, count=3`，0.44s/次）；Max 内复测待确认** |
 | **M3 生成链路** | `model.generate` / `task.get` / `asset.download` / `asset.import_to_max` | 提交一次最小任务 → 进度事件 → 下载 → 60630 导入 Max；取消与重试可用 |
 | **M4 工作流迁移** | 展UV / 贴图 / 动画 / 拆补 / 重拓扑视图 | 与原生面板功能对齐，逐项真机过 |
 | **M5 切换与收尾** | 原生面板降为兜底开关、打包集成、P5 全过 | `dist` 进包；离线安装可用；P5 检查表全绿 |
@@ -417,8 +417,40 @@ Max 外证据（系统 Python 3.12 与 **Max 自带 Python 3.10.8** 均 16/16 �
 
 - 前端 `web/src/AssetList.vue`：筛选（全部/已绑骨/已贴图/智能网格）、分页（12/页）、加载/空/错误三态、错误码文案映射（`E_NOT_LOGGED_IN` 直接引导去登录）。
 - `Panel.vue` 改为「资产 / 概览」双页签，默认落在资产；握手 8s 未完成显示降级卡（重载面板 + 看诊断）。
-- 数据来源：`create_readonly_studio_channel(port, region)` → `assets.list` → `/v2/studio/assets/v2`（GET，只读）。**零付费**：`mutating` 与 `paidActions` 均为空，`app.capabilities` 每次握手回传。
-- 待真机确认：真实账号资产是否列出（需 Studio 已登录 + CDP 9223），分页翻页与失败态。这一步必须用你的会话，探针替不了。
+- 数据来源：`assets.list` → `/v2/studio/assets/v2`（GET，只读）。**零付费**：`mutating` 与 `paidActions` 均为空，`app.capabilities` 每次握手回传。
+
+### 13.1 M2 真机事故与架构修正（2026-11-14，必须视为硬约束）
+
+真机首跑返回 `E_STUDIO_UNAVAILABLE`。前端显示的「Studio 页面未就绪」是**通用兜底文案**，
+把真实原因完全遮住了；查状态文件才定位到两层问题。
+
+**成因一（架构分层错误，主要）**：初版 `AssetsService._get_channel()` 直接在 Max 进程内
+`create_readonly_studio_channel()`，而 `StudioBrowserTransport._evaluate` 第一行是
+`import websocket`（`websocket-client` 做 CDP 客户端）。Max 内嵌 Python 3.10 的
+site-packages 只有 `PySide2 / pymxs / qtmax`，`%LOCALAPPDATA%\TripoMaxAI\probe_deps`
+也只有 `auroraview / qtpy / packaging`——**没有 `websocket-client`**。
+既有模块注释其实早已写明「不要在 Max 中安装或混用依赖」，即 CDP 必须留在外部解释器里。
+
+**成因二（配置漂移）**：`QSettings` 里 `studioRegion = ov`（界面选择）与
+`studioSessionRegion = cn`（会话）不一致，而面板读的是后者。CDP 上实际页面是
+`studio.tripo3d.com`（对应 `cn`）。拿配置当判据在多键并存时必然出错。
+
+**修正（已落地）**：
+
+| 项 | 修正后 |
+|---|---|
+| 数据层位置 | `ui/web/studio_link.WorkerBridge` → 外部解释器 `studio_worker.py --oneshot`（读一行 JSON、写一行 JSON、退出），复用同一份 `dispatch` 表，与常驻 worker 不会漂移 |
+| 解释器发现 | `TRIPOMAXAI_STUDIO_PYTHON` → `QSettings.studioSessionPython` → `find_external_python()` |
+| 区域判定 | `detect_region(port)` 读 CDP `/json/list`，按实际打开的 Studio 页面判定；`region=""` 为 auto，**每次调用重新探测**，用户切站点无需重启面板 |
+| 子进程细节 | `CREATE_NO_WINDOW`（不闪黑框）、`PYTHONPATH` 指向 `src`、禁代理读 CDP、超时 60s |
+| 错误透传 | `session_unavailable` 的 `message` 原样映射到 `E_STUDIO_UNAVAILABLE`；前端改为**具体原因优先**，通用建议只作补充行 |
+
+**实测**（`scripts/probe_m2_worker_bridge.py`，Max 未启动，证据 `verification/m2-worker-bridge.json`）：
+CDP 可见 1 个页面 → 判定 `cn` → 找到外部解释器 → `assets.list` 返回 `ok=true, count=3`；
+单次往返 **0.44s**（`python.exe` 冷启动约 0.4s，可接受，暂不引入常驻管道）。
+
+**教训**：凡是在 Max 进程内新增依赖，先确认该依赖在内嵌 Python 里是否存在；
+`E_*` 错误码到用户文案之间**不能有信息丢失层**，否则真机排障只能靠翻状态文件。
 
 
 ---
@@ -435,6 +467,8 @@ Max 外证据（系统 Python 3.12 与 **Max 自带 Python 3.10.8** 均 16/16 �
 | R-06 | `dist` 未构建被打包 | 白屏 | 打包脚本硬校验；M0 加启动自检 |
 | R-07 | 两套面板并存导致双份状态 | 数据错乱 | 后端开关互斥；objectName 不同 |
 | R-08 | Studio 官网改版 | 数据层脚本失效 | 前端零感知；数据层按既有 DOM 脚本维护 |
+| R-09 | Max 内嵌 Python 缺第三方依赖（如 `websocket-client`） | 数据层在真机直接不可用 | **已闭环（2026-11-14）**：数据层一律经外部解释器 `studio_worker.py --oneshot` 执行；Max 进程内只允许标准库 + PySide2 + auroraview。新增依赖前必须核对 `D:\Max\3ds Max 2024\python\Lib\site-packages` |
+| R-10 | 区域配置多键漂移（`studioRegion` / `studioSessionRegion`） | 指向错误域名、页面找不到 | 运行时一律 `detect_region()` 按 CDP 实际页面判定；配置只用于显示回退 |
 
 ---
 

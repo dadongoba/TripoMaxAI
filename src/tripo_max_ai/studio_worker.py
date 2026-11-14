@@ -178,8 +178,31 @@ def main():
     parser.add_argument('--region',choices=('cn','ov'),default='cn')
     parser.add_argument('--background-mode',action='store_true')
     parser.add_argument('--keep-browser',action='store_true')
+    parser.add_argument('--oneshot',action='store_true',
+        help='Read one JSON command from stdin, dispatch it, print one JSON line, exit.')
     args=parser.parse_args()
     transport=StudioBrowserTransport(args.port)
+    if args.oneshot:
+        # Single-shot bridge for callers that live where `websocket-client` cannot be
+        # installed (notably 3ds Max's embedded Python). Same dispatch table as the
+        # long-lived worker, so the two cannot drift apart.
+        line=sys.stdin.buffer.readline(32769)
+        command_id=None
+        try:
+            if len(line)>32768:raise ValueError('Command too large')
+            command=json.loads(line)
+            if isinstance(command,dict) and type(command.get('id')) is int:command_id=command['id']
+            result=dispatch(transport,command,None,{'data_root':None,'region':args.region})
+        except StudioUnavailable as exc:
+            result={'ok':False,'error':'session_unavailable','message':str(exc)}
+        except ValueError as exc:
+            result={'ok':False,'error':'invalid_command','message':str(exc)[:200]}
+        except TypeError:
+            result={'ok':False,'error':'invalid_command'}
+        except Exception as exc:
+            result={'ok':False,'error':'session_command_failed','message':type(exc).__name__}
+        _emit({'id':command_id,**result})
+        return
     if args.inspect_assets:
         result=transport.call(args.region,'assets.list',{'type':'all','asset_type':'mine','offset':0,'size':20})
         data=result.get('data',{})

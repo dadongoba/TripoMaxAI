@@ -1,9 +1,9 @@
 {
   "probe": "web_m1_m2_preflight",
   "label": "M1 契约层 + M2 只读资产链路（Max 外，无 Qt / 无 CDP）",
-  "checkedAt": "2026-11-14T16:33:11+0800",
+  "checkedAt": "2026-11-14T16:51:42+0800",
   "result": "pass",
-  "score": "15/15",
+  "score": "18/18",
   "checks": [
     {
       "label": "M0 预检无回退",
@@ -11,9 +11,24 @@
       "detail": "16 项，失败 0"
     },
     {
-      "label": "协议单测全过（tests/test_web_protocol.py）",
+      "label": "数据层不在 Max 进程内直连 CDP",
       "pass": true,
-      "detail": "24 项，失败 0，错误 0"
+      "detail": "commands.py 不得 import CDP 传输层（Max 内嵌 Python 无 websocket-client）"
+    },
+    {
+      "label": "数据层走外部解释器 worker",
+      "pass": true,
+      "detail": "studio_link.WorkerBridge -> studio_worker.py --oneshot"
+    },
+    {
+      "label": "区域按 CDP 实际页面判定",
+      "pass": true,
+      "detail": "配置键会漂移，不能当判据"
+    },
+    {
+      "label": "协议与数据层单测全过（protocol + studio_link）",
+      "pass": true,
+      "detail": "38 项，失败 0，错误 0"
     },
     {
       "label": "能力表含 assets.list",
@@ -43,7 +58,7 @@
     {
       "label": "assets.list 立即返回 jobId",
       "pass": true,
-      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"04ecac9e4d4c\", \"action\": \"assets.list\"}"
+      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"8a54a21551f0\", \"action\": \"assets.list\"}"
     },
     {
       "label": "job.result 事件已发出",

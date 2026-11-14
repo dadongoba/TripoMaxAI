@@ -28,7 +28,11 @@ interface AssetPage {
   total: number | null
   hasMore: boolean | null
   readOnly: boolean
+  region?: string
 }
+
+// 宿主实际使用的区域（按 CDP 上打开的页面判定）回给父组件，避免界面显示配置值。
+const emit = defineEmits<{ (e: 'region', value: string): void }>()
 
 const PAGE_SIZE = 12
 const FILTERS = [
@@ -63,7 +67,7 @@ const canNext = computed(() => {
 
 function explain(code: string): string {
   if (code === 'E_NOT_LOGGED_IN') return '没有可用的 Studio 会话：请先去「Studio 模式」登录，再回来刷新。'
-  if (code === 'E_STUDIO_UNAVAILABLE') return 'Studio 页面未就绪：确认官网工作页已打开且停留在当前区域。'
+  if (code === 'E_STUDIO_UNAVAILABLE') return 'Studio 数据层不可用：先在 Studio 模式打开官网工作页，再重试。'
   if (code === 'E_TIMEOUT') return 'Studio 响应超时：稍后重试，或检查浏览器是否卡住。'
   return ''
 }
@@ -82,6 +86,7 @@ async function load(next = offset.value) {
     offset.value = page.offset
     total.value = page.total
     hasMore.value = page.hasMore
+    if (page.region) emit('region', page.region)
   } catch (err) {
     const e = err as { code?: string; message?: string; retryable?: boolean }
     error.value = {
@@ -133,7 +138,10 @@ defineExpose({ reload: () => load(offset.value) })
 
     <div v-else-if="error" class="assets__error">
       <p class="assets__err-title">{{ error.code }}</p>
-      <p class="assets__err-msg">{{ explain(error.code) || error.message }}</p>
+      <!-- 具体原因优先：宿主把真实失败原因放在 message 里（例如缺 websocket-client、
+           找不到工作页），通用建议只作补充，不能把它盖掉。 -->
+      <p class="assets__err-msg">{{ error.message }}</p>
+      <p v-if="explain(error.code)" class="assets__err-hint">{{ explain(error.code) }}</p>
       <n-button v-if="error.retryable || error.code === 'E_NOT_LOGGED_IN'" size="tiny" @click="load(offset)">
         重试
       </n-button>
@@ -245,6 +253,14 @@ defineExpose({ reload: () => load(offset.value) })
   font-size: 12px;
   color: #7a3a33;
   line-height: 1.6;
+  word-break: break-word;
+}
+
+.assets__err-hint {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: #9a8b88;
+  line-height: 1.5;
 }
 
 .assets__list {

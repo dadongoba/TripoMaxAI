@@ -29,6 +29,8 @@ const loading = ref(false)
 const caps = ref<Capabilities | null>(null)
 const pingMs = ref<number | null>(null)
 const lastError = ref('')
+// 数据层实际用的区域（由资产列表回报）；优先于 capabilities 里的配置值。
+const liveRegion = ref('')
 const events = ref<string[]>([])
 const disposers: Array<() => void> = []
 const activeTab = ref<'overview' | 'assets'>('assets')
@@ -159,7 +161,7 @@ onUnmounted(() => {
 
     <n-tabs v-model:value="activeTab" type="line" size="small" animated>
       <n-tab-pane name="assets" tab="资产">
-        <asset-list />
+        <asset-list @region="liveRegion = $event" />
       </n-tab-pane>
 
       <n-tab-pane name="overview" tab="概览">
@@ -170,7 +172,7 @@ onUnmounted(() => {
           </div>
           <div class="kv">
             <span class="kv__k">区域</span>
-            <span class="kv__v">{{ caps?.region ?? '—' }}</span>
+            <span class="kv__v">{{ liveRegion || caps?.region || '—' }}</span>
           </div>
           <div class="kv">
             <span class="kv__k">Max 版本</span>

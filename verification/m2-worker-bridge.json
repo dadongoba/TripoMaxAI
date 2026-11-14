@@ -1,0 +1,54 @@
+{
+  "probe": "m2-worker-bridge",
+  "at": "2026-11-14T16:49:54+0800",
+  "port": 9223,
+  "pages": [
+    {
+      "host": "studio.tripo3d.com",
+      "url": "https://studio.tripo3d.com/event/three-body-warship"
+    }
+  ],
+  "region": "cn",
+  "python": "C:\\Users\\JDWuX\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+  "steps": [
+    {
+      "name": "CDP 可见 Studio 页面",
+      "ok": true,
+      "count": 1,
+      "urls": [
+        "https://studio.tripo3d.com/event/three-body-warship"
+      ]
+    },
+    {
+      "name": "按页面判定区域",
+      "ok": true,
+      "region": "cn"
+    },
+    {
+      "name": "找到外部解释器",
+      "ok": true,
+      "path": "C:\\Users\\JDWuX\\AppData\\Local\\Programs\\Python\\Python312\\python.exe"
+    },
+    {
+      "name": "WorkerBridge 调用",
+      "ok": true,
+      "error": null,
+      "count": 3
+    },
+    {
+      "name": "实际使用区域与探测一致",
+      "ok": true,
+      "used": "cn",
+      "detected": "cn"
+    }
+  ],
+  "assets": {
+    "ok": true,
+    "error": null,
+    "message": null,
+    "httpStatus": null,
+    "count": 3,
+    "total": 43
+  },
+  "error": null
+}

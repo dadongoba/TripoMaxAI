@@ -53,16 +53,25 @@ class ActionSpec:
 
 
 class AssetsService:
-    """只读资产来源：包一层现有 Studio 会话（CDP），不新建任何浏览器。"""
+    """只读资产来源：交给外部解释器的 worker 子进程，不在 Max 进程内直连 CDP。
+
+    历史修正（2026-11-14 真机）：M2 初版在这里直接 ``create_readonly_studio_channel``，
+    而 ``StudioBrowserTransport`` 需要 ``websocket-client``——Max 内嵌 Python 3.10 没有，
+    于是 M2 在真机上必然落到 ``E_STUDIO_UNAVAILABLE``。既有架构本来就把 CDP 隔离在
+    外部解释器里，见 ``studio_link`` 模块头注释。
+    """
 
     def __init__(
         self,
-        region: str = "cn",
+        region: str = "",
         port: int = 9223,
         channel_factory: Optional[Callable[[], Any]] = None,
+        python: str = "",
     ) -> None:
-        self.region = region
+        # "" / "auto" => 按 CDP 实际打开的页面判定区域（配置键会漂移，不可信）
+        self.region = region if region in ("cn", "ov") else ""
         self.port = int(port)
+        self.python = python
         self._factory = channel_factory
         self._channel: Any = None
         self._lock = threading.Lock()
@@ -74,21 +83,17 @@ class AssetsService:
             if self._factory is not None:
                 self._channel = self._factory()
                 return self._channel
-            # 延迟导入：Max 外的契约单测不该被 CDP/websocket 依赖拖住。
-            from ...studio_browser_transport import (
-                StudioUnavailable,
-                create_readonly_studio_channel,
-            )
+            from .studio_link import WorkerBridge
 
-            try:
-                self._channel = create_readonly_studio_channel(
-                    port=self.port, region=self.region
-                )
-            except StudioUnavailable as exc:
-                raise CommandError("E_STUDIO_UNAVAILABLE", str(exc)) from None
-            except ValueError as exc:
-                raise CommandError("E_BAD_PAYLOAD", str(exc)) from None
+            self._channel = WorkerBridge(
+                port=self.port, region=self.region, python=self.python
+            )
             return self._channel
+
+    def describe(self) -> Dict[str, Any]:
+        channel = self._get_channel()
+        describe = getattr(channel, "describe", None)
+        return describe() if callable(describe) else {"kind": type(channel).__name__}
 
     def list_assets(
         self,
@@ -106,7 +111,11 @@ class AssetsService:
         except CommandError:
             raise
         except BaseException as exc:  # noqa: BLE001 - 数据层异常统一折成契约错误
-            raise CommandError("E_STUDIO_UNAVAILABLE", _brief(exc), retryable=True) from None
+            # StudioLinkError 自带 retryable：缺解释器是配置问题，重试无意义。
+            raise CommandError(
+                "E_STUDIO_UNAVAILABLE", _brief(exc),
+                retryable=bool(getattr(exc, "retryable", True)),
+            ) from None
 
         reply = reply if isinstance(reply, dict) else {}
         if not reply.get("ok"):
@@ -116,7 +125,12 @@ class AssetsService:
             raise CommandError(
                 "E_STUDIO_UNAVAILABLE", "Studio 返回结构不符合预期", retryable=True
             )
-        return _normalize_assets(data, offset, size)
+        result = _normalize_assets(data, offset, size)
+        # 实际用到的区域回给前端：配置键有两份且会漂移，界面只该显示真实值。
+        region = getattr(channel, "last_region", "") or self.region
+        if region:
+            result["region"] = region
+        return result
 
 
 def _brief(exc: BaseException) -> str:
@@ -126,8 +140,16 @@ def _brief(exc: BaseException) -> str:
 
 def _map_reply_error(reply: Dict[str, Any]) -> CommandError:
     code = str(reply.get("error") or "unknown")
+    # worker 子进程把异常折成 session_unavailable，原始原因在 message 里。
+    detail = str(reply.get("message") or "").strip()
+    if code == "session_unavailable":
+        return CommandError(
+            "E_STUDIO_UNAVAILABLE", detail or "Studio 会话不可用", retryable=True
+        )
+    if code == "invalid_command":
+        return CommandError("E_BAD_PAYLOAD", detail or "命令参数不被接受")
     if code in ("authentication_or_permission_required", "not_logged_in"):
-        return CommandError("E_NOT_LOGGED_IN", "Studio 会话需要重新登录")
+        return CommandError("E_NOT_LOGGED_IN", detail or "Studio 会话需要重新登录")
     if code == "wrong_region":
         return CommandError(
             "E_STUDIO_UNAVAILABLE", "当前 Studio 页面与所选区域不一致", retryable=True

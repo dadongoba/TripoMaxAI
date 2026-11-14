@@ -103,11 +103,13 @@ class WebPanel(QtWidgets.QDockWidget):
         self._prefs = _studio_prefs()
         self._bus = _EventBus()
         self._bus.event.connect(self._push_event, QtCore.Qt.QueuedConnection)
-        self._service = (
-            None
-            if router is not None
-            else AssetsService(region=self._prefs["region"], port=self._prefs["port"])
-        )
+        if router is not None:
+            self._service = None
+        else:
+            # region="" => 区域由 CDP 上实际打开的页面判定。QSettings 里
+            # studioRegion 与 studioSessionRegion 会不一致（真机实测 ov / cn），
+            # 拿配置当判据必然指向错误的域名。
+            self._service = AssetsService(region="", port=self._prefs["port"])
         self._router = router or CommandRouter(
             service=self._service,
             region=self._prefs["region"],

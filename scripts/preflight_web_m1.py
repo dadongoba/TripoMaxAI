@@ -65,16 +65,51 @@ class FakeService:
         }
 
 
+def _code_only(path: Path) -> str:
+    """去掉整行注释，避免把「历史修正说明」误判成现行实现。"""
+    kept = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0]
+        if line.strip():
+            kept.append(line)
+    return "\n".join(kept)
+
+
+def run_arch_checks() -> None:
+    """M2 真机事故的防回归断言（见 docs/UI-INTEGRATION.md §13.1）。"""
+    web = ROOT / "src" / "tripo_max_ai" / "ui" / "web"
+    commands_src = _code_only(web / "commands.py")
+    link_src = _code_only(web / "studio_link.py")
+    check(
+        "数据层不在 Max 进程内直连 CDP",
+        "studio_browser_transport" not in commands_src
+        and "import websocket" not in commands_src,
+        "commands.py 不得 import CDP 传输层（Max 内嵌 Python 无 websocket-client）",
+    )
+    check(
+        "数据层走外部解释器 worker",
+        "--oneshot" in link_src and "studio_worker.py" in link_src,
+        "studio_link.WorkerBridge -> studio_worker.py --oneshot",
+    )
+    check(
+        "区域按 CDP 实际页面判定",
+        "detect_region" in link_src and "STUDIO_HOSTS" in link_src,
+        "配置键会漂移，不能当判据",
+    )
+
+
 def run_unit_tests() -> None:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     loader = unittest.TestLoader()
-    suite = loader.loadTestsFromName("tests.test_web_protocol")
+    suite = unittest.TestSuite()
+    for module in ("tests.test_web_protocol", "tests.test_web_studio_link"):
+        suite.addTests(loader.loadTestsFromName(module))
     stream = open(__import__("os").devnull, "w")
     runner = unittest.TextTestRunner(stream=stream, verbosity=0)
     outcome = runner.run(suite)
     check(
-        "协议单测全过（tests/test_web_protocol.py）",
+        "协议与数据层单测全过（protocol + studio_link）",
         outcome.wasSuccessful(),
         "%d 项，失败 %d，错误 %d"
         % (outcome.testsRun, len(outcome.failures), len(outcome.errors)),
@@ -91,6 +126,7 @@ def main() -> int:
     m0_failed = sum(1 for _, ok, _ in probe_results if not ok)
     check("M0 预检无回退", m0_rc == 0, "%d 项，失败 %d" % (m0_total, m0_failed))
 
+    run_arch_checks()
     run_unit_tests()
 
     from tripo_max_ai.ui.web.commands import CommandRouter
