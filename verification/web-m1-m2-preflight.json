@@ -1,7 +1,7 @@
 {
   "probe": "web_m1_m2_preflight",
   "label": "M1 契约层 + M2 只读资产链路（Max 外，无 Qt / 无 CDP）",
-  "checkedAt": "2026-11-14T16:51:42+0800",
+  "checkedAt": "2026-11-14T16:52:31+0800",
   "result": "pass",
   "score": "18/18",
   "checks": [
@@ -58,7 +58,7 @@
     {
       "label": "assets.list 立即返回 jobId",
       "pass": true,
-      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"8a54a21551f0\", \"action\": \"assets.list\"}"
+      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"3c938f6a7521\", \"action\": \"assets.list\"}"
     },
     {
       "label": "job.result 事件已发出",

@@ -143,6 +143,7 @@ class WebPanel(QtWidgets.QDockWidget):
             "actions": self._router.actions,
             "stages": {},
             "errors": [],
+            "recentJobErrors": [],
         }
 
         self._server = AssetServer(self._dist, boot=self._boot)
@@ -301,6 +302,20 @@ class WebPanel(QtWidgets.QDockWidget):
                         self._status["lastJob"] = self._router.job_state(str(job_id))
                     except BaseException:
                         self._status["lastJob"] = {"jobId": str(job_id), "state": "unknown"}
+                if name == "job.error" and isinstance(payload, dict):
+                    # 只留 lastJob 不够：用户连点几次就只能看到最后一次。
+                    errors = self._status.setdefault("recentJobErrors", [])
+                    errors.append(
+                        {
+                            "at": datetime.now(timezone.utc).astimezone().isoformat(
+                                timespec="seconds"
+                            ),
+                            "action": payload.get("action"),
+                            "code": (payload.get("error") or {}).get("code"),
+                            "message": (payload.get("error") or {}).get("message"),
+                        }
+                    )
+                    del errors[:-5]
             self._stage("event_pushed", name=name)
             self._flush()
         except BaseException as exc:  # noqa: BLE001
