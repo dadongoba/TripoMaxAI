@@ -1,11 +1,14 @@
 # 国内 / 国际双区登录方案（0.6.2 实验分支）
 
-> 状态：**方案已落档、代码已实现、离线自检全绿；真机未验收。**
-> 分支 `feature/plugin-login`，`main` 基线不含本实验代码。
+> 状态：**代码已同步到 3ds Max 2024 现场（2026-11-14 14:30）；宿主侧预检 9 通过 / 0 失败 / 3 跳过；
+> 3ds Max 进程内的 GUI 验收待用户运行一键脚本。** 详见文末「现场同步与验收」。
+> 分支 `feature/plugin-login`，`main` 基线不含本实验代码，主线 zip / manifest 未改动。
 > 证据：[国内三阶段探针](../verification/login-page-probe-0.6.2.json)、
 > [国际四阶段探针](../verification/login-page-probe-intl-0.6.2.json)、
 > [国际站可达性与静态前端证据](../verification/studio-intl-readonly-0.6.2.json)、
-> [双区自检查](../verification/dual-region-login-static-0.6.2.json)。
+> [双区自检查](../verification/dual-region-login-static-0.6.2.json)、
+> [现场同步证据](../verification/max-site-sync-0.6.2.json)、
+> [宿主侧预检](../verification/max-site-precheck-0.6.2.json)。
 
 ## 一句话结论
 
@@ -95,5 +98,40 @@
 覆盖能力矩阵、region 门、两种身份字段校验、多参数传值、失败降级、零凭据落盘与交付清单。
 既有六套自检与单元测试在本次改动后仍全绿（见 [RUNNING.md](../RUNNING.md)）。
 
-实现代码形态均为**设计草案 + 静态验收**，未编译进运行中的 Max 现场；
-实验包独立产出，不覆盖主线 `0.6.2` zip / manifest，也不同步 Max 用户脚本目录。
+实现代码现已**同步到 Max 2024 用户脚本目录**（逐文件哈希校验），但「真机进程内行为」
+仍以下面的一键脚本为唯一判定依据；实验包独立产出，不覆盖主线 `0.6.2` zip / manifest。
+
+## 现场同步与验收（2026-11-14）
+
+### 已完成（工具实证，非推断）
+
+| 项 | 结果 |
+|---|---|
+| 现场备份 | `TripoMaxAI_backups/20261114-143047-750688/`，含整包 `tripo_max_ai`、startup 桥、usermacros、14 个配置 JSON；848 MB 数据目录与 389 MB 旧备份目录未复制（本次不触碰） |
+| 实验包校验 | `manifest-plugin-login.json` 190/190 条目 sha256 全匹配，zip sha `b815e666a…` |
+| 同步 | 新增 7 / 覆盖 4 / 未变 126 / 跳过 0；同步后 137 个包文件逐一回算哈希，0 不一致 |
+| 现场记录 | marker 与 `installation.json` 追加 `experimentSync`，未删原有字段；`startup` / `.mcr` / 菜单文件未被改动 |
+| 宿主侧预检 | 真实 CPython 3.12 加载现场包：12 项 9 pass / 0 fail / 3 skip（skip = 无 pymxs、无 QApplication、无 menuMan） |
+| 边界 | 未登录、未发码、未碰 9223、未启动 60630 / 代理；60630 事后复查为空闲，9223 仍是用户自己的 Edge |
+
+### 为什么没有 Max 进程内验收
+
+`3dsmaxbatch.exe` 启动后等待 1 分 54 秒，返回 `License Error: user canceled authorization` /
+`ADLSDK_STATUS_LICENSE_NOT_CHECKED_OUT` / `License Startup Error` —— 本会话无法取得
+3ds Max 许可，**不是代码问题**。真机判定必须由用户自己已登录的 GUI Max 会话完成。
+
+首轮宿主预检曾误把 `launcher.py` 当普通模块 import（它在模块层执行 `main()`），短暂启动了
+60630 服务；进程退出后端口已释放，现场配置无变化。验收脚本已改为只读文本、不 import。
+
+### 用户侧三步
+
+1. 打开 3ds Max 2024（自己的许可会话）。
+2. `Scripting > Run Script` →
+   `E:\AIPJ\Tripo3dsMaxAI\TripoMaxAI\releases\TripoMaxAI-0.6.2-experiment-install\TripoMaxAI\install.ms`
+   （会再次备份、刷新宏 / 菜单 / 启动桥并注册插件；与本次文件层同步幂等）。
+3. `Scripting > Run Script` →
+   `E:\AIPJ\Tripo3dsMaxAI\TripoMaxAI\tools\acceptance_real_max.ms`
+   → 生成 `verification/real-max-acceptance-0.6.2.json`（12 项检查，不登录 / 不发码 / 不连 CDP）。
+
+之后仍需本人完成的人工门槛：Vue 受控输入是否吃原生 setter、国际站真发码后的验证码框 DOM、
+密码提交结果与风控、账号页按区切换在真实 Qt 事件循环中的表现、官网条款与反自动化边界。

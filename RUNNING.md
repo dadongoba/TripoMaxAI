@@ -192,5 +192,8 @@ Studio 资产页的「下载模型」「发送到 Max」已接入，不再是禁
 独立 profile、短命本地代理内核，不发码不登录不读凭据）、
 [国内三阶段探针](verification/login-page-probe-0.6.2.json)、
 [双区自检查](verification/dual-region-login-static-0.6.2.json)（109 项 / 0 错 + 46 场景）。
-全量离线自检与 **78 个单测**通过。**真机行为仍未验收**，实验包未同步到 Max 用户脚本目录，
-主线 `0.6.2` zip / manifest 未改动。
+全量离线自检与 **78 个单测**通过。**实验包已同步到 Max 2024 用户脚本目录**（190/190 manifest
+校验、137 文件哈希一致，见 [现场同步证据](verification/max-site-sync-0.6.2.json)），
+宿主侧预检 9 通过 / 0 失败（见 [预检记录](verification/max-site-precheck-0.6.2.json)）。
+**3ds Max 进程内的 GUI 真机验收仍未完成**：本会话启动 `3dsmaxbatch.exe` 被许可授权拦截，
+需用户在自己的 GUI Max 会话里运行 `tools/acceptance_real_max.ms`。主线 `0.6.2` zip / manifest 未改动。
