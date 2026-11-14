@@ -172,9 +172,11 @@ async function runExport(projectId: string, resumeJobId?: string) {
     }
     phase.value = ''
     percent.value = 0
-    // 超时的任务可能已经在 Studio 跑完了，重新导出就是第二条付费任务。
+    // 超时或下载失败的任务都已在 Studio 创建，重新导出就是第二条付费任务；
+    // 接回（asset.resume）只做查询/下载，零费用。E_EXPORT_UNKNOWN 不在此列：
+    // 提交结果未知时必须先到 Studio 核对。
     const jobId = e?.detail?.studioJobId ?? ''
-    if (e?.code === 'E_TIMEOUT' && jobId) {
+    if (jobId && (e?.code === 'E_TIMEOUT' || e?.code === 'E_EXPORT_FAILED')) {
       resumable.value = { projectId, studioJobId: jobId }
     }
     message.error(e?.message ?? String(err), { duration: 8000 })
@@ -246,10 +248,10 @@ defineExpose({ reload: () => load(offset.value) })
       <n-button size="tiny" quaternary :loading="loading" @click="load(offset)">刷新</n-button>
     </div>
 
-    <!-- 超时的导出任务不能靠「再来一次」解决：那是第二条付费任务。 -->
+    <!-- 超时/下载失败的导出任务不能靠「再来一次」解决：那是第二条付费任务。 -->
     <div v-if="resumable" class="assets__resume">
       <span class="assets__resume-text">
-        上次导出超时：任务可能仍在 Studio 进行，可直接接回，<strong>不要重新导出</strong>。
+        上次导出超时或下载失败：任务已在 Studio 创建，可直接接回继续下载，<strong>不要重新导出</strong>。
       </span>
       <div class="assets__resume-actions">
         <n-button

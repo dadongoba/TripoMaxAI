@@ -61,6 +61,11 @@ def _job_of(reply: Dict[str, Any]) -> Dict[str, Any]:
     if code == "session_unavailable":
         raise ExportError("E_STUDIO_UNAVAILABLE", detail or "Studio 会话不可用", True, job)
     if code == "invalid_command":
+        if job is not None and job.get("stage") == "success":
+            # 导出已完成、只是下载/落盘环节失败：重新下载零费用、不触发提交，
+            # 必须允许接回。上一版把这种情况判成不可重试的 E_BAD_PAYLOAD，
+            # 真机上一次网络抖动就把用户挡死了。
+            raise ExportError("E_EXPORT_FAILED", detail or "导出已完成但下载失败", True, job)
         raise ExportError("E_BAD_PAYLOAD", detail or "导出参数不被接受", False, job)
     if code in ("authentication_or_permission_required", "not_logged_in"):
         raise ExportError("E_NOT_LOGGED_IN", detail or "Studio 会话需要重新登录", False, job)

@@ -139,6 +139,37 @@ class ExportFlowTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "E_BAD_PAYLOAD")
         self.assertEqual(bridge.actions(), [])
 
+    def test_download_failure_after_success_is_resumable(self):
+        # 真机故障：导出 success、下载阶段网络抖动。重新下载零费用（不触发任何
+        # 提交），必须允许接回——上一版判成不可重试的 E_BAD_PAYLOAD 把用户挡死了。
+        def script(action, payload, n):
+            if action == "asset.export":
+                return _job("success")
+            return {"ok": False, "error": "invalid_command",
+                    "message": "结果下载失败（URLError: timeout）；不会重新创建导出任务",
+                    "data": {"job": {"id": JOB_ID, "stage": "success", "operations": []}}}
+
+        bridge = FakeBridge(script)
+        with self.assertRaises(asset_export.ExportError) as ctx:
+            asset_export.export_and_download(bridge, "p" * 32, poll=0.01)
+        self.assertEqual(ctx.exception.code, "E_EXPORT_FAILED")
+        self.assertTrue(ctx.exception.retryable, "下载失败必须可重试/可接回")
+        self.assertEqual(
+            ctx.exception.studio_job, {"id": JOB_ID, "stage": "success", "operations": []}
+        )
+
+    def test_payload_error_without_success_is_not_retryable(self):
+        # 参数类错误（非下载阶段）仍然不许重试按钮。
+        def script(action, payload, n):
+            return {"ok": False, "error": "invalid_command", "message": "需要项目 ID",
+                    "data": {"job": {"id": JOB_ID, "stage": "queued", "operations": []}}}
+
+        bridge = FakeBridge(script)
+        with self.assertRaises(asset_export.ExportError) as ctx:
+            asset_export.export_and_download(bridge, "p" * 32, poll=0.01)
+        self.assertEqual(ctx.exception.code, "E_BAD_PAYLOAD")
+        self.assertFalse(ctx.exception.retryable)
+
 
 class ImportGuardTests(unittest.TestCase):
     def test_rejects_path_outside_allowed_roots(self):

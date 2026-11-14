@@ -220,22 +220,34 @@ class StudioTextWorkflow:
         if not isinstance(url,str) or not allowed_download(url):raise ValueError('下载地址格式或域名不受支持')
         folder=self.root/'downloads'/job['id'];folder.mkdir(parents=True,exist_ok=True)
         temp=folder/'result.part'
-        try:
-            with build_opener(SafeRedirect()).open(Request(url),timeout=90) as response,temp.open('wb') as out:
-                total=0;header=b''
-                while True:
-                    chunk=response.read(1024*1024)
-                    if not chunk:break
-                    if not header:header=chunk[:32]
-                    total+=len(chunk)
-                    if total>2*1024*1024*1024:raise ValueError('下载结果超过 2 GB 限制')
-                    out.write(chunk)
-            if total==0 or not (header.startswith(b'PK\x03\x04') or header.startswith(b'Kaydara FBX Binary') or b'FBX' in header):
-                raise ValueError('下载结果不是预期的 FBX / ZIP 文件')
-            target=folder/('result.zip' if header.startswith(b'PK\x03\x04') else 'result.fbx')
-            os.replace(temp,target)
-        except Exception:
-            if temp.exists():temp.unlink()
-            raise ValueError('结果下载失败；不会重新创建导出任务') from None
+        last_error=None
+        # 下载零费用、不触发任何提交，允许原地重试：CDN 瞬断/代理抖动一次就放弃，
+        # 用户就得走「接回」再点一次。上限 3 次，间隔递增。
+        for attempt in range(3):
+            if attempt:
+                time.sleep(1.5*attempt)
+            try:
+                with build_opener(SafeRedirect()).open(Request(url),timeout=90) as response,temp.open('wb') as out:
+                    total=0;header=b''
+                    while True:
+                        chunk=response.read(1024*1024)
+                        if not chunk:break
+                        if not header:header=chunk[:32]
+                        total+=len(chunk)
+                        if total>2*1024*1024*1024:raise ValueError('下载结果超过 2 GB 限制')
+                        out.write(chunk)
+                if total==0 or not (header.startswith(b'PK\x03\x04') or header.startswith(b'Kaydara FBX Binary') or b'FBX' in header):
+                    raise ValueError('下载结果不是预期的 FBX / ZIP 文件（收到 %d 字节，头 %s）'%(total,header[:8].hex()))
+                target=folder/('result.zip' if header.startswith(b'PK\x03\x04') else 'result.fbx')
+                os.replace(temp,target)
+                break
+            except Exception as exc:
+                last_error=exc
+                if temp.exists():temp.unlink()
+        else:
+            # 真实原因必须带出去：上一版 from None 把异常吞了，真机排查时只能看到
+            # 一句「下载失败」，连是网络断了还是格式不对都分不清。
+            raise ValueError('结果下载失败（%s: %s）；不会重新创建导出任务'%(
+                last_error.__class__.__name__,str(last_error)[:160])) from None
         job['local_file']=str(target);self._save(job)
         return {'ok':True,'data':{'job':job}}

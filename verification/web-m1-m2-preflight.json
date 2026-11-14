@@ -1,7 +1,7 @@
 {
   "probe": "web_m1_m2_preflight",
   "label": "Web UI 契约层预检（M1 契约 → M2 只读资产 → M3a 导出导入）",
-  "checkedAt": "2026-11-14T18:01:49+0800",
+  "checkedAt": "2026-11-14T18:13:51+0800",
   "result": "pass",
   "score": "26/26",
   "checks": [
@@ -38,7 +38,7 @@
     {
       "label": "契约/数据层/导出/登录单测全过（protocol + studio_link + export + auth）",
       "pass": true,
-      "detail": "89 项，失败 0，错误 0"
+      "detail": "91 项，失败 0，错误 0"
     },
     {
       "label": "能力表含 assets.list",
@@ -98,7 +98,7 @@
     {
       "label": "assets.list 立即返回 jobId",
       "pass": true,
-      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"180343d5499f\", \"action\": \"assets.list\"}"
+      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"a355fb7d556b\", \"action\": \"assets.list\"}"
     },
     {
       "label": "job.result 事件已发出",
@@ -128,7 +128,7 @@
     {
       "label": "dist gzip 总体积 <= 300KB",
       "pass": true,
-      "detail": "116.3 KB"
+      "detail": "116.4 KB"
     },
     {
       "label": "dist 无未引用的旧产物",
