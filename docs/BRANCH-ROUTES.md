@@ -52,7 +52,8 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
 - **P1 通过**：独立窗口可起、WebView2 运行时真实初始化（msedgewebview2.exe 子进程实证）、WM_CLOSE 干净退出。像素级渲染正确性留待 P2 目视确认。
 - **新集成约束**：wry 0.54.4 对 `file://` URI 直接 panic（`InvalidUri`），自建前端必须由本地回环 HTTP 服务提供（与 Bridge 60630 同模式，需在 P4 验证端口共存策略）。
 - 证据：`verification/branch-routes-probe-r1.json`；脚本 `scripts/probe_p1_auroraview.py` + `probe_p1_child.py`。
-- R4 数据层对照已完成初版：[官方 API v3 功能面对照表](API-V3-COVERAGE.md)——核心工作流全覆盖，展UV/局部重绘/纹理放大/独立 PBR 四项为缺口。
+- **P2 通过（2026-11-14 真机）**：Max 2024 内 `QDockWidget` + auroraview `QtWebView` 停靠成功，用户目视确认渲染正常；抓图 `verification/p2-max-window.png` 显示探针页中文与配色正确；3dsmax 进程下实测出 msedgewebview2.exe 子进程。真机 import 复核：auroraview 0.5.11 在 Max Python 3.10.8 下导入成功，qtpy 识别 PySide2 / Qt 5.15.1。`bind_api` 挂载成功（JS 往返留给 P3）。
+- R4 数据层对照已完成并按用户裁定出局：[官方 API v3 功能面对照表](API-V3-COVERAGE.md)。
 
 ## 4. R2：C++ gup + WebView2（备胎）
 

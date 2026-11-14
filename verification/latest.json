@@ -8,6 +8,6 @@
   "errors": [],
   "referenceFiles": 82,
   "referencePythonFilesParsed": 68,
-  "parserVersion": "3.12.10",
+  "parserVersion": "3.13.14",
   "validationScope": "Local links, design contract and reference file integrity only; no Max imports, network, cloud tasks or runtime compatibility validation."
 }

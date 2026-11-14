@@ -1,0 +1,68 @@
+{
+  "probe": "P2_dock_in_max",
+  "checkedAt": "2026-11-14T05:38:39.142363+00:00",
+  "maxPid": 10048,
+  "dockWindowFound": false,
+  "capturedWindow": "max_main",
+  "dockHwnd": null,
+  "webview2ChildrenOfMax": [
+    {
+      "ProcessId": 33164,
+      "ParentProcessId": 10048
+    }
+  ],
+  "port60630Listening": true,
+  "captured": true,
+  "captureNote": "1936x1048",
+  "capturePath": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\verification\\p2-dock-capture.bmp",
+  "probeStatus": {
+    "stage": "done",
+    "stages": {
+      "import": {
+        "at": "2026-11-14T05:37:23.571940+00:00",
+        "ok": true,
+        "auroraview": "0.5.11",
+        "qtpy": "2.4.3",
+        "binding": "PySide2",
+        "qt": "5.15.1"
+      },
+      "main_window": {
+        "at": "2026-11-14T05:37:23.592460+00:00",
+        "ok": true,
+        "title": "Untitled - Autodesk 3ds Max 2024 ",
+        "cls": "QMainWindow"
+      },
+      "http": {
+        "at": "2026-11-14T05:37:23.601963+00:00",
+        "ok": true,
+        "url": "http://127.0.0.1:9725/index.html"
+      },
+      "dock": {
+        "at": "2026-11-14T05:37:24.437830+00:00",
+        "ok": true,
+        "dockVisible": true,
+        "size": [
+          430,
+          42
+        ]
+      },
+      "bind_api": {
+        "at": "2026-11-14T05:37:24.443835+00:00",
+        "ok": true,
+        "available": true,
+        "bound": true
+      },
+      "done": {
+        "at": "2026-11-14T05:37:24.450834+00:00",
+        "ok": true
+      }
+    },
+    "errors": [],
+    "ok": true,
+    "dockTitle": "TripoMaxAI P2 Dock",
+    "pid": 10048,
+    "python": "3.10.8",
+    "deps": "C:\\Users\\JDWuX\\AppData\\Local\\TripoMaxAI\\probe_deps",
+    "updatedAt": "2026-11-14T05:37:24.450834+00:00"
+  }
+}

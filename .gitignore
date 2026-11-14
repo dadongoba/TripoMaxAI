@@ -16,6 +16,7 @@ runtime/
 # 校验过程中的浏览器抓包（含内部接口路径）
 verification/studio-cdp-*/
 verification/studio-cdp-20261021-211150/
+verification/*.bmp
 
 # 账号与凭据（绝不允许入库）
 account.json
