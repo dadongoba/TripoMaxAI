@@ -111,7 +111,11 @@ class StudioTextWorkflow:
         return job
 
     def _get(self,job_id):
-        job=json.loads(self._path(job_id).read_text(encoding='utf-8'))
+        path=self._path(job_id)
+        # 不存在时给明确原因：裸 FileNotFoundError 在 oneshot 里只会剩一个类名，
+        # 排查时看不出是「任务不存在」还是「目录配错了」。
+        if not path.is_file():raise ValueError('本地任务不存在：'+job_id[:8])
+        job=json.loads(path.read_text(encoding='utf-8'))
         # A killed worker cannot infer whether a pending POST reached the server.
         if job['stage']=='submitting':job['stage']='submission_unknown';self._save(job)
         return job

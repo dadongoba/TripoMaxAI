@@ -83,6 +83,30 @@ def detect_region(port: int = 9223, timeout: float = 3.0) -> Optional[str]:
     return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0] != "cn"))[0][0]
 
 
+def resolve_data_root() -> Path:
+    """定位 worker 的本地任务目录（导出/下载的任务记录都在这里）。
+
+    **必须与原生面板用同一个目录**：``StudioTextWorkflow`` 把 export / download 的
+    进度写成 ``<root>/studio_tasks/cn/<job_id>.json``，换目录就等于丢任务——
+    ``asset.export`` 建的记录，下一次 ``asset.download`` 就查不到。
+    默认值与 ``bootstrap.get_panel`` 保持一致（``<repo>/runtime``）。
+    """
+    override = os.environ.get("TRIPOMAXAI_DATA_ROOT", "").strip()
+    if override:
+        return Path(override)
+    try:
+        from qtpy import QtCore
+
+        settings = QtCore.QSettings("TripoMaxAI", "Workspace")
+        for key in ("dataRoot", "data_root"):
+            value = settings.value(key, "")
+            if value and Path(str(value)).exists():
+                return Path(str(value))
+    except BaseException:
+        pass
+    return WORKER.parents[2] / "runtime"
+
+
 def resolve_external_python() -> str:
     """找到能跑 worker 的解释器（必须有 websocket-client）。
 
@@ -157,6 +181,7 @@ class WorkerBridge:
         python: str = "",
         timeout: float = DEFAULT_TIMEOUT,
         runner: Optional[Runner] = None,
+        data_root: Optional[Path] = None,
     ) -> None:
         self.port = int(port)
         self.region = region if region in STUDIO_HOSTS else ""
@@ -164,11 +189,17 @@ class WorkerBridge:
         self._auto = not self.region
         self.timeout = float(timeout)
         self._python = str(python or "")
+        self._data_root = Path(data_root) if data_root else None
         self._runner: Runner = runner or _subprocess_runner
         self.last_command: List[str] = []
         self.last_region = ""
 
     # -- 环境 ------------------------------------------------------
+
+    def data_root(self) -> Path:
+        if self._data_root is None:
+            self._data_root = resolve_data_root()
+        return self._data_root
 
     def interpreter(self) -> str:
         if not self._python:
@@ -205,7 +236,14 @@ class WorkerBridge:
         region = self.resolve_region()
         self.last_region = region
         python = self.interpreter()
-        cmd = [python, "-X", "utf8", str(WORKER), "--port", str(self.port), "--oneshot"]
+        cmd = [
+            python, "-X", "utf8", str(WORKER),
+            "--port", str(self.port),
+            "--oneshot",
+            # 不带 data_root 时 oneshot 拿不到 workflow，asset.export/download 会直接
+            # 判「流程不可用」。带上才能让导出任务记录跨进程可见。
+            "--data-root", str(self.data_root()),
+        ]
         self.last_command = cmd
         line = json.dumps(
             {"id": 1, "action": action, "region": region, "payload": dict(payload or {})},

@@ -186,13 +186,18 @@ def main():
         # Single-shot bridge for callers that live where `websocket-client` cannot be
         # installed (notably 3ds Max's embedded Python). Same dispatch table as the
         # long-lived worker, so the two cannot drift apart.
+        # workflow 是 asset.export / asset.download 的必需品（任务记录落在 data_root），
+        # 缺它 dispatch 会统一判「流程不可用」——不是权限问题，是漏了构造。
+        from tripo_max_ai.studio_text_workflow import StudioTextWorkflow
+        data_root=args.data_root or Path(tempfile.gettempdir())/'TripoMaxAI-session-data'
+        workflow=StudioTextWorkflow(transport,data_root)
         line=sys.stdin.buffer.readline(32769)
         command_id=None
         try:
             if len(line)>32768:raise ValueError('Command too large')
             command=json.loads(line)
             if isinstance(command,dict) and type(command.get('id')) is int:command_id=command['id']
-            result=dispatch(transport,command,None,{'data_root':None,'region':args.region})
+            result=dispatch(transport,command,workflow,{'data_root':data_root,'region':args.region})
         except StudioUnavailable as exc:
             result={'ok':False,'error':'session_unavailable','message':str(exc)}
         except ValueError as exc:

@@ -24,13 +24,22 @@ ERROR_CODES: Dict[str, str] = {
     "E_CANCELLED": "用户取消",
     "E_HOST_BUSY": "场景写事务进行中",
     "E_INTERNAL": "未分类异常",
+    # ---- M3a 导出/导入新增 ----
+    "E_EXPORT_FAILED": "Studio 导出任务未成功",
+    "E_EXPORT_UNKNOWN": "导出提交结果未知（可能已提交，禁止重发）",
+    "E_IMPORT_FAILED": "导入 3ds Max 失败",
+    "E_QUOTA": "导出额度不足",
 }
 
 # 这几个码允许前端直接给「重试」按钮；其余重试也没意义（参数错了就是错了）。
+# 注意 E_EXPORT_* 一律不在此列：导出失败后重试 = 重新提交 = 可能二次计费，
+# 需要用户重新走一次确认。
 RETRYABLE_CODES = frozenset({"E_TIMEOUT", "E_STUDIO_UNAVAILABLE", "E_HOST_BUSY"})
 
 # 事件名白名单：新增事件必须同时出现在这里，避免前端监听拼写漂移。
-EVENT_NAMES = frozenset({"job.result", "job.error", "app.notice", "host.ready"})
+EVENT_NAMES = frozenset(
+    {"job.result", "job.error", "job.progress", "app.notice", "host.ready"}
+)
 
 
 class CommandError(Exception):
@@ -41,6 +50,7 @@ class CommandError(Exception):
         code: str,
         message: str,
         retryable: Optional[bool] = None,
+        detail: Optional[Dict[str, Any]] = None,
     ) -> None:
         if code not in ERROR_CODES:
             code, message = "E_INTERNAL", "未登记的错误码 %r：%s" % (code, message)
@@ -48,16 +58,19 @@ class CommandError(Exception):
         self.code = code
         self.message = message
         self.retryable = code in RETRYABLE_CODES if retryable is None else bool(retryable)
+        # 结构化补充信息（如超时任务的 studioJobId）。放进 message 会被前端当文案
+        # 显示，前端就没法据此给出「接回」这类可操作按钮了。
+        self.detail = dict(detail or {})
 
     def to_envelope(self) -> Dict[str, Any]:
-        return {
-            "ok": False,
-            "error": {
-                "code": self.code,
-                "message": self.message,
-                "retryable": self.retryable,
-            },
+        error: Dict[str, Any] = {
+            "code": self.code,
+            "message": self.message,
+            "retryable": self.retryable,
         }
+        if self.detail:
+            error["detail"] = self.detail
+        return {"ok": False, "error": error}
 
 
 def now_iso() -> str:
@@ -77,8 +90,13 @@ def envelope_job(job_id: str, **extra: Any) -> Dict[str, Any]:
     return envelope
 
 
-def envelope_error(code: str, message: str, retryable: Optional[bool] = None) -> Dict[str, Any]:
-    return CommandError(code, message, retryable).to_envelope()
+def envelope_error(
+    code: str,
+    message: str,
+    retryable: Optional[bool] = None,
+    detail: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    return CommandError(code, message, retryable, detail).to_envelope()
 
 
 def event(name: str, payload: Any = None) -> Dict[str, Any]:

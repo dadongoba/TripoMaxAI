@@ -141,9 +141,14 @@ class RouterTests(unittest.TestCase):
         caps = router.dispatch("app.capabilities", {})["data"]
         self.assertIn("assets.list", caps["actions"])
         self.assertIn("app.job", caps["actions"])
-        self.assertEqual(caps["mutating"], [])
-        self.assertEqual(caps["features"]["paidActions"], [])
+        # M3a 起不再是空集合：导出/导入都是写操作，导出还会计费。
+        # 这两条断言就是「付费面」的护栏——加写动作必须同时改这里，逼着人想清楚。
+        self.assertEqual(
+            caps["mutating"], ["asset.export", "asset.import", "asset.resume"]
+        )
+        self.assertEqual(caps["features"]["paidActions"], ["asset.export", "asset.resume"])
         self.assertIn("job.result", caps["events"])
+        self.assertIn("job.progress", caps["events"])
 
     def test_handler_exception_becomes_internal(self):
         router, _ = self.make_router()

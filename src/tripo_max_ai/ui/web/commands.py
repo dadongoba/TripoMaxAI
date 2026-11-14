@@ -1,12 +1,16 @@
-"""action 白名单、路由、job 通道与资产只读服务。
+"""action 白名单、路由、job 通道与资产服务。
 
-三条硬规则（M1 定死，后续里程碑不得绕过）：
+三条硬规则（M1 定死，M3 只做了最小修订，不得再放宽）：
+
 1. **白名单即权限**：不在 ``_handlers`` 里的 action 一律 ``E_BAD_ACTION``，
    前端拿不到任何未登记的入口。
-2. **慢动作不许占主线程**：CDP 往返、生成任务都标 ``slow=True``，dispatch 立刻
+2. **慢动作不许占主线程**：CDP 往返、导出轮询都标 ``slow=True``，dispatch 立刻
    返回 ``jobId``，结果经事件通道回推。Qt 主线程被卡住 = Max 卡死。
-3. **只读零付费**：``assets.list`` 只走 Studio 会话的读取端点，不出现在
-   ``mutating`` 集合里；``app.capabilities`` 会把 ``paidActions: []`` 明示给前端。
+   **唯一的例外**是 ``asset.import``：pymxs 只能主线程调用，它必须同步执行。
+3. **付费动作必须显式点名**：M1~M2 时 ``paidActions`` 为空。M3a 引入导出后，
+   ``asset.export`` 成为第一个 ``paid=True`` 的动作——它会在 Studio 创建一次
+   真实的 FBX 导出任务，可能消耗额度。这个集合由 ``app.capabilities`` 回传，
+   前端据此强制二次确认；新增付费动作必须同时更新这里和前端确认文案。
 """
 from __future__ import annotations
 
@@ -19,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
 from ... import __version__
+from . import asset_export, max_link
 from .protocol import (
     EVENT_NAMES,
     CommandError,
@@ -41,12 +46,20 @@ ASSET_FILTERS = ("mine", "collected")
 MAX_PAGE_SIZE = 20
 JOB_HISTORY = 40
 
+# job handler 需要知道自己的 jobId 才能推进度；payload 是业务参数，不能塞进去。
+_current_job = threading.local()
+
 
 @dataclass(frozen=True)
 class ActionSpec:
     handler: Handler
     slow: bool = False  # True 走 job 通道
     mutating: bool = False  # True 才可能产生付费/写操作
+    paid: bool = False  # True 表示会消耗额度，前端必须二次确认
+    # 同步校验：慢动作的参数必须在 dispatch 时就挡掉。否则「点了确认 → 立刻拿到
+    # jobId → 2 秒后才报参数错」，用户会以为任务已经提交出去了。
+    # 返回规范化后的 payload，handler 直接信任它。
+    validate: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
 
 
 # ---- 资产服务 ------------------------------------------------------
@@ -95,6 +108,10 @@ class AssetsService:
         describe = getattr(channel, "describe", None)
         return describe() if callable(describe) else {"kind": type(channel).__name__}
 
+    def channel(self) -> Any:
+        """给导出链路用的原始通道（``asset.export`` 系列的调用方需要直接 call）。"""
+        return self._get_channel()
+
     def list_assets(
         self,
         offset: int,
@@ -136,6 +153,13 @@ class AssetsService:
 def _brief(exc: BaseException) -> str:
     text = str(exc).strip() or exc.__class__.__name__
     return text[:300]
+
+
+def _job_detail(exc: BaseException) -> Dict[str, Any]:
+    """把 studioJobId 结构化带回前端——超时后只能靠它「接回」，不能重新导出。"""
+    job = getattr(exc, "studio_job", None) or {}
+    job_id = job.get("id") if isinstance(job, dict) else None
+    return {"studioJobId": job_id} if isinstance(job_id, str) and job_id else {}
 
 
 def _map_reply_error(reply: Dict[str, Any]) -> CommandError:
@@ -203,6 +227,25 @@ def _normalize_assets(data: Dict[str, Any], offset: int, size: int) -> Dict[str,
     }
 
 
+# ---- 参数校验（慢动作在 dispatch 阶段同步跑） ----------------------
+
+
+def _validate_project_id(payload: Dict[str, Any]) -> Dict[str, Any]:
+    reject_unknown(payload, ("projectId",))
+    project_id = payload.get("projectId")
+    if not isinstance(project_id, str) or len(project_id.strip()) < 8:
+        raise CommandError("E_BAD_PAYLOAD", "缺少有效的 projectId")
+    return {"projectId": project_id.strip()}
+
+
+def _validate_studio_job(payload: Dict[str, Any]) -> Dict[str, Any]:
+    reject_unknown(payload, ("studioJobId",))
+    job_id = payload.get("studioJobId")
+    if not isinstance(job_id, str) or not job_id.strip():
+        raise CommandError("E_BAD_PAYLOAD", "缺少 studioJobId")
+    return {"studioJobId": job_id.strip()}
+
+
 # ---- 路由 ----------------------------------------------------------
 
 
@@ -232,6 +275,13 @@ class CommandRouter:
         self._register("app.capabilities", self._app_capabilities)
         self._register("app.job", self._app_job)
         self._register("assets.list", self._assets_list, slow=True)
+        # M3a：导出 → 下载 → 导入 Max。导出是唯一会花钱的动作（Studio 侧建真实导出任务）。
+        self._register("asset.export", self._asset_export, slow=True, mutating=True,
+                       paid=True, validate=_validate_project_id)
+        self._register("asset.resume", self._asset_resume, slow=True, mutating=True,
+                       paid=True, validate=_validate_studio_job)
+        # 导入必须同步：pymxs 只能在主线程碰场景，丢进 job 线程会随机崩 Max。
+        self._register("asset.import", self._asset_import, slow=False, mutating=True)
 
     # ---- registry -------------------------------------------------
 
@@ -240,8 +290,11 @@ class CommandRouter:
         self._emit = emit or (lambda name, payload: None)
 
     def _register(self, action: str, handler: Handler, slow: bool = False,
-                  mutating: bool = False) -> None:
-        self._handlers[action] = ActionSpec(handler=handler, slow=slow, mutating=mutating)
+                  mutating: bool = False, paid: bool = False,
+                  validate: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None) -> None:
+        self._handlers[action] = ActionSpec(
+            handler=handler, slow=slow, mutating=mutating, paid=paid, validate=validate
+        )
 
     @property
     def actions(self) -> List[str]:
@@ -250,6 +303,11 @@ class CommandRouter:
     @property
     def mutating_actions(self) -> List[str]:
         return sorted(a for a, spec in self._handlers.items() if spec.mutating)
+
+    @property
+    def paid_actions(self) -> List[str]:
+        """会消耗额度的动作。前端必须对这些逐个二次确认。"""
+        return sorted(a for a, spec in self._handlers.items() if spec.paid)
 
     # ---- dispatch -------------------------------------------------
 
@@ -266,6 +324,8 @@ class CommandRouter:
             if spec is None:
                 raise CommandError("E_BAD_ACTION", "不支持的 action: %r" % self.last_action)
             data = ensure_payload(payload)
+            if spec.validate is not None:
+                data = spec.validate(data)
             if not spec.slow:
                 return envelope_ok(spec.handler(data))
             job_id = self._new_job(self.last_action)
@@ -309,6 +369,7 @@ class CommandRouter:
                 threading.get_ident(),
             )
         try:
+            _current_job.id = job_id
             data = spec.handler(payload)
         except CommandError as exc:
             self._finish_job(job_id, action, record, error=exc.to_envelope()["error"])
@@ -321,7 +382,16 @@ class CommandRouter:
                 error={"code": "E_INTERNAL", "message": str(exc)[:500], "retryable": False},
             )
             return
+        finally:
+            _current_job.id = None
         self._finish_job(job_id, action, record, data=data)
+
+    def _job_progress(self, payload: Dict[str, Any]) -> None:
+        """job 内部回报进度 → ``job.progress`` 事件（前端按 jobId 挂监听）。"""
+        job_id = getattr(_current_job, "id", None)
+        if not job_id:
+            return
+        self._emit_event("job.progress", {"jobId": job_id, **dict(payload or {})})
 
     def _finish_job(self, job_id: str, action: str, record: Optional[Dict[str, Any]],
                     data: Any = None, error: Optional[Dict[str, Any]] = None) -> None:
@@ -367,7 +437,7 @@ class CommandRouter:
 
     def _app_capabilities(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         return {
-            "version": __version__ + "-m1",
+            "version": __version__ + "-m3a",
             "backend": self._backend,
             "region": self._region,
             "maxVersion": self._max_version(),
@@ -381,7 +451,9 @@ class CommandRouter:
                 "dataLayer": "studio-headless-session",
                 "jobs": True,
                 "assetPaging": {"defaultSize": 12, "maxSize": MAX_PAGE_SIZE},
-                "paidActions": [],
+                # 导出会真实消耗额度：前端必须逐个确认，不能静默调用。
+                "paidActions": self.paid_actions,
+                "importToMax": "asset.import",
             },
         }
 
@@ -409,6 +481,66 @@ class CommandRouter:
             raise CommandError("E_INTERNAL", "资产服务返回了非对象结果")
         result.setdefault("requestedAt", now_iso())
         return result
+
+    # ---- M3a：导出 → 下载 → 导入 Max ------------------------------
+
+    def _require_service(self) -> Any:
+        if self._service is None:
+            raise CommandError(
+                "E_NOT_LOGGED_IN", "没有可用的 Studio 会话：先在 Studio 模式登录"
+            )
+        return self._service
+
+    def _asset_export(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """提交一次真实导出并下载。**前端必须先拿到用户确认才能调用。**"""
+        channel = self._require_service().channel()
+        try:
+            return asset_export.export_and_download(
+                channel, payload["projectId"], on_progress=self._job_progress
+            )
+        except asset_export.ExportError as exc:
+            raise CommandError(
+                exc.code, str(exc), retryable=exc.retryable, detail=_job_detail(exc)
+            ) from None
+        except BaseException as exc:  # noqa: BLE001 - 子进程/网络异常统一折成契约错误
+            raise CommandError(
+                "E_STUDIO_UNAVAILABLE",
+                _brief(exc),
+                retryable=bool(getattr(exc, "retryable", True)),
+            ) from None
+
+    def _asset_resume(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """接回一条已提交过的导出（超时/关面板后继续下载），**不会再次提交**。"""
+        channel = self._require_service().channel()
+        try:
+            return asset_export.resume_export(
+                channel, payload["studioJobId"], on_progress=self._job_progress
+            )
+        except asset_export.ExportError as exc:
+            raise CommandError(
+                exc.code, str(exc), retryable=exc.retryable, detail=_job_detail(exc)
+            ) from None
+        except BaseException as exc:  # noqa: BLE001
+            raise CommandError(
+                "E_STUDIO_UNAVAILABLE",
+                _brief(exc),
+                retryable=bool(getattr(exc, "retryable", True)),
+            ) from None
+
+    def _asset_import(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """把下载好的文件导入场景。同步：pymxs 只能主线程。"""
+        reject_unknown(payload, ("path", "animation"))
+        if threading.current_thread() is not threading.main_thread():
+            # 正常路径不会走到这里（回调落在 Qt 主线程）。真走到了宁可失败，
+            # 也不能在后台线程碰 pymxs —— 那是随机崩 Max。
+            raise CommandError("E_INTERNAL", "导入 Max 必须在主线程执行")
+        animation = payload.get("animation", False)
+        if not isinstance(animation, bool):
+            raise CommandError("E_BAD_PAYLOAD", "animation 必须是布尔值")
+        try:
+            return max_link.import_model(payload.get("path"), animation)
+        except max_link.MaxImportError as exc:
+            raise CommandError(exc.code, str(exc)) from None
 
     def _max_version(self):
         try:

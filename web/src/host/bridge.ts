@@ -8,6 +8,8 @@ export interface HostError {
   code: string
   message: string
   retryable?: boolean
+  /** 结构化补充信息（如超时任务的 studioJobId），用于给出可操作的下一步。 */
+  detail?: Record<string, unknown>
 }
 
 export interface Envelope<T = unknown> {
@@ -20,17 +22,42 @@ export interface Envelope<T = unknown> {
 export class BridgeError extends Error {
   readonly code: string
   readonly retryable: boolean
+  readonly detail: Record<string, unknown>
 
-  constructor(code: string, message: string, retryable = false) {
+  constructor(
+    code: string,
+    message: string,
+    retryable = false,
+    detail: Record<string, unknown> = {},
+  ) {
     super(message)
     this.name = 'BridgeError'
     this.code = code
     this.retryable = retryable
+    this.detail = detail
   }
 }
 
 type EventListener = (payload: unknown) => void
 type ReadyListener = () => void
+
+export interface JobProgress {
+  jobId: string
+  phase?: string
+  stage?: string
+  percent?: number
+  bytes?: number
+  studioJobId?: string
+}
+
+export interface InvokeOptions {
+  /**
+   * job 等待上限。默认 45s 够列表用，但导出要提交 + 排队 + 烘焙贴图，
+   * 后端最长等 240s——前端不能比后端先放弃，否则用户看到假超时。
+   */
+  jobTimeoutMs?: number
+  onProgress?: (progress: JobProgress) => void
+}
 
 // 慢动作（assets.list 等）的等待上限：CDP 往返正常在 1s 内，45s 足够兜住冷启动。
 const JOB_TIMEOUT_MS = 45000
@@ -116,6 +143,7 @@ export function installHostHooks(): void {
 export async function invoke<T = unknown>(
   action: string,
   payload: Record<string, unknown> = {},
+  options: InvokeOptions = {},
 ): Promise<T> {
   let api = window.auroraview?.api
   if (!api || typeof api.invoke !== 'function') {
@@ -136,17 +164,19 @@ export async function invoke<T = unknown>(
       err?.code ?? 'E_INTERNAL',
       err?.message ?? '宿主调用失败',
       Boolean(err?.retryable),
+      err?.detail ?? {},
     )
   }
   // 慢动作（M1 起）：宿主立即受理并返回 jobId，结果经事件通道回推。
   // 这样 CDP 往返不会卡住 Qt 主线程，Max 界面不冻结。
   if (res.jobId) {
-    return await waitForJob<T>(res.jobId)
+    return await waitForJob<T>(res.jobId, options)
   }
   return res.data as T
 }
 
-function waitForJob<T>(jobId: string): Promise<T> {
+function waitForJob<T>(jobId: string, options: InvokeOptions = {}): Promise<T> {
+  const timeoutMs = options.jobTimeoutMs ?? JOB_TIMEOUT_MS
   return new Promise<T>((resolve, reject) => {
     let settled = false
     const stop = () => {
@@ -155,11 +185,12 @@ function waitForJob<T>(jobId: string): Promise<T> {
       clearTimeout(timer)
       offResult()
       offError()
+      offProgress()
     }
     const timer = setTimeout(() => {
       stop()
-      reject(new BridgeError('E_TIMEOUT', `job ${jobId} 超过 ${JOB_TIMEOUT_MS}ms 未返回`, true))
-    }, JOB_TIMEOUT_MS)
+      reject(new BridgeError('E_TIMEOUT', `job ${jobId} 超过 ${timeoutMs}ms 未返回`, true))
+    }, timeoutMs)
     const offResult = onHostEvent('job.result', (payload) => {
       const msg = payload as { jobId?: string; data?: T }
       if (msg?.jobId !== jobId) return
@@ -175,9 +206,22 @@ function waitForJob<T>(jobId: string): Promise<T> {
           msg.error?.code ?? 'E_INTERNAL',
           msg.error?.message ?? '任务失败',
           Boolean(msg.error?.retryable),
+          msg.error?.detail ?? {},
         ),
       )
     })
+    // 进度是可选消费：没人监听时宿主照发，前端不注册就不产生任何开销。
+    const offProgress = options.onProgress
+      ? onHostEvent('job.progress', (payload) => {
+          const msg = payload as JobProgress
+          if (msg?.jobId !== jobId) return
+          try {
+            options.onProgress?.(msg)
+          } catch (err) {
+            console.error('[tripo] progress handler failed', err)
+          }
+        })
+      : () => undefined as void
   })
 }
 

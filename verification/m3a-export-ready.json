@@ -1,0 +1,79 @@
+{
+  "steps": [
+    {
+      "step": "asset.export 被标记为付费动作",
+      "passed": true,
+      "paidActions": [
+        "asset.export",
+        "asset.resume"
+      ]
+    },
+    {
+      "step": "asset.import 不是付费动作（本地操作）",
+      "passed": true
+    },
+    {
+      "step": "CDP 可见 Studio 页面",
+      "passed": true,
+      "count": 1,
+      "url": "https://studio.tripo3d.com/event/three-body-warship"
+    },
+    {
+      "step": "按页面判定区域",
+      "passed": true,
+      "region": "cn"
+    },
+    {
+      "step": "找到外部解释器",
+      "passed": true,
+      "python": "C:\\Users\\JDWuX\\AppData\\Local\\Programs\\Python\\Python312\\python.exe"
+    },
+    {
+      "step": "data_root 已可用",
+      "passed": true,
+      "path": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\runtime"
+    },
+    {
+      "step": "oneshot 已加载 workflow（任务记录可查）",
+      "passed": true,
+      "error": "invalid_command",
+      "message": "本地任务不存在：deadbeef"
+    },
+    {
+      "step": "不是「流程不可用」的旧症状",
+      "passed": true,
+      "message": "本地任务不存在：deadbeef"
+    },
+    {
+      "step": "命令确实带上了 --data-root",
+      "passed": true,
+      "dataRoot": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\runtime"
+    },
+    {
+      "step": "导入白名单已限定到导出目录",
+      "passed": true,
+      "roots": [
+        "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\runtime\\studio_tasks"
+      ]
+    },
+    {
+      "step": "拒绝项目外路径",
+      "passed": true,
+      "code": "E_BAD_PAYLOAD"
+    },
+    {
+      "step": "job.progress 已登记",
+      "passed": true
+    },
+    {
+      "step": "超时错误会带 studioJobId 供接回",
+      "passed": true
+    }
+  ],
+  "expensiveActionsTriggered": false,
+  "summary": {
+    "total": 13,
+    "passed": 13,
+    "failed": 0
+  }
+}

@@ -144,6 +144,7 @@ class WebPanel(QtWidgets.QDockWidget):
             "stages": {},
             "errors": [],
             "recentJobErrors": [],
+            "lastProgress": None,
         }
 
         self._server = AssetServer(self._dist, boot=self._boot)
@@ -292,6 +293,10 @@ class WebPanel(QtWidgets.QDockWidget):
                 json.dumps(payload, ensure_ascii=True, default=str),
             )
             self.webview.eval_js(script)
+            if name == "job.progress":
+                # 进度事件每 2s 一条，写盘会白刷状态文件；只更新内存里的最近进度。
+                self._status["lastProgress"] = payload
+                return
             self._status["lastEvent"] = name
             if name in ("job.result", "job.error"):
                 job_id = (payload or {}).get("jobId") if isinstance(payload, dict) else None

@@ -1,9 +1,10 @@
-"""M1 契约层 + M2 只读资产链路预检（Max 外，无需 Qt / CDP / 登录）。
+"""Web UI 契约层预检（M1 → M3a；Max 外，无需 Qt / CDP / 登录 / 真实导出）。
 
 在 M0 预检的基础上追加：
-- 单测 24 项（tests/test_web_protocol.py）
+- 单测 59 项（protocol + studio_link + export）
 - job 通道：慢动作立即返回 jobId，结果经 job.result 事件回推
-- 零付费保证：mutating 集合为空、paidActions 为空
+- 付费面：``asset.export`` / ``asset.resume`` 进 paidActions，导出流程不得自动重试
+- 导入守卫：``asset.import`` 必须同步、只认项目导出目录
 - 资产归一化：分页、短 ID、旗标、hasMore
 
 跑法：
@@ -97,19 +98,35 @@ def run_arch_checks() -> None:
         "配置键会漂移，不能当判据",
     )
 
+    # ---- M3a：付费与导入的防回归断言 ----
+    export_src = _code_only(web / "asset_export.py")
+    max_src = _code_only(web / "max_link.py")
+    check(
+        "导出只在一个地方提交（禁止轮询里自动重试）",
+        export_src.count('"asset.export"') == 1,
+        "asset_export.py 的 asset.export 字面量应只出现 1 次；出现多次意味着某个失败"
+        "分支会重新提交，那就是二次计费",
+    )
+    check(
+        "导入路径限定在受信根内",
+        "allowed_roots" in max_src and "relative_to" in max_src,
+        "max_link 不能退化成任意文件导入接口",
+    )
+
 
 def run_unit_tests() -> None:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    for module in ("tests.test_web_protocol", "tests.test_web_studio_link"):
+    for module in ("tests.test_web_protocol", "tests.test_web_studio_link",
+                   "tests.test_web_export"):
         suite.addTests(loader.loadTestsFromName(module))
     stream = open(__import__("os").devnull, "w")
     runner = unittest.TextTestRunner(stream=stream, verbosity=0)
     outcome = runner.run(suite)
     check(
-        "协议与数据层单测全过（protocol + studio_link）",
+        "契约/数据层/导出单测全过（protocol + studio_link + export）",
         outcome.wasSuccessful(),
         "%d 项，失败 %d，错误 %d"
         % (outcome.testsRun, len(outcome.failures), len(outcome.errors)),
@@ -142,14 +159,36 @@ def main() -> int:
 
     caps = router.dispatch("app.capabilities", {}).get("data") or {}
     check("能力表含 assets.list", "assets.list" in caps.get("actions", []), ",".join(caps.get("actions", [])))
-    check("mutating 为空（零付费）", caps.get("mutating") == [], str(caps.get("mutating")))
+    # M3a 起付费面不再为空：导出会真实消耗额度，必须能被前端点名。
     check(
-        "features.paidActions 为空",
-        (caps.get("features") or {}).get("paidActions") == [],
+        "写操作已登记（导出/导入/接回）",
+        caps.get("mutating") == ["asset.export", "asset.import", "asset.resume"],
+        str(caps.get("mutating")),
+    )
+    check(
+        "paidActions 只含会花钱的动作",
+        (caps.get("features") or {}).get("paidActions") == ["asset.export", "asset.resume"],
         str((caps.get("features") or {}).get("paidActions")),
     )
     check("事件白名单已暴露", "job.result" in caps.get("events", []), ",".join(caps.get("events", [])))
-    check("版本号进入 M1", str(caps.get("version", "")).endswith("-m1"), str(caps.get("version")))
+    check("进度事件已登记", "job.progress" in caps.get("events", []), ",".join(caps.get("events", [])))
+    check("版本号进入 M3a", str(caps.get("version", "")).endswith("-m3a"), str(caps.get("version")))
+
+    # 导入必须在 dispatch 阶段同步执行完（pymxs 只能主线程），不能返回 jobId。
+    sync_import = router.dispatch("asset.import", {"path": "not-ours.fbx"})
+    check(
+        "asset.import 同步执行且拒绝非导出目录路径",
+        "jobId" not in sync_import
+        and (sync_import.get("error") or {}).get("code") == "E_BAD_PAYLOAD",
+        json.dumps(sync_import, ensure_ascii=False),
+    )
+    # 导出参数校验必须在 dispatch 阶段完成，不能排进 job 线程再报错。
+    early = router.dispatch("asset.export", {})
+    check(
+        "导出参数在 dispatch 阶段同步校验",
+        "jobId" not in early and (early.get("error") or {}).get("code") == "E_BAD_PAYLOAD",
+        json.dumps(early, ensure_ascii=False),
+    )
 
     envelope = router.dispatch("assets.list", {"offset": 0, "size": 12})
     check("assets.list 立即返回 jobId", bool(envelope.get("jobId")), json.dumps(envelope, ensure_ascii=False))
@@ -188,21 +227,25 @@ def main() -> int:
     failures = [r for r in results if not r[1]]
     for label, passed, detail in results:
         print(("  OK   " if passed else "  FAIL ") + label + ((" -> " + detail) if detail else ""))
-    print("\nM1/M2: %d/%d passed" % (len(results) - len(failures), len(results)))
+    print("\nM1~M3a: %d/%d passed" % (len(results) - len(failures), len(results)))
 
     import json as _json
     import time as _time
 
     record = {
         "probe": "web_m1_m2_preflight",
-        "label": "M1 契约层 + M2 只读资产链路（Max 外，无 Qt / 无 CDP）",
+        "label": "Web UI 契约层预检（M1 契约 → M2 只读资产 → M3a 导出导入）",
         "checkedAt": _time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "result": "pass" if not failures else "fail",
         "score": "%d/%d" % (len(results) - len(failures), len(results)),
         "checks": [
             {"label": label, "pass": passed, "detail": detail} for label, passed, detail in results
         ],
-        "notes": "真机部分（真实账号资产、分页、失败态）需 Studio 已登录 + CDP 9223，见 docs/UI-INTEGRATION.md M2 段。",
+        "notes": (
+            "全程 Max 外、零费用：没有提交任何真实导出。"
+            "真机部分（真实资产导出、下载包解包、导入场景中的几何与材质）需用户在 Max 内验证，"
+            "见 docs/UI-INTEGRATION.md M3a 段。"
+        ),
     }
     out = ROOT / "verification" / "web-m1-m2-preflight.json"
     out.write_text(_json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")

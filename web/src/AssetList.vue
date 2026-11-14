@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { NButton, NEmpty, NSpin, NTag } from 'naive-ui'
-import { invoke } from './host/bridge'
+import { computed, h, nextTick, onMounted, ref } from 'vue'
+import { NButton, NEmpty, NSpin, NTag, useDialog, useMessage } from 'naive-ui'
+import { invoke, type JobProgress } from './host/bridge'
 
 interface AssetFlags {
   rigged?: boolean | null
@@ -72,6 +72,116 @@ function explain(code: string): string {
   return ''
 }
 
+// ---- M3a：导出 → 下载 → 导入 Max ----------------------------------
+//
+// 这是全项目第一个会花钱的动作。三条纪律：
+// 1. 必须用户点确认才发；确认框里写清「会创建一次真实导出」。
+// 2. 失败**不自动重试**——重试等于再提交一次，可能二次计费。
+// 3. 超时不算失败：把 studioJobId 留下来，让用户「接回」而不是重新导出。
+
+const dialog = useDialog()
+const message = useMessage()
+
+const busyId = ref('')
+const phase = ref('')
+const percent = ref(0)
+const resumable = ref<{ projectId: string; studioJobId: string } | null>(null)
+
+// 导出要提交 + 排队 + 烘焙贴图，后端最长等 240s；前端给 300s 才不会假超时。
+const EXPORT_TIMEOUT_MS = 300000
+
+const PHASE_LABEL: Record<string, string> = {
+  submitting: '提交导出…',
+  submitted: '已受理…',
+  exporting: '导出中',
+  downloading: '下载中',
+  downloaded: '下载完成',
+  importing: '导入 Max…',
+}
+
+const busyLabel = computed(() => {
+  const label = PHASE_LABEL[phase.value] ?? '处理中'
+  if (phase.value === 'exporting' && percent.value > 0) return `${label} ${percent.value}%`
+  return label
+})
+
+const importing = computed(() => phase.value === 'importing')
+
+function confirmExport(item: AssetItem) {
+  if (busyId.value) return
+  dialog.warning({
+    title: '确认导出到 3ds Max',
+    // 用 VNode 而不是字符串：计费提示必须分段显示，用户才会真的读到。
+    content: () =>
+      h('div', { style: 'line-height:1.75;font-size:13px;color:#3b4252' }, [
+        h('p', { style: 'margin:0 0 6px;font-weight:500' }, `${item.name}（${item.shortId}）`),
+        h(
+          'p',
+          { style: 'margin:0 0 6px' },
+          '将创建一次真实的 Studio FBX 导出（FBX / 3dsmax 预设 / 2K 贴图），可能消耗导出额度或计费。',
+        ),
+        h(
+          'p',
+          { style: 'margin:0;color:#8b8178;font-size:12px' },
+          '浏览和翻页不产生任何费用。导出失败不会自动重试，避免重复扣费。',
+        ),
+      ]),
+    positiveText: '确认导出',
+    negativeText: '取消',
+    onPositiveClick: () => {
+      void runExport(item.projectId)
+    },
+  })
+}
+
+async function runExport(projectId: string, resumeJobId?: string) {
+  if (busyId.value) return
+  busyId.value = projectId
+  phase.value = resumeJobId ? 'exporting' : 'submitting'
+  percent.value = 0
+  try {
+    const download = await invoke<{ localFile: string; bytes: number; studioJobId: string }>(
+      resumeJobId ? 'asset.resume' : 'asset.export',
+      resumeJobId ? { studioJobId: resumeJobId } : { projectId },
+      {
+        jobTimeoutMs: EXPORT_TIMEOUT_MS,
+        onProgress: (p: JobProgress) => {
+          if (p.phase) phase.value = p.phase
+          if (typeof p.percent === 'number') percent.value = p.percent
+        },
+      },
+    )
+    resumable.value = null
+
+    phase.value = 'importing'
+    // asset.import 是同步动作（pymxs 只能主线程），会让界面短暂无响应。
+    // 先让「导入 Max…」渲染出来，否则用户以为卡死了。
+    await nextTick()
+    const imported = await invoke<{ objectCount: number; names: string[] }>('asset.import', {
+      path: download.localFile,
+    })
+    message.success(`已导入 ${imported.objectCount} 个对象：${imported.names.slice(0, 3).join('、') || '—'}`)
+    phase.value = ''
+    percent.value = 0
+  } catch (err) {
+    const e = err as {
+      code?: string
+      message?: string
+      detail?: { studioJobId?: string }
+    }
+    phase.value = ''
+    percent.value = 0
+    // 超时的任务可能已经在 Studio 跑完了，重新导出就是第二条付费任务。
+    const jobId = e?.detail?.studioJobId ?? ''
+    if (e?.code === 'E_TIMEOUT' && jobId) {
+      resumable.value = { projectId, studioJobId: jobId }
+    }
+    message.error(e?.message ?? String(err), { duration: 8000 })
+  } finally {
+    busyId.value = ''
+  }
+}
+
 async function load(next = offset.value) {
   loading.value = true
   error.value = null
@@ -131,6 +241,24 @@ defineExpose({ reload: () => load(offset.value) })
       <n-button size="tiny" quaternary :loading="loading" @click="load(offset)">刷新</n-button>
     </div>
 
+    <!-- 超时的导出任务不能靠「再来一次」解决：那是第二条付费任务。 -->
+    <div v-if="resumable" class="assets__resume">
+      <span class="assets__resume-text">
+        上次导出超时：任务可能仍在 Studio 进行，可直接接回，<strong>不要重新导出</strong>。
+      </span>
+      <div class="assets__resume-actions">
+        <n-button
+          size="tiny"
+          type="primary"
+          :disabled="Boolean(busyId)"
+          @click="runExport(resumable.projectId, resumable.studioJobId)"
+        >
+          {{ busyId ? busyLabel : '接回' }}
+        </n-button>
+        <n-button size="tiny" quaternary @click="resumable = null">忽略</n-button>
+      </div>
+    </div>
+
     <div v-if="loading && !items.length" class="assets__state">
       <n-spin size="small" />
       <span class="assets__muted">读取 Studio 资产…</span>
@@ -157,12 +285,25 @@ defineExpose({ reload: () => load(offset.value) })
           <span class="asset__name" :title="item.name">{{ item.name }}</span>
           <span class="asset__id">{{ item.shortId }}</span>
         </div>
-        <div class="asset__tags">
-          <n-tag v-if="item.flags?.rigged" size="tiny" :bordered="false" type="success">已绑骨</n-tag>
-          <n-tag v-if="item.flags?.textured" size="tiny" :bordered="false" type="info">已贴图</n-tag>
-          <n-tag v-if="item.flags?.smartMesh" size="tiny" :bordered="false">智能网格</n-tag>
-          <n-tag v-if="item.flags?.segmented" size="tiny" :bordered="false" type="warning">已分段</n-tag>
-          <n-tag v-if="item.rigType" size="tiny" :bordered="false" type="warning">{{ item.rigType }}</n-tag>
+        <div class="asset__row">
+          <div class="asset__tags">
+            <n-tag v-if="item.flags?.rigged" size="tiny" :bordered="false" type="success">已绑骨</n-tag>
+            <n-tag v-if="item.flags?.textured" size="tiny" :bordered="false" type="info">已贴图</n-tag>
+            <n-tag v-if="item.flags?.smartMesh" size="tiny" :bordered="false">智能网格</n-tag>
+            <n-tag v-if="item.flags?.segmented" size="tiny" :bordered="false" type="warning">已分段</n-tag>
+            <n-tag v-if="item.rigType" size="tiny" :bordered="false" type="warning">{{ item.rigType }}</n-tag>
+          </div>
+          <!-- 付费入口：必须点确认框，不在任何自动流程里被调用。 -->
+          <n-button
+            size="tiny"
+            type="primary"
+            ghost
+            :loading="busyId === item.projectId"
+            :disabled="Boolean(busyId) && busyId !== item.projectId"
+            @click="confirmExport(item)"
+          >
+            {{ busyId === item.projectId ? busyLabel : '导出并导入' }}
+          </n-button>
         </div>
       </li>
     </ul>
@@ -301,11 +442,43 @@ defineExpose({ reload: () => load(offset.value) })
   color: #9aa1ab;
 }
 
+.asset__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 .asset__tags {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 0;
+}
+
+.assets__resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #f2d09a;
+  background: #fffaf0;
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+
+.assets__resume-text {
+  font-size: 11px;
+  line-height: 1.55;
+  color: #8a6321;
+}
+
+.assets__resume-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
 }
 
 .assets__foot {

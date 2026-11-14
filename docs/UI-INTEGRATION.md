@@ -224,11 +224,13 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 | 事件 | 载荷 | 状态 |
 |---|---|---|
 | `job.result` | `{jobId, action, data}` | M1 已实现 |
-| `job.error` | `{jobId, action, error:{code,message,retryable}}` | M1 已实现 |
+| `job.error` | `{jobId, action, error:{code,message,retryable,detail?}}` | M1 已实现；`detail` 于 M3a 增加 |
 | `app.notice` | `{level, message}` | M1 已实现（暂无生产者） |
 | `host.ready` | `{}` | 保留（当前用 `window.__tripo.hostReady()` 直调） |
-| `job.progress` | `{jobId, percent, stage, etaSec?}` | M3 生成任务时启用 |
-| `session.changed` | `{loggedIn, region, accountName?}` | M3 需要时启用 |
+| `job.progress` | `{jobId, phase, stage, percent?, bytes?}` | **M3a 已实现**（导出/下载阶段） |
+| `session.changed` | `{loggedIn, region, accountName?}` | M3b 需要时启用 |
+
+`job.progress` 的 `phase` 取值为 `submitting → submitted → exporting → downloading → downloaded`，前端据此显示「提交导出… / 导出中 40% / 下载中」。**进度事件不进状态文件**——每 2 秒一条会把 `web-panel-status.json` 刷爆。
 
 事件名在 `protocol.EVENT_NAMES` 白名单里定死，未登记的名字 `event()` 直接抛错，避免前后端拼写漂移。
 
@@ -241,19 +243,25 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 | `app.capabilities` | M0 ✅ | 返回版本、region、可用 action、`mutating`/`paidActions` |
 | `app.ping` | M0 ✅ | 连通性自检 |
 | `app.job` | M1 ✅ | 按 jobId 查状态（刷新后丢了事件也能对账） |
-| `session.status` | M3 | 登录态（不触发登录） |
-| `session.open` | M3 | 打开/唤醒 Studio 标签页（用户主动） |
+| `session.status` | M3b | 登录态（不触发登录） |
+| `session.open` | M3b | 打开/唤醒 Studio 标签页（用户主动） |
 | `assets.list` | M2 ✅ | 只读资产列表（零风险首条真实链路） |
-| `model.generate` | M3 | 文生/图生模型提交 → 返回 jobId |
-| `task.get` | M3 | 单任务进度查询（事件断线兜底） |
-| `asset.download` | M3 | 下载产物到本地 artifacts |
-| `asset.import_to_max` | M3 | 经 60630 导入（主线程事务） |
-| `job.cancel` | M3 | 取消（能力取决于上游，失败如实报） |
+| `asset.export` | M3a ✅ | **付费**：提交一次 Studio FBX 导出 → 轮询 → 下载（job 通道，最长 240s） |
+| `asset.resume` | M3a ✅ | 接回已提交的导出继续下载，**不会重新提交**（超时/关面板后救场） |
+| `asset.import` | M3a ✅ | 解包 ZIP + 导入当前场景（**同步执行**，pymxs 只能主线程） |
+| `model.generate` | M3b | 文生/图生模型提交 → 返回 jobId |
+| `task.get` | M3b | 单任务进度查询（事件断线兜底） |
+| `job.cancel` | M3b | 取消（能力取决于上游，失败如实报） |
 | `parts.segment` / `parts.complete` / `mesh.retopology` | M4 | 四项工作流迁移 |
 | `texture.generate` / `texture.repaint` / `texture.upscale` / `texture.pbr` | M4 | 同上 |
 | `rig.generate` / `animation.generate` | M4 | 同上 |
 | `mesh.uv` | M4 | 展UV |
 | `input.upload` | M4 | 参考图上传 |
+
+**原计划的 `asset.download` / `asset.import_to_max` 并未按独立 action 实现**，原因见 §13.2：
+下载必须绑定「哪一次导出」（否则就是拿 URL 直连），导入必须同步且同源可验证。
+拆成三个 action 反而放宽了接口面，所以合并为 `asset.export`（一步到位）+
+`asset.resume`（只接回）两个入口，导入单独一个 `asset.import`（只接受本机导出目录里的文件）。
 
 **禁止**：`exec`、`eval`、`script.run`、`python.*` 一类通用执行 action。宿主只暴露受控用例。
 
@@ -269,6 +277,13 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 | `E_CANCELLED` | 用户取消 | 静默 |
 | `E_HOST_BUSY` | 场景写事务进行中 | 提示稍后 |
 | `E_INTERNAL` | 未分类异常 | 提示 + 摘要（不含 URL/凭据） |
+| `E_EXPORT_FAILED` | Studio 导出任务未成功 | 报原因；**不给「重试」**（重试=再花钱） |
+| `E_EXPORT_UNKNOWN` | 提交结果未知（可能已提交） | 让用户去 Studio 核对，禁止重发 |
+| `E_IMPORT_FAILED` | 导入 Max 失败 | 显示原因，场景已回滚 |
+| `E_QUOTA` | 导出额度不足 | 引导去官网充值 |
+
+错误信封可带 `detail`（结构化补充信息）。M3a 用它回传超时任务的 `studioJobId`，
+前端据此给「接回」按钮——**不能**把这个 ID 拼进 message，那样前端只能当文案显示。`E_EXPORT_*` 与 `E_QUOTA` **不在** `RETRYABLE_CODES` 里：这几个码的重试语义是「重新提交」，会二次计费，必须重新走用户确认。
 
 前端本地错误码（不经过 Python，只用于前端自诊断）：
 
@@ -352,7 +367,8 @@ P3 里 handler 直接调 pymxs 建盒成功，但**没有证明回调发生在�
 | **M0 骨架** | `web/` Vite 工程 + `asset_server.py` + `panel_web.py` + `protocol.py` + `app.ping` / `app.capabilities` | Max 内停靠成功、8px 手感正常、握手日志齐全、刷新后仍可调用 |
 | **M1 契约层** | `commands.py` 路由 + 错误码 + 事件通道 + 降级页 | 未知 action 返回 `E_BAD_ACTION`；协议单测（Max 外）全过 —— **已完成（15/15, 7/7）** |
 | **M2 首条真实链路** | `assets.list` 只读接入 + 资产列表视图 | 真机列出当前账号资产；分页与失败态正常；零付费动作 —— **真机验收通过 10/10（2026-11-14，证据 `verification/web-m2-real-max.json`）** |
-| **M3 生成链路** | `model.generate` / `task.get` / `asset.download` / `asset.import_to_max` | 提交一次最小任务 → 进度事件 → 下载 → 60630 导入 Max；取消与重试可用 |
+| **M3a 导出 → 导入** | `asset.export` / `asset.resume` / `asset.import` + 付费确认 + 进度事件 | 真机选一条资产 → 确认 → 导出 → 下载 → 场景里出现模型；**零费用部分已验 13/13，真机导出待做**（`verification/m3a-export-ready.json`） |
+| **M3b 生成链路** | `model.generate` / `task.get` / `job.cancel` | 复用 M3a 的付费确认与 job 通道；提交一次最小任务 → 进度 → 下载 → 导入 |
 | **M4 工作流迁移** | 展UV / 贴图 / 动画 / 拆补 / 重拓扑视图 | 与原生面板功能对齐，逐项真机过 |
 | **M5 切换与收尾** | 原生面板降为兜底开关、打包集成、P5 全过 | `dist` 进包；离线安装可用；P5 检查表全绿 |
 
@@ -467,6 +483,39 @@ CDP 可见 1 个页面 → 判定 `cn` → 找到外部解释器 → `assets.lis
 1.0s 的翻页延迟在可接受范围内；若 M3 之后出现高频刷新，再考虑把一次性子进程升级为
 常驻管道（复用 `studio_worker.py` 的主循环，协议已经是行 JSON，改造成本低）。
 
+### 13.2 M3a 导出导入的实施决策（2026-11-14）
+
+**为什么不拆 `asset.download` / `asset.import_to_max`**：初版设计里它们是两个独立 action，
+但那样「下载」就必须接受任意 URL 或任意 job 号，接口面被放宽；「导入」也会退化成
+「给个路径就导入」。实际实现合并成：
+
+- `asset.export`：一次调用完成 **提交导出 → 轮询 → 下载**，中间不落任何可被外部操纵的参数；
+- `asset.resume`：只接受一条**已存在**的本地任务号，语义是「继续等」，不可能创建新任务；
+- `asset.import`：只接受**本机导出目录内**的文件（`allowed_roots` + `Path.relative_to`），
+  ZIP 解包复用 `artifacts.safe_relative`（防 zip slip / 压缩炸弹）。
+
+**三个必须守住的点**（都已有自动化断言）：
+
+| 约束 | 为什么 | 守在哪 |
+|---|---|---|
+| 一次调用只提交一次导出 | 重试 = 第二次付费任务，用户不知道 | `preflight` 断言 `asset_export.py` 里 `"asset.export"` 字面量只出现 1 次；单测 `test_timeout_..._does_not_resubmit` |
+| 导入必须同步在主线程 | `pymxs` 在后台线程访问场景会随机崩 Max | `asset.import` 注册为 `slow=False`；单测 `test_import_refuses_off_main_thread` |
+| 慢动作参数在 dispatch 阶段校验 | 否则「点确认 → 立刻拿到 jobId → 2 秒后报参数错」，用户以为任务已提交 | `ActionSpec.validate` 在 dispatch 里同步执行 |
+
+**oneshot 的 workflow 缺口**：`studio_worker.py --oneshot` 原来以 `workflow=None` 调 dispatch，
+而 `asset.*` 需要 `StudioTextWorkflow`（导出/下载的任务记录写在其 `data_root` 下）。
+结果是所有 `asset.*` 一律返回「国内 Studio 资产流程不可用」——看起来像区域问题，实则是漏了构造。
+修法：oneshot 也构造 workflow，并由 `WorkerBridge` 传 `--data-root`
+（`resolve_data_root()`：env → QSettings → `<repo>/runtime`，与 `bootstrap` 默认值一致）。
+**这条必须在 Max 外用「不存在的 job_id」验证**：修复后 `asset.query` 报「本地任务不存在」，
+修复前报「流程不可用」——错误码相同，只能看 message（`scripts/probe_m3a_export_ready.py`）。
+
+**付费授权（D-02）**：`asset.export` / `asset.resume` 标 `paid=True`，
+`app.capabilities.features.paidActions` 回传 `['asset.export','asset.resume']`，
+前端点击后必须弹确认框写明「会创建一次真实 Studio FBX 导出，可能消耗额度」。
+`test_web_protocol.py` 里对 `mutating` / `paidActions` 的**精确列表**断言是付费面护栏：
+新增任何写动作都会让它失败，逼着人复核一遍。
+
 
 ---
 
@@ -484,6 +533,9 @@ CDP 可见 1 个页面 → 判定 `cn` → 找到外部解释器 → `assets.lis
 | R-08 | Studio 官网改版 | 数据层脚本失效 | 前端零感知；数据层按既有 DOM 脚本维护 |
 | R-09 | Max 内嵌 Python 缺第三方依赖（如 `websocket-client`） | 数据层在真机直接不可用 | **已闭环（2026-11-14）**：数据层一律经外部解释器 `studio_worker.py --oneshot` 执行；Max 进程内只允许标准库 + PySide2 + auroraview。新增依赖前必须核对 `D:\Max\3ds Max 2024\python\Lib\site-packages` |
 | R-10 | 区域配置多键漂移（`studioRegion` / `studioSessionRegion`） | 指向错误域名、页面找不到 | 运行时一律 `detect_region()` 按 CDP 实际页面判定；配置只用于显示回退 |
+| R-11 | 导出失败后被自动重试 → **重复计费** | 用户额度被静默多扣 | 导出流程只在一处提交（`asset_export.export_and_download`）；`E_EXPORT_*` 不进 `RETRYABLE_CODES`；超时保留 `studioJobId` 走 `asset.resume` 接回；preflight 断言字面量只出现 1 次 |
+| R-12 | 在后台线程碰 `pymxs`（如把导入丢进 job 通道） | 随机崩 Max / 场景损坏 | `asset.import` 注册为同步动作（`slow=False`），并在 handler 里显式拒绝非主线程调用 |
+| R-13 | `asset.import` 被当成任意文件导入接口 | 读取本机任意文件、把任意内容塞进场景 | `allowed_roots()` 限定到 `<data_root>/studio_tasks`；`Path.relative_to` 校验；ZIP 复用 `artifacts.safe_relative` 与大小/条目上限 |
 
 ---
 
