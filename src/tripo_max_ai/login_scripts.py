@@ -175,13 +175,52 @@ _VERIFY_BODY = r"""  const r = locate();
 LOGIN_SEND_CODE_DECLARATION = "async function(__value__) {\n" + _HELPERS + _SEND_BODY + "}"
 LOGIN_VERIFY_CODE_DECLARATION = "async function(__value__) {\n" + _HELPERS + _VERIFY_BODY + "}"
 
+# 未登录时工作台是"游客态"：页面正常渲染，但**没有登录表单**，只有一个「注册/登录」
+# 按钮。此前的代填假设弹窗已经打开——用户得先自己点那一下，这就是"必须去外部网页
+# 操作一次"的根源。这个声明把"点开"也收进插件，规则与代填一致：多锚点定位、
+# 歧义即放弃（一个字符都不写、不点）、可用性靠"输入框真的出现了"来确认。
+LOGIN_OPEN_JS = r"""(async () => {
+  if (location.hostname !== 'studio.tripo3d.com') return {ok:false, error:'wrong_region'};
+  const norm = (s) => (s || '').replace(/\s+/g, '').toLowerCase();
+  // 幂等：登录框已经开着就直接返回。否则会去点第二个「登录/注册」入口，
+  // 既触发了歧义保护（两条入口同时存在），也可能把已打开的弹窗关掉。
+  const formVisible = () => Array.from(document.querySelectorAll('input')).some((el) => {
+    const meta = [el.placeholder, el.getAttribute('aria-label'), el.id, el.name,
+                  el.inputMode].join(' ').toLowerCase();
+    return /手机号|phone|mobile|验证码|code|otp/.test(meta) ||
+           el.inputMode === 'numeric' || el.type === 'tel';
+  });
+  if (formVisible()) return {ok:true, data:{state:'already_open'}};
+  const cands = Array.from(document.querySelectorAll('button,a,[role="button"]'))
+    .filter((el) => {
+      const t = norm(el.innerText);
+      return t && /^(注册\/?登录|登录\/?注册|登录|login|signin)$/.test(t);
+    });
+  if (!cands.length) return {ok:false, error:'button_not_found'};
+  let target = cands[0];
+  if (cands.length > 1) {
+    const exact = cands.filter((el) => /注册\/?登录|登录\/?注册/.test(norm(el.innerText)));
+    if (exact.length !== 1) return {ok:false, error:'ambiguous_button', count:cands.length};
+    target = exact[0];
+  }
+  target.click();
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 10; i++) {
+    await wait(300);
+    if (formVisible()) return {ok:true, data:{state:'modal_open', waitedMs:i*300}};
+  }
+  return {ok:false, error:'modal_not_open'};
+})()"""
+
 DECLARATIONS = {
+    "session.login_open": LOGIN_OPEN_JS,
     "session.login_send_code": LOGIN_SEND_CODE_DECLARATION,
     "session.login_verify_code": LOGIN_VERIFY_CODE_DECLARATION,
 }
 
 LOGIN_ACTIONS = frozenset({
-    "session.login_probe", "session.login_send_code", "session.login_verify_code",
+    "session.login_open", "session.login_probe", "session.login_send_code",
+    "session.login_verify_code",
     "session.login_password",  # OV only; implementation lives in login_scripts_intl.py
 })
 

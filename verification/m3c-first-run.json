@@ -1,0 +1,144 @@
+{
+  "probe": "m3c_first_run",
+  "at": "2026-11-14T17:37:04+0800",
+  "port": 9333,
+  "dataRoot": "C:\\Users\\JDWuX\\AppData\\Local\\Temp\\TripoMaxAI-m3c-first-run-9333",
+  "elapsedSec": 16.0,
+  "noSmsSent": true,
+  "initialState": {
+    "stage": "need_browser",
+    "region": "cn",
+    "loggedIn": false,
+    "identity": "phone",
+    "auto": true,
+    "capabilities": {
+      "identityField": "phone",
+      "phoneCode": "dom_verified",
+      "password": "blocked",
+      "thirdParty": "human_window_only",
+      "bridge": "cn_only",
+      "codeTtlSeconds": 300,
+      "resendCooldownSeconds": 60,
+      "evidence": "verification/login-page-probe-0.6.2.json"
+    },
+    "checkedAt": "2026-11-14T17:36:54+08:00",
+    "browserReady": false,
+    "pageOpen": false
+  },
+  "stageAfterBegin": "need_phone",
+  "probeReply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "state": "structure_ok",
+      "diagnosis": {
+        "phoneScore": 15,
+        "codeScore": 11,
+        "phoneRunnerUp": 0,
+        "codeRunnerUp": 0,
+        "inputCount": 2,
+        "sendCount": 1,
+        "submitCount": 1
+      }
+    }
+  },
+  "pageSnapshot": {
+    "href": "https://studio.tripo3d.com/workspace/generate",
+    "title": "生成 3D 模型——图片 / 文本转 3D：快速、专业、免费 | Tripo Studio",
+    "readyState": "complete",
+    "inputCount": 4,
+    "buttons": [
+      "3D 工作台",
+      "注册/登录",
+      "ICP",
+      "升级",
+      "发送至 3D 软件",
+      "高精度模型",
+      "智能网格",
+      "公开",
+      "v3.1 – 最高质量 预计等待更久",
+      "v3.1 – 最高质量 预计等待更久",
+      "生成模型 50",
+      "资产",
+      "管理",
+      "开始免费使用",
+      "发送验证码",
+      "登录/注册",
+      "使用微信登录"
+    ],
+    "bodyText": "3D 工作台 首页 资产 活动 注册/登录 ICP ? 升级 发送至 3D 软件 模型 智能拆分 部件补全 重拓扑 智能 UV 贴图生成 编辑 贴图放大 PBR 动画 生成模型 高精度模型 智能网格 上传 JPG,PNG,WEBP 图片大小 ≤ 20MB 通用设置 几何与贴图 订阅专享 分部件生成 New 8K 贴图 New 模型私密性 公开 AI 模型 v3.1 – 最高质量 预计等待更久 生成模型 50 内容由AI生成 准备好创造新的 3D 模型了吗？ 使用图片或文字 一键生成3D模型 资产 管理 上传 3D 模型 OBJ、FBX、STL、GLB 大小 ≤150MB 让3D创作更简单 文字/图片快速生成3D模型 一键贴图&智能局部重绘 每月免费积分 开始免费使用 登录会话已过期。请重新登录 智能拓扑网格 P2.0 干净、可编辑的四边面拓扑，适合游戏与网页应用 开始创建 3D 模型 +86 发送验证码 登录/注册 其他登录方式 使用微信登录 继续操作表示您同意我们的 使用条款 和 隐私协议.",
+    "hasLoginWord": true
+  },
+  "openLogin": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "state": "already_open"
+    }
+  },
+  "probeAfterOpen": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "state": "structure_ok",
+      "diagnosis": {
+        "phoneScore": 15,
+        "codeScore": 11,
+        "phoneRunnerUp": 0,
+        "codeRunnerUp": 0,
+        "inputCount": 2,
+        "sendCount": 1,
+        "submitCount": 1
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "无会话时判定 need_browser",
+      "ok": true,
+      "detail": "need_browser (pages 0→0)"
+    },
+    {
+      "name": "auth.state 不启动浏览器",
+      "ok": true,
+      "detail": "pages=0"
+    },
+    {
+      "name": "begin 不报错",
+      "ok": true,
+      "detail": "need_phone"
+    },
+    {
+      "name": "拉起后进入待登录状态（插件自己点开了登录框）",
+      "ok": true,
+      "detail": "need_phone "
+    },
+    {
+      "name": "全流程未弹出可见窗口",
+      "ok": true,
+      "detail": "revealed=None"
+    },
+    {
+      "name": "官网登录页可定位手机号与验证码输入框",
+      "ok": true,
+      "detail": "{\"id\": 1, \"ok\": true, \"data\": {\"state\": \"structure_ok\", \"diagnosis\": {\"phoneScore\": 15, \"codeScore\": 11, \"phoneRunnerUp\": 0, \"codeRunnerUp\": 0, \"inputCount\": 2, \"sendCount\": 1, \"submitCount\": 1}}}"
+    },
+    {
+      "name": "页面可读且拿到了文本",
+      "ok": true,
+      "detail": "https://studio.tripo3d.com/workspace/generate"
+    },
+    {
+      "name": "点开后出现可代填的手机号/验证码输入框",
+      "ok": true,
+      "detail": "{\"id\": 1, \"ok\": true, \"data\": {\"state\": \"structure_ok\", \"diagnosis\": {\"phoneScore\": 15, \"codeScore\": 11, \"phoneRunnerUp\": 0, \"codeRunnerUp\": 0, \"inputCount\": 2, \"sendCount\": 1, \"submitCount\": 1}}}"
+    },
+    {
+      "name": "只关自己启动的实例",
+      "ok": true,
+      "detail": "{\"ok\": true, \"data\": {\"closed\": false, \"browser\": \"edge\"}}"
+    }
+  ],
+  "passed": 9,
+  "total": 9
+}

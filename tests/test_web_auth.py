@@ -161,6 +161,42 @@ class AuthBeginTests(unittest.TestCase):
         self.assertEqual(data["stage"], auth.STAGE_LOGGED_IN)
         self.assertEqual(calls["ensure"], [], "已登录时不该再拉起浏览器")
 
+    def test_opens_login_modal_when_form_missing(self):
+        # 未登录时工作台是游客态：页面正常、没有表单。必须由插件自己点开
+        # 「注册/登录」，否则用户又得回浏览器手动点一次——那就白做了。
+        seen = {"probe": 0}
+
+        def probe_reply(payload):
+            seen["probe"] += 1
+            if seen["probe"] == 1:
+                return {"ok": False, "error": "dom_changed", "reason": "field_not_found"}
+            return {"ok": True, "data": {"state": "structure_ok"}}
+
+        link = FakeLink({
+            "assets.list": {"ok": False, "error": "authentication_or_permission_required"},
+            "session.login_probe": probe_reply,
+            "session.login_open": {"ok": True, "data": {"state": "modal_open"}},
+        })
+        service, _, calls = make_service(link=link)
+        data = service.begin()
+        self.assertEqual(data["stage"], auth.STAGE_NEED_PHONE)
+        self.assertIn("session.login_open", link.actions())
+        self.assertEqual(calls["reveal"], 0, "能自动点开就不该弹窗")
+
+    def test_missing_login_entry_falls_back_to_manual(self):
+        link = FakeLink({
+            "assets.list": {"ok": False, "error": "authentication_or_permission_required"},
+            "session.login_probe": {"ok": False, "error": "dom_changed",
+                                    "reason": "field_not_found"},
+            "session.login_open": {"ok": False, "error": "button_not_found"},
+        })
+        service, _, calls = make_service(link=link)
+        data = service.begin()
+        self.assertEqual(data["stage"], auth.STAGE_MANUAL)
+        self.assertEqual(data["reason"], "button_not_found")
+        self.assertIn("注册/登录", data["message"])
+        self.assertEqual(calls["reveal"], 1)
+
     def test_structure_mismatch_reveals_window(self):
         link = FakeLink({
             "assets.list": {"ok": False, "error": "authentication_or_permission_required"},
@@ -261,6 +297,24 @@ class AuthVerifyTests(unittest.TestCase):
         self.assertEqual(data["stage"], auth.STAGE_MANUAL)
         self.assertEqual(calls["reveal"], 1)
         self.assertFalse(data["loggedIn"])
+
+    def test_begin_waits_for_page_to_load(self):
+        # 首次启动：页面还在渲染，assets 先报 session_unavailable（unknown）。
+        # 这时候必须等，不能判成"结构异常"把窗口弹出来——那观感是插件坏了。
+        seen = {"n": 0}
+
+        def probe():
+            seen["n"] += 1
+            if seen["n"] == 1:
+                return "unknown", {"reason": "Studio 页面尚未就绪"}
+            return "out", {}
+
+        link = FakeLink({"session.login_probe": {"ok": True, "data": {"state": "structure_ok"}}})
+        service, _, calls = make_service(link=link, probe_login=probe)
+        data = service.begin()
+        self.assertEqual(data["stage"], auth.STAGE_NEED_PHONE)
+        self.assertEqual(calls["reveal"], 0, "页面加载中不该弹窗")
+        self.assertGreaterEqual(seen["n"], 2, "必须重试探测而不是一次定论")
 
     def test_submission_rejected_falls_back(self):
         link = FakeLink({"session.login_verify_code": {"ok": False, "error": "invalid_code"}})

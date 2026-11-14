@@ -37,6 +37,9 @@ STAGE_MANUAL = "manual"
 # 验证码提交后等登录态落地的上限。页面会整页跳转，CDP 目标短暂消失是正常的。
 VERIFY_WAIT_SECONDS = 9.0
 VERIFY_POLL_SECONDS = 0.8
+# 刚启动的浏览器还在加载工作台：这段时间 assets 接口会报 session_unavailable，
+# 表现为 status="unknown"。必须等，绝不能当成"登录页结构异常"去弹窗。
+BOOT_WAIT_SECONDS = 15.0
 
 # 登录失败的用户可读原因。站点原始错误码不直接抛给用户（看不懂），
 # 但会放在 detail.reason 里，方便真机排查时对日志。
@@ -52,6 +55,11 @@ _LOGIN_REASONS: Dict[str, str] = {
     "button_not_found": "没找到提交按钮",
     "wrong_region": "当前页面与所选区域不一致",
     "page_not_ready": "Studio 页面还没加载完",
+    # 未登录时工作台是游客态：没有表单，只有「注册/登录」按钮。
+    "button_not_found": "页面上找不到「注册/登录」入口",
+    "ambiguous_button": "页面上有多个疑似登录入口，无法安全判断该点哪个",
+    "modal_not_open": "点了登录入口，但登录框没有出现",
+    "login_open_failed": "无法打开官网登录框",
     "rate_limited": "官网提示操作过于频繁",
     "invalid_code": "验证码不正确",
     "expired_code": "验证码已过期",
@@ -245,6 +253,27 @@ class AuthService:
         code = _reason_of(reply)
         return False, _human_reason(code, "登录页结构无法确认"), code
 
+    def _ensure_form(self) -> Tuple[bool, str, str]:
+        """确认登录表单**已经出现**；没有就先点开官网自己的「注册/登录」。
+
+        未登录时工作台是游客态：页面渲染正常、资产接口 401，但**没有登录表单**。
+        以前这一步要用户自己去浏览器里点一下——这就是"必须打开外部网页"的根源。
+        连点都点不开就如实转人工，不做第二次尝试（可能是活动页/AB 实验）。
+        """
+        ok, message, reason = self._probe_structure()
+        if ok:
+            return ok, message, reason
+        if reason not in ("field_not_found", "dom_changed"):
+            return ok, message, reason
+        try:
+            opened = self._call("session.login_open")
+        except BaseException as exc:  # noqa: BLE001
+            return False, _brief(exc), "login_open_failed"
+        if not opened.get("ok"):
+            code = _reason_of(opened) or "login_open_failed"
+            return False, _human_reason(code, "无法打开官网登录框"), code
+        return self._probe_structure()
+
     # ---- 结果组装 --------------------------------------------------
 
     def _payload(
@@ -331,11 +360,17 @@ class AuthService:
                     )
                 region = self._region_now() or target
             status, extra = self._detect_login()
+            if status == "unknown":
+                # 页面还在加载（首屏 Nuxt 渲染 + 资产接口预热）。等它稳定再判，
+                # 否则第一次使用的用户会先被弹一次窗口，观感完全是"插件坏了"。
+                status, extra = self._wait_login(
+                    timeout=BOOT_WAIT_SECONDS, stop_on_out=True
+                )
             if status == "in":
                 return self._payload(region, STAGE_LOGGED_IN, extra)
             if status != "out":
                 return self._manual(region, str(extra.get("reason") or "Studio 页面尚未就绪"))
-            ok, message, reason = self._probe_structure()
+            ok, message, reason = self._ensure_form()
             if not ok:
                 return self._manual(region, message, reason)
             return self._payload(
@@ -401,12 +436,24 @@ class AuthService:
             )
         return self._manual(region, "验证码已提交，但没有确认到登录态，请在窗口中完成")
 
-    def _wait_login(self) -> Tuple[str, Dict[str, Any]]:
-        deadline = time.monotonic() + VERIFY_WAIT_SECONDS
+    def _wait_login(
+        self, timeout: Optional[float] = None, stop_on_out: bool = False
+    ) -> Tuple[str, Dict[str, Any]]:
+        """轮询登录态。``stop_on_out=True`` 用于启动等待：一看到明确的未登录就返回，
+        不必空等满 15s。提交验证码后不能用它——那一刻 401 是跳转途中的瞬态。
+
+        默认值必须在这里取（不能写进形参）：写成 ``timeout=VERIFY_WAIT_SECONDS``
+        会在函数定义时绑定成常量，之后改模块变量对已定义函数无效。
+        """
+        if timeout is None:
+            timeout = VERIFY_WAIT_SECONDS
+        deadline = time.monotonic() + timeout
         status, extra = "unknown", {}
         while time.monotonic() < deadline:
             status, extra = self._detect_login()
             if status == "in":
+                return status, extra
+            if stop_on_out and status == "out":
                 return status, extra
             time.sleep(VERIFY_POLL_SECONDS)
         return status, extra

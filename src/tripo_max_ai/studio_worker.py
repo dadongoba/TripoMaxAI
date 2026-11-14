@@ -114,9 +114,10 @@ def dispatch(transport, command, workflow=None, context=None):
         if not automatic(region,action):raise ValueError('该区域未提供此登录方式')
         payload=command.get('payload') or {}
         if not isinstance(payload,dict):raise ValueError('登录参数无效')
-        if action=='session.login_probe':
-            if payload:raise ValueError('结构自检无需参数')
-            return transport.login_probe(region)
+        if action in ('session.login_probe','session.login_open'):
+            if payload:raise ValueError('该登录动作无需参数')
+            if action=='session.login_probe':return transport.login_probe(region)
+            return transport.login_action(action,{},region)
         return transport.login_action(action,payload,region)
     if action=='session.current_asset':
         if command.get('payload') not in (None,{}):raise ValueError('读取当前模型无需参数')

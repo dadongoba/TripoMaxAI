@@ -7,8 +7,8 @@ import json
 from urllib.parse import urlsplit
 from urllib.request import build_opener, ProxyHandler
 from .studio_channel import StudioUnavailable
-from .login_scripts import (LOGIN_PROBE_JS, LOGIN_ACTIONS, argument_for,
-                            declaration_for)
+from .login_scripts import (LOGIN_PROBE_JS, LOGIN_ACTIONS, LOGIN_OPEN_JS,
+                            argument_for, declaration_for)
 from . import login_scripts_intl
 
 ASSET_FILTERS = {"all", "rigged", "smart_mesh", "textured", "untextured"}
@@ -226,6 +226,9 @@ class StudioBrowserTransport:
         if region == 'cn':
             if action not in LOGIN_ACTIONS or action == 'session.login_password':
                 raise StudioUnavailable("国内站未提供密码登录入口")
+            if action == 'session.login_open':
+                # 无参数：只是点开官网自己的「注册/登录」按钮，等表单真的出现。
+                return self._evaluate(LOGIN_OPEN_JS, host=host)
             return self._call_with_arguments(declaration_for(action),
                                              argument_for(action, payload), host)
         if action not in login_scripts_intl.LOGIN_ACTIONS:

@@ -47,7 +47,7 @@ OV_CAPABILITIES = {
 
 # What the plugin is allowed to do automatically, per region.
 AUTOMATIC_ACTIONS = {
-    "cn": ("session.login_probe", "session.login_send_code",
+    "cn": ("session.login_open", "session.login_probe", "session.login_send_code",
            "session.login_verify_code"),
     "ov": ("session.login_probe", "session.login_send_code",
            "session.login_verify_code", "session.login_password"),
