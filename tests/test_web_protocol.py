@@ -230,7 +230,7 @@ class AssetsServiceTests(unittest.TestCase):
             self.reply = reply
             self.calls = []
 
-        def call(self, action, payload):
+        def call(self, action, payload, timeout=None):
             self.calls.append((action, payload))
             return self.reply
 

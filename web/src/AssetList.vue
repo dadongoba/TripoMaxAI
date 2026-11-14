@@ -40,6 +40,7 @@ const FILTERS = [
   { label: '全部', value: 'all' },
   { label: '已绑骨', value: 'rigged' },
   { label: '已贴图', value: 'textured' },
+  { label: '无贴图', value: 'untextured' },
   { label: '智能网格', value: 'smart_mesh' },
 ] as const
 
@@ -89,7 +90,8 @@ const percent = ref(0)
 const resumable = ref<{ projectId: string; studioJobId: string } | null>(null)
 
 // 导出要提交 + 排队 + 烘焙贴图，后端最长等 240s；前端给 300s 才不会假超时。
-const EXPORT_TIMEOUT_MS = 300000
+// 资产导出 = 提交 + 轮询（最长 240s）+ 下载（子进程窗口 300s），最坏 ≈540s。
+const EXPORT_TIMEOUT_MS = 600000
 
 const PHASE_LABEL: Record<string, string> = {
   submitting: '提交导出…',

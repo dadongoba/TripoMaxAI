@@ -28,7 +28,7 @@ class FakeBridge:
         self._script = script
         self.last_region = "cn"
 
-    def call(self, action, payload=None):
+    def call(self, action, payload=None, timeout=None):
         self.calls.append((action, dict(payload or {})))
         return self._script(action, payload or {}, len(self.calls))
 

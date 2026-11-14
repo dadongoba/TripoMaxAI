@@ -380,7 +380,8 @@ async function runExport() {
       'model.export',
       { localJobId: job.localJobId },
       {
-        jobTimeoutMs: 300000,
+        // 下载子进程窗口已放宽到 300s（贴图打包下载慢），外层 job 窗口要包得住它。
+        jobTimeoutMs: 360000,
         onProgress: (p: JobProgress) => {
           if (typeof p.percent === 'number') job.percent = p.percent
           if (p.phase === 'downloading') message.info('下载结果文件…')

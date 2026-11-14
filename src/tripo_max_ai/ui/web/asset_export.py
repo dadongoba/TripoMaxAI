@@ -24,6 +24,10 @@ BAD_STAGES = {"failed", "cancelled", "canceled", "error"}
 # 导出本身可能很慢（排队 + 烘焙 2K 贴图），给足时间但仍要收敛。
 DEFAULT_POLL_SEC = 2.0
 DEFAULT_TIMEOUT_SEC = 240.0
+# 下载这一步的子进程窗口必须盖住 worker 内部的下载实现：CDN 下载超时 90s、
+# 最多原地重试 3 次，最坏 ≈273s。真机踩过：oneshot 包装层 60s 先杀进程，
+# 报「Studio 命令超时（60s）」，而资产页那次 53MB 只是碰巧 CDN 快跑赢了 60s。
+DOWNLOAD_TIMEOUT_SEC = 300.0
 
 
 class ExportError(Exception):
@@ -138,9 +142,10 @@ def download_export(
     job: Dict[str, Any],
     on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
     download_action: str = "asset.download",
+    timeout: float = DOWNLOAD_TIMEOUT_SEC,
 ) -> Dict[str, Any]:
     _emit(on_progress, phase="downloading", stage=str(job.get("stage") or ""))
-    job = _job_of(bridge.call(download_action, {"job_id": job["id"]}))
+    job = _job_of(bridge.call(download_action, {"job_id": job["id"]}, timeout=timeout))
     local_file = job.get("local_file")
     if not isinstance(local_file, str) or not Path(local_file).is_file():
         raise ExportError("E_EXPORT_FAILED", "下载完成但本地文件不存在", True, job)

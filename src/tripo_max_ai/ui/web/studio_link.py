@@ -236,7 +236,18 @@ class WorkerBridge:
 
     # -- 调用 ------------------------------------------------------
 
-    def call(self, action: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def call(
+        self,
+        action: str,
+        payload: Optional[Dict[str, Any]] = None,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """执行一条 worker 命令。
+
+        ``timeout`` 允许单个慢动作放宽窗口（如下载：worker 内部 CDN 下载
+        90s×3 次重试，最坏 4 分钟多，塞不进默认 60s 的子进程窗口）。
+        ``None`` 表示沿用实例默认值——普通命令保持快速失败。
+        """
         region = self.resolve_region()
         self.last_region = region
         python = self.interpreter()
@@ -262,7 +273,9 @@ class WorkerBridge:
             parts.append(previous)
         env["PYTHONPATH"] = os.pathsep.join(parts)
         env["PYTHONIOENCODING"] = "utf-8"
-        code, stdout, stderr = self._runner(cmd, line + "\n", env, self.timeout)
+        code, stdout, stderr = self._runner(
+            cmd, line + "\n", env, self.timeout if timeout is None else float(timeout)
+        )
         reply = _last_json(stdout)
         if reply is None:
             tail = (stderr or stdout or "").strip().splitlines()

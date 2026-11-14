@@ -33,7 +33,7 @@ class FakeLink:
         self.calls = []
         self._replies = dict(replies or {})
 
-    def call(self, action, payload=None):
+    def call(self, action, payload=None, timeout=None):
         self.calls.append((action, dict(payload or {})))
         reply = self._replies.get(action)
         if reply is None:

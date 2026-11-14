@@ -26,11 +26,13 @@ class FakeBridge:
 
     def __init__(self, script):
         self.calls = []
+        self.timeouts = []  # (action, timeout)：钉死下载必须拿到放宽的窗口
         self._script = script
         self.last_region = "cn"
 
-    def call(self, action, payload=None):
+    def call(self, action, payload=None, timeout=None):
         self.calls.append((action, dict(payload or {})))
+        self.timeouts.append((action, timeout))
         return self._script(action, payload or {}, len(self.calls))
 
     def actions(self):
@@ -77,6 +79,31 @@ class ExportFlowTests(unittest.TestCase):
         self.assertIn("exporting", phases)
         self.assertIn("downloading", phases)
         self.assertIn("downloaded", phases)
+
+    def test_download_gets_widened_timeout_window(self):
+        """下载是唯一的长动作：子进程窗口必须盖住 worker 内部 90s×3 重试。
+
+        真机踩过：默认 60s 先杀 oneshot，报「Studio 命令超时（60s）」，
+        而轮询/提交都成功了——白白浪费一次已计费的导出。
+        """
+
+        def script(action, payload, n):
+            if action == "asset.export":
+                return _job("success")
+            if action == "asset.download":
+                return _job("success", local_file=str(self.local))
+            raise AssertionError("unexpected action " + action)
+
+        bridge = FakeBridge(script)
+        asset_export.export_and_download(bridge, "p" * 32, poll=0.01, timeout=5)
+        timeout_of = dict(bridge.timeouts)
+        self.assertEqual(
+            timeout_of["asset.download"],
+            asset_export.DOWNLOAD_TIMEOUT_SEC,
+            "下载调用必须使用放宽的下载超时，而不是默认 60s",
+        )
+        # 其他动作仍走默认窗口（None = 沿用实例超时），不要一刀切放宽。
+        self.assertIsNone(timeout_of["asset.export"])
 
     def test_submission_unknown_never_retries(self):
         """提交结果未知时只能报错，重发可能造成第二次计费。"""
