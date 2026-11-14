@@ -47,7 +47,14 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
+# 前端依赖与构建产物（dist 由 npm run build 生成，打包时校验）
+web/node_modules/
+src/tripo_max_ai/ui/web/dist/
+
 # 随分发包携带的可解密订阅数据与本地内核（含凭证 / 第三方二进制，绝不入库或推送）
 src/tripo_max_ai/assets/ui-theme.dat
 src/tripo_max_ai/bin/
 *.subscription
+
+# 验收弹窗指针（每次真机运行刷新，不入库）
+verification/.last-acceptance.json

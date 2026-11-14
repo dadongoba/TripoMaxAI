@@ -78,7 +78,13 @@ def runtime():
         return "skip", {"reason": "pymxs unavailable: this is a host-side precheck, NOT a 3ds Max process verification",
                         "userScripts": str(fallback), "python": sys.version.split()[0]}
     rt = pymxs.runtime
-    ver = [int(v) for v in rt.maxVersion()]
+    # maxVersion() 在 2024.2 实测返回混入字符串的元素（如 ".2 Update"），
+    # 不能直接 int()；逐元素提取前导数字，非数字元素记 0。
+    import re
+    ver = []
+    for v in rt.maxVersion():
+        m = re.match(r"\s*(\d+)", str(v))
+        ver.append(int(m.group(1)) if m else 0)
     scripts = str(rt.getDir(rt.name("userScripts"))) or str(fallback)
     _ctx["host"] = "3dsmax-2024"
     _ctx["scripts"] = scripts
@@ -335,6 +341,19 @@ text = json.dumps(report, ensure_ascii=False, indent=2)
 with io.open(evidence_path, "w", encoding="utf-8", newline="\n") as f:
     f.write(text)
 print("EVIDENCE " + evidence_path)
+# 指针文件：.ms 弹窗据此如实显示结果（此前弹窗硬编码路径且永远报"finished"）
+pointer = {
+    "evidencePath": evidence_path.replace("\\", "/"),
+    "host": host,
+    "result": report["result"],
+    "summary": report["summary"],
+}
+pointer_path = PROJECT + r"\verification\.last-acceptance.json"
+with io.open(pointer_path, "w", encoding="utf-8", newline="\n") as f:
+    f.write(json.dumps(pointer, ensure_ascii=False, indent=2))
+with io.open(pointer_path, "r", encoding="utf-8") as f:
+    assert json.loads(f.read()) == pointer, "pointer readback mismatch"
+print("POINTER " + pointer_path)
 scripts = _ctx.get("scripts")
 if scripts:
     try:

@@ -3,7 +3,7 @@
   "branch": "feature/plugin-login",
   "kind": "no-account-acceptance",
   "host": "system-python",
-  "time": "2026-11-14T14:38:04",
+  "time": "2026-11-14T15:28:30",
   "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
   "checks": [
     {
@@ -162,7 +162,7 @@
       "name": "idle_ports",
       "status": "pass",
       "detail": {
-        "bridge60630Listening": false,
+        "bridge60630Listening": true,
         "cdp9223Listening": true,
         "note": "Read-only probe. This acceptance never starts or attaches to either service."
       }
