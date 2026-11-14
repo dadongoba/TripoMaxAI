@@ -82,8 +82,25 @@ def main() -> int:
         import qtmax
         from qtpy import QtWidgets
 
+        # Max 启动时 startup 已把站点副本 tripo_max_ai 载入 sys.modules（release 0.6.2，
+        # 不含 M0 的 ui/web 子包），子包查找走父包 __path__ 指向站点 → 直接 import 必失败。
+        # 把仓库路径追加进包 __path__，让 ui.web 从开发树加载，不动已加载的其余模块。
+        import tripo_max_ai
+        import tripo_max_ai.ui as _tripo_ui
+
+        for _pkg, _extra in (
+            (tripo_max_ai, SRC / "tripo_max_ai"),
+            (_tripo_ui, SRC / "tripo_max_ai" / "ui"),
+        ):
+            _path_entry = str(_extra)
+            if _path_entry not in _pkg.__path__:
+                _pkg.__path__.append(_path_entry)
+        print("[TripoMaxAI][web] tripo_max_ai <- %s" % getattr(tripo_max_ai, "__file__", "?"))
+
         from tripo_max_ai.ui.web import panel_web
         from tripo_max_ai.ui.web.panel_web import create_web_panel, status_path
+
+        print("[TripoMaxAI][web] panel_web <- %s" % panel_web.__file__)
 
         parent = qtmax.GetQMaxMainWindow()
         if parent is None:
