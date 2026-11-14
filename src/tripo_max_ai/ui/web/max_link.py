@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import stat
 import zipfile
 from pathlib import Path
@@ -41,8 +42,17 @@ class MaxImportError(Exception):
 # ---- 路径白名单 ----------------------------------------------------
 
 
+def _staging_root() -> Path:
+    """非 ASCII 环境下的导入暂存根（默认 ``%LOCALAPPDATA%\\TripoMaxAI\\imports``）。"""
+    override = os.environ.get("TRIPOMAXAI_IMPORT_STAGING", "").strip()
+    if override:
+        return Path(override)
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or "C:\\Windows\\Temp"
+    return Path(base) / "TripoMaxAI" / "imports"
+
+
 def allowed_roots() -> List[Path]:
-    roots = [resolve_data_root() / "studio_tasks"]
+    roots = [resolve_data_root() / "studio_tasks", _staging_root()]
     extra = os.environ.get("TRIPOMAXAI_IMPORT_ROOTS", "").strip()
     if extra:
         roots.extend(Path(item) for item in extra.split(os.pathsep) if item.strip())
@@ -73,18 +83,63 @@ def _resolve_allowed(source: str) -> Path:
 
 # ---- ZIP 解包 ------------------------------------------------------
 
+ASCII_HINT = (
+    "解包目录必须位于纯英文（ASCII）路径：3ds Max 的 FBX 导入器在非 ASCII 路径下"
+    "解不开内嵌贴图，模型会变成白模且不报错。请把插件或数据目录移到英文路径，"
+    "或设置 TRIPOMAXAI_IMPORT_STAGING 指向一个 ASCII 目录"
+)
+
+
+def _ascii_unpack_target(source: Path) -> Path:
+    """解包目录必须 ASCII。
+
+    原版 Bridge 直接拒绝非 ASCII 缓存目录（core/model_loader.py:161），原因写得很
+    清楚：Max 的 C++ FBX SDK 在非 ASCII 路径下解不出 ``<fbx>.fbm`` 里的贴图，
+    结果是「导入成功但全白」，没有任何报错。资源目录不在 ASCII 路径下时改解到
+    系统盘的暂存根，而不是让用户拿到一个白模。
+    """
+    preferred = source.parent / (source.stem + "_unpacked")
+    if str(preferred).isascii():
+        return preferred
+    staging = _staging_root() / source.stem
+    if not str(staging).isascii():
+        raise MaxImportError("E_BAD_PAYLOAD", ASCII_HINT)
+    return staging
+
+
+def _stage_if_non_ascii(model: Path) -> Path:
+    """直接把非 ASCII 目录下的模型（无 zip）复制到暂存根再导入。"""
+    if str(model).isascii():
+        return model
+    staging = _staging_root() / ("direct-" + model.parent.name)
+    if not str(staging).isascii():
+        raise MaxImportError("E_BAD_PAYLOAD", ASCII_HINT)
+    staging.mkdir(parents=True, exist_ok=True)
+    target = staging / model.name
+    # 同名同大小视为已复制过，避免重复搬 2GB 文件。
+    if not (target.is_file() and target.stat().st_size == model.stat().st_size):
+        shutil.copy2(model, target)
+    sidecar = model.parent / (model.stem + ".fbm")
+    if sidecar.is_dir():
+        target_sidecar = staging / sidecar.name
+        if not target_sidecar.is_dir():
+            shutil.copytree(sidecar, target_sidecar)
+    return target
+
 
 def unpack_if_zip(source: Path) -> Path:
     """导出包是 ``texture_packaging: zip``，里面是 FBX + 贴图。解包并返回模型文件。
 
     复用 ``artifacts`` 的路径白名单与大小限制，不自己写一套（zip slip / 压缩炸弹
     都要防）。解包目录与 FBX 同级——Max 会把贴图解到 ``<fbx>.fbm``，不能事后删。
+    同级目录不是 ASCII 时改解到暂存根：非 ASCII 路径下 Max 解不出贴图（见
+    ``_ascii_unpack_target``）。
     """
     if source.suffix.lower() != ".zip":
         if source.suffix.lower() not in MODELS:
             raise MaxImportError("E_BAD_PAYLOAD", "不支持的文件类型：%s" % source.suffix)
-        return source
-    target_dir = source.parent / (source.stem + "_unpacked")
+        return _stage_if_non_ascii(source)
+    target_dir = _ascii_unpack_target(source)
     model: Optional[Path] = None
     if target_dir.is_dir():
         # 解包过就直接找，避免重复展开同一份 2GB 内容。

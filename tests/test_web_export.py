@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import threading
@@ -213,6 +214,53 @@ class ImportGuardTests(unittest.TestCase):
                 zf.writestr("model.fbx", b"Kaydara FBX Binary  \x00")
             picked = max_link.unpack_if_zip(archive)
             self.assertEqual(picked.suffix.lower(), ".fbx")
+
+    def test_non_ascii_dir_unpacks_into_ascii_staging(self):
+        # 原版 Bridge 的教训：Max 的 FBX 导入器在非 ASCII 路径下解不出内嵌贴图，
+        # 结果是「导入成功但全白」且不报错。所以导出包在中文目录时必须改解到
+        # ASCII 暂存根，而不是原样展开。
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            chinese = Path(tmp) / "中文目录"
+            chinese.mkdir()
+            archive = chinese / "job.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("model.fbx", b"Kaydara FBX Binary  \x00")
+                zf.writestr("model.fbm/Color.jpg", b"\xff\xd8")
+            staging = Path(tmp) / "staging"
+            old = os.environ.get("TRIPOMAXAI_IMPORT_STAGING")
+            os.environ["TRIPOMAXAI_IMPORT_STAGING"] = str(staging)
+            try:
+                picked = max_link.unpack_if_zip(archive)
+            finally:
+                if old is None:
+                    os.environ.pop("TRIPOMAXAI_IMPORT_STAGING", None)
+                else:
+                    os.environ["TRIPOMAXAI_IMPORT_STAGING"] = old
+            self.assertTrue(str(picked).isascii(), "解包结果必须落在 ASCII 路径：%s" % picked)
+            self.assertTrue(picked.is_file())
+            self.assertTrue((picked.parent / "model.fbm" / "Color.jpg").is_file(),
+                            "贴图子目录必须一起搬到暂存根，否则还是白模")
+
+    def test_non_ascii_staging_root_is_rejected(self):
+        # 连暂存根都是中文（纯中文 Windows 用户名）时不能硬着头皮导入：那一定白模。
+        with tempfile.TemporaryDirectory() as tmp:
+            chinese = Path(tmp) / "中文目录"
+            chinese.mkdir()
+            staging = chinese / "staging"
+            old = os.environ.get("TRIPOMAXAI_IMPORT_STAGING")
+            os.environ["TRIPOMAXAI_IMPORT_STAGING"] = str(staging)
+            try:
+                with self.assertRaises(max_link.MaxImportError) as ctx:
+                    max_link.unpack_if_zip(chinese / "job.zip")
+            finally:
+                if old is None:
+                    os.environ.pop("TRIPOMAXAI_IMPORT_STAGING", None)
+                else:
+                    os.environ["TRIPOMAXAI_IMPORT_STAGING"] = old
+            self.assertEqual(ctx.exception.code, "E_BAD_PAYLOAD")
+            self.assertIn("ASCII", str(ctx.exception))
 
 
 class RouterContractTests(unittest.TestCase):
