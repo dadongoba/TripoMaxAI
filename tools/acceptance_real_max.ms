@@ -13,35 +13,27 @@
 */
 (
     local py = "E:/AIPJ/Tripo3dsMaxAI/TripoMaxAI/tools/acceptance_real_max.py"
+    local dlg = "E:/AIPJ/Tripo3dsMaxAI/TripoMaxAI/verification/.last-acceptance-dialog.txt"
     if not doesFileExist py then (
         messageBox ("Acceptance script not found:\n" + py) title:"TripoMaxAI"
         return false
     )
     try (
         python.ExecuteFile py
-        -- 弹窗以指针文件为准：此前硬编码 "finished" 与 real-max 路径，会掩盖失败
-        local q = ("(lambda d: d['evidencePath'] + '|' + d['result'] + '|' + "
-                   "str(d['summary']['passed']) + '|' + str(d['summary']['failed']) + '|' + "
-                   "str(d['summary']['skipped']) + '|' + d['host'])"
-                   "(__import__('json').load(open(r'E:/AIPJ/Tripo3dsMaxAI/TripoMaxAI/verification/.last-acceptance.json', encoding='utf-8')))")
-        local info = python.Execute q
-        local parts = filterString info "|"
-        if parts.count >= 6 then (
-            local ev = parts[1]
-            local res = parts[2]
-            local passed = parts[3]
-            local failed = parts[4]
-            local skipped = parts[5]
-            local host = parts[6]
-            local verdict = if res == "pass" then "PASSED" else "FAILED (see evidence)"
-            local lines = "TripoMaxAI acceptance " + verdict + ".\n\n"
-            lines += "Host: " + host + "   pass/fail/skip: " + passed + "/" + failed + "/" + skipped + "\n\n"
-            lines += "Evidence:\n" + ev + "\n\n"
-            lines += "Details were also printed to the MAXScript Listener.\n"
-            lines += "No login, code, Bridge, proxy or CDP session was touched."
-            messageBox lines title:"TripoMaxAI"
+        -- 弹窗稿由 Python 侧写好，这里只读文件显示（不做任何解析/拼接，
+        -- python.Execute 返回值类型不可靠，此前 filterString 因此崩溃）
+        if not doesFileExist dlg then (
+            messageBox ("TripoMaxAI acceptance ran, but the dialog file is missing.\nCheck the MAXScript Listener for REAL_MAX_ACCEPTANCE output.") title:"TripoMaxAI"
         ) else (
-            messageBox ("TripoMaxAI acceptance ran, but the result pointer was unreadable.\nCheck the MAXScript Listener for REAL_MAX_ACCEPTANCE output.") title:"TripoMaxAI"
+            local txt = ""
+            local f = openFile dlg
+            if f == undefined then (
+                messageBox ("TripoMaxAI acceptance ran, but the dialog file is unreadable.\nCheck the MAXScript Listener for REAL_MAX_ACCEPTANCE output.") title:"TripoMaxAI"
+            ) else (
+                while not eof f do txt += (readLine f) + "\n"
+                close f
+                messageBox txt title:"TripoMaxAI"
+            )
         )
     ) catch (
         messageBox ("TripoMaxAI acceptance failed:\n\n" + (getCurrentException())) title:"TripoMaxAI"
