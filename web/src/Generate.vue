@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   NButton,
   NEmpty,
@@ -76,6 +76,42 @@ const versions = ref<Versions>(VERSION_FALLBACK)
 
 const submitting = ref(false)
 const exporting = ref(false)
+// 导出阶段的黑盒问题：服务端烘焙 FBX 真机实测 45s–146s 波动，用户看不到进度
+// 会以为卡死。这里把阶段文案 + 计时常驻在任务卡里，不再是「点了没反应」。
+const exportPhase = ref('')
+const exportElapsed = ref(0)
+let exportTick: ReturnType<typeof setInterval> | undefined
+let exportStartedAt = 0
+
+const EXPORT_PHASE_LABEL: Record<string, string> = {
+  submitting: '提交导出任务',
+  submitted: 'Studio 排队中',
+  exporting: 'Studio 烘焙 FBX（通常 1–3 分钟，受服务端负载影响）',
+  downloading: '下载结果文件',
+  reused: '复用已有导出文件，跳过烘焙与下载',
+  downloaded: '下载完成',
+  importing: '导入 3ds Max',
+}
+
+function startExportFeedback() {
+  exportStartedAt = Date.now()
+  exportElapsed.value = 0
+  exportPhase.value = EXPORT_PHASE_LABEL.submitting
+  if (exportTick) clearInterval(exportTick)
+  exportTick = setInterval(() => {
+    exportElapsed.value = Math.round((Date.now() - exportStartedAt) / 1000)
+  }, 1000)
+}
+
+function stopExportFeedback() {
+  if (exportTick) clearInterval(exportTick)
+  exportTick = undefined
+  exportPhase.value = ''
+}
+
+function setExportPhase(phase: string) {
+  exportPhase.value = EXPORT_PHASE_LABEL[phase] ?? phase
+}
 const active = ref<JobSummary | null>(null)
 const jobs = ref<JobSummary[]>([])
 const jobListLoading = ref(false)
@@ -375,8 +411,14 @@ async function runExport() {
   if (!job || exporting.value) return
   exporting.value = true
   error.value = null
+  startExportFeedback()
   try {
-    const download = await invoke<{ localFile: string; bytes: number; studioJobId: string }>(
+    const download = await invoke<{
+      localFile: string
+      bytes: number
+      studioJobId: string
+      reused?: boolean
+    }>(
       'model.export',
       { localJobId: job.localJobId },
       {
@@ -384,12 +426,15 @@ async function runExport() {
         jobTimeoutMs: 360000,
         onProgress: (p: JobProgress) => {
           if (typeof p.percent === 'number') job.percent = p.percent
-          if (p.phase === 'downloading') message.info('下载结果文件…')
+          if (p.phase) setExportPhase(p.phase)
         },
       },
     )
-    // asset.import 同步执行（pymxs 只能主线程），界面会短暂无响应，先给一句提示。
-    message.info('导入 3ds Max…')
+    if (download.reused) message.success('复用已有导出文件，未重新烘焙或下载', { duration: 5000 })
+    // asset.import 同步执行（pymxs 只能主线程），界面会短暂无响应，
+    // 先让「导入 3ds Max」这行渲染出来，否则用户以为卡死了。
+    setExportPhase('importing')
+    await nextTick()
     const imported = await invoke<{ objectCount: number; names: string[] }>('asset.import', {
       path: download.localFile,
     })
@@ -404,6 +449,7 @@ async function runExport() {
     message.error(e?.message ?? String(err), { duration: 8000 })
   } finally {
     exporting.value = false
+    stopExportFeedback()
   }
 }
 
@@ -482,7 +528,10 @@ onMounted(() => {
   void loadJobs()
 })
 
-onUnmounted(stopPolling)
+onUnmounted(() => {
+  stopPolling()
+  stopExportFeedback()
+})
 </script>
 
 <template>
@@ -589,6 +638,11 @@ onUnmounted(stopPolling)
         任务未成功：{{ active.errorCode || active.stage
         }}{{ active.stage === 'banned' ? '（提示词可能触发内容安全策略，不可重试）' : '' }}
       </p>
+
+      <div v-if="exporting" class="gen__export-progress">
+        <span>{{ exportPhase || '处理中' }}</span>
+        <span class="gen__muted">已等待 {{ exportElapsed }}s</span>
+      </div>
 
       <div class="gen__job-actions">
         <n-button
@@ -697,6 +751,18 @@ onUnmounted(stopPolling)
   gap: 5px;
   font-size: 12px;
   color: #4b5563;
+}
+
+.gen__export-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: rgba(128, 140, 160, 0.12);
+  margin: 2px 0;
 }
 
 .gen__muted {

@@ -207,6 +207,24 @@ class WorkerBridgeTests(unittest.TestCase):
         self.assertIn("工作页", str(ctx.exception))
         self.assertNotIn("cmd", captured)  # 不该在没区域时白起进程
 
+    def test_per_call_timeout_override(self) -> None:
+        """下载可以放宽窗口，普通动作仍走 60s 快速失败——不能一刀切。"""
+        captured: Dict[str, Any] = {}
+
+        def runner(cmd, text, env, timeout):
+            captured["timeout"] = timeout
+            return 0, json.dumps({"id": 1, "ok": True, "data": {}}), ""
+
+        bridge = studio_link.WorkerBridge(
+            port=9223, region="cn", python="C:/fake/python.exe", runner=runner
+        )
+        bridge.call("assets.list", {})
+        self.assertEqual(captured["timeout"], studio_link.DEFAULT_TIMEOUT)
+        bridge.call("text.download", {"job_id": "x"}, timeout=300.0)
+        self.assertEqual(captured["timeout"], 300.0)
+        bridge.call("assets.list", {})
+        self.assertEqual(captured["timeout"], studio_link.DEFAULT_TIMEOUT)
+
     def test_missing_interpreter_fails_without_spawn(self) -> None:
         captured: Dict[str, Any] = {}
 

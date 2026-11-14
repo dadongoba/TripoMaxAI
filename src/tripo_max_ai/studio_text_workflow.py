@@ -94,6 +94,13 @@ class SafeRedirect(HTTPRedirectHandler):
         return super().redirect_request(req,fp,code,msg,headers,newurl)
 
 
+# 同一项目重复导出是纯浪费：Studio 侧要重新烘焙 FBX（真机实测同项目 45s-146s 波动），
+# CDN 再拉几十 MB。本地已有成功导出文件时直接复用（24h 内），秒回且零网络请求。
+# 在官网改过模型需要新导出时，超 24h 自动失效；要立即强制重导，删掉 runtime 下
+# studio_tasks/cn/<job>.json 即可。复用的任务带 reused=True 标记，前端会明确提示。
+EXPORT_REUSE_MAX_AGE = 24 * 3600.0
+
+
 class StudioTextWorkflow:
     def __init__(self,transport,root):
         self.transport=transport
@@ -190,15 +197,41 @@ class StudioTextWorkflow:
         self._save(job)
         return {'ok':True,'data':{'job':job}}
 
+    def _reusable_export(self,project):
+        """找一份 24h 内、文件还在磁盘上的成功导出（最新优先）。
+
+        list() 已按 mtime 倒序，这里再按 updated_at 兜一道，避免时钟漂移。
+        只认 stage=success 且 local_file 真实存在：烘焙没完成的记录不能复用。
+        """
+        now=time.time()
+        found=[]
+        for old in self.list()['data']['jobs']:
+            if old.get('kind')!='export' or old.get('stage')!='success':continue
+            if old.get('project_id')!=project:continue
+            local=old.get('local_file')
+            if not local or not Path(local).is_file():continue
+            if now-(old.get('updated_at') or 0)>EXPORT_REUSE_MAX_AGE:continue
+            found.append(old)
+        if not found:return None
+        return max(found,key=lambda x:x.get('updated_at') or 0)
+
     def export(self,source_id):
         source=self._get(source_id)
         if source['kind']!='model' or source['stage']!='success':raise ValueError('请选择已完成的文生模型任务')
         project=valid_id(source['project_id'])
+        ready=self._reusable_export(project)
+        if ready is not None:
+            ready['reused']=True;self._save(ready)
+            return {'ok':True,'data':{'job':ready}}
         return self._new('export',export_body(project,'TripoMaxAI_'+source['id'][:8]),project,source_id)
 
     def export_asset(self,project_id):
         """Explicit export from the asset browser; listing an asset never triggers it."""
         project=valid_id(project_id)
+        ready=self._reusable_export(project)
+        if ready is not None:
+            ready['reused']=True;self._save(ready)
+            return {'ok':True,'data':{'job':ready}}
         return self._new('export',export_body(project,'TripoMaxAI_'+project[:8]),project,None)
 
     def recover(self,payload):
@@ -214,6 +247,11 @@ class StudioTextWorkflow:
     def download(self,job_id):
         job=self._get(job_id)
         if job['kind']!='export' or job['stage']!='success':raise ValueError('请选择已完成的 FBX 导出任务')
+        # 已有本地结果就别再打 CDN：接回/复用/重试点第二次都走这里，零请求秒回。
+        local=job.get('local_file')
+        if local and Path(local).is_file():
+            job['reused']=True;self._save(job)
+            return {'ok':True,'data':{'job':job}}
         operator=job['operations'][0]['operator_id']
         reply=self._rpc('/v2/studio/operation/download_with_name',{'file_name':'TripoMaxAI_'+job['id'][:8],'operator_id':operator})
         if not reply.get('ok'):return reply

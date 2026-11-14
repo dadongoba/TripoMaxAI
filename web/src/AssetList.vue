@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, nextTick, onMounted, ref } from 'vue'
+import { computed, h, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { NButton, NEmpty, NSpin, NTag, useDialog, useMessage } from 'naive-ui'
 import { invoke, type JobProgress } from './host/bridge'
 
@@ -87,6 +87,9 @@ const message = useMessage()
 const busyId = ref('')
 const phase = ref('')
 const percent = ref(0)
+const phaseElapsed = ref(0)
+let phaseTick: ReturnType<typeof setInterval> | undefined
+let phaseStartedAt = 0
 const resumable = ref<{ projectId: string; studioJobId: string } | null>(null)
 
 // 导出要提交 + 排队 + 烘焙贴图，后端最长等 240s；前端给 300s 才不会假超时。
@@ -96,17 +99,34 @@ const EXPORT_TIMEOUT_MS = 600000
 const PHASE_LABEL: Record<string, string> = {
   submitting: '提交导出…',
   submitted: '已受理…',
-  exporting: '导出中',
-  downloading: '下载中',
+  exporting: 'Studio 烘焙 FBX…',
+  downloading: '下载结果文件…',
+  reused: '复用已有导出文件…',
   downloaded: '下载完成',
   importing: '导入 Max…',
 }
 
+function startPhaseClock() {
+  phaseStartedAt = Date.now()
+  phaseElapsed.value = 0
+  if (phaseTick) clearInterval(phaseTick)
+  phaseTick = setInterval(() => {
+    phaseElapsed.value = Math.round((Date.now() - phaseStartedAt) / 1000)
+  }, 1000)
+}
+
+function stopPhaseClock() {
+  if (phaseTick) clearInterval(phaseTick)
+  phaseTick = undefined
+}
+
 const busyLabel = computed(() => {
   const label = PHASE_LABEL[phase.value] ?? '处理中'
-  if (phase.value === 'exporting' && percent.value > 0) return `${label} ${percent.value}%`
-  return label
+  const progress = phase.value === 'exporting' && percent.value > 0 ? ` ${percent.value}%` : ''
+  return `${label}${progress} · ${phaseElapsed.value}s`
 })
+
+onUnmounted(stopPhaseClock)
 
 const importing = computed(() => phase.value === 'importing')
 
@@ -142,8 +162,14 @@ async function runExport(projectId: string, resumeJobId?: string) {
   busyId.value = projectId
   phase.value = resumeJobId ? 'exporting' : 'submitting'
   percent.value = 0
+  startPhaseClock()
   try {
-    const download = await invoke<{ localFile: string; bytes: number; studioJobId: string }>(
+    const download = await invoke<{
+      localFile: string
+      bytes: number
+      studioJobId: string
+      reused?: boolean
+    }>(
       resumeJobId ? 'asset.resume' : 'asset.export',
       resumeJobId ? { studioJobId: resumeJobId } : { projectId },
       {
@@ -155,6 +181,7 @@ async function runExport(projectId: string, resumeJobId?: string) {
       },
     )
     resumable.value = null
+    if (download.reused) message.success('复用已有导出文件，未重新烘焙或下载', { duration: 5000 })
 
     phase.value = 'importing'
     // asset.import 是同步动作（pymxs 只能主线程），会让界面短暂无响应。
@@ -183,6 +210,7 @@ async function runExport(projectId: string, resumeJobId?: string) {
     }
     message.error(e?.message ?? String(err), { duration: 8000 })
   } finally {
+    stopPhaseClock()
     busyId.value = ''
   }
 }

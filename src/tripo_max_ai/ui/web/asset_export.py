@@ -146,6 +146,8 @@ def download_export(
 ) -> Dict[str, Any]:
     _emit(on_progress, phase="downloading", stage=str(job.get("stage") or ""))
     job = _job_of(bridge.call(download_action, {"job_id": job["id"]}, timeout=timeout))
+    if job.get("reused"):
+        _emit(on_progress, phase="reused")
     local_file = job.get("local_file")
     if not isinstance(local_file, str) or not Path(local_file).is_file():
         raise ExportError("E_EXPORT_FAILED", "下载完成但本地文件不存在", True, job)
@@ -157,6 +159,7 @@ def download_export(
         "localFile": local_file,
         "bytes": size,
         "suffix": Path(local_file).suffix.lower(),
+        "reused": bool(job.get("reused")),
     }
 
 

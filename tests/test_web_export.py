@@ -105,6 +105,21 @@ class ExportFlowTests(unittest.TestCase):
         # 其他动作仍走默认窗口（None = 沿用实例超时），不要一刀切放宽。
         self.assertIsNone(timeout_of["asset.export"])
 
+    def test_reused_export_is_flagged_to_frontend(self):
+        """worker 秒传时前端要能显示「复用已有文件」，否则用户以为没做事。"""
+
+        def script(action, payload, n):
+            if action == "asset.download":
+                return _job("success", local_file=str(self.local), reused=True)
+            raise AssertionError("unexpected action " + action)
+
+        progress = []
+        result = asset_export.download_export(
+            FakeBridge(script), {"id": JOB_ID, "stage": "success"}, on_progress=progress.append
+        )
+        self.assertTrue(result["reused"])
+        self.assertIn("reused", [p["phase"] for p in progress])
+
     def test_submission_unknown_never_retries(self):
         """提交结果未知时只能报错，重发可能造成第二次计费。"""
         bridge = FakeBridge(lambda a, p, n: {
