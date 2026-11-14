@@ -120,13 +120,13 @@ def run_unit_tests() -> None:
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
     for module in ("tests.test_web_protocol", "tests.test_web_studio_link",
-                   "tests.test_web_export"):
+                   "tests.test_web_export", "tests.test_web_auth"):
         suite.addTests(loader.loadTestsFromName(module))
     stream = open(__import__("os").devnull, "w")
     runner = unittest.TextTestRunner(stream=stream, verbosity=0)
     outcome = runner.run(suite)
     check(
-        "契约/数据层/导出单测全过（protocol + studio_link + export）",
+        "契约/数据层/导出/登录单测全过（protocol + studio_link + export + auth）",
         outcome.wasSuccessful(),
         "%d 项，失败 %d，错误 %d"
         % (outcome.testsRun, len(outcome.failures), len(outcome.errors)),
@@ -172,7 +172,30 @@ def main() -> int:
     )
     check("事件白名单已暴露", "job.result" in caps.get("events", []), ",".join(caps.get("events", [])))
     check("进度事件已登记", "job.progress" in caps.get("events", []), ",".join(caps.get("events", [])))
-    check("版本号进入 M3a", str(caps.get("version", "")).endswith("-m3a"), str(caps.get("version")))
+    version = str(caps.get("version", ""))
+    check("版本号进入 M3", version.rsplit("-", 1)[-1].startswith("m3"), version)
+
+    # ---- M3c：面板内登录的防回归断言 ----
+    # 登录是唯一会把用户输入送进官网页面的链路，四条边界都必须能被这里看到。
+    login = (caps.get("features") or {}).get("login") or {}
+    check(
+        "登录动作全部注册",
+        {"auth.state", "auth.begin", "auth.send_code", "auth.verify", "auth.reveal"}
+        <= set(login.get("actions") or []),
+        str(login.get("actions")),
+    )
+    check(
+        "只有国内站开放自动代填且浏览器在后台",
+        login.get("autoRegions") == ["cn"] and login.get("background") is True,
+        json.dumps(login, ensure_ascii=False),
+    )
+    bad_phone = router.dispatch("auth.send_code", {"phone": "12345"})
+    check(
+        "手机号格式在 dispatch 阶段被拒（不许先占一个 job）",
+        "jobId" not in bad_phone
+        and (bad_phone.get("error") or {}).get("code") == "E_BAD_PAYLOAD",
+        json.dumps(bad_phone, ensure_ascii=False),
+    )
 
     # 导入必须在 dispatch 阶段同步执行完（pymxs 只能主线程），不能返回 jobId。
     sync_import = router.dispatch("asset.import", {"path": "not-ours.fbx"})
@@ -227,7 +250,7 @@ def main() -> int:
     failures = [r for r in results if not r[1]]
     for label, passed, detail in results:
         print(("  OK   " if passed else "  FAIL ") + label + ((" -> " + detail) if detail else ""))
-    print("\nM1~M3a: %d/%d passed" % (len(results) - len(failures), len(results)))
+    print("\nM1~M3c: %d/%d passed" % (len(results) - len(failures), len(results)))
 
     import json as _json
     import time as _time

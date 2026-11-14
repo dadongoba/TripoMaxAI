@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { NButton, NCard, NDivider, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui'
 import { invoke, isHostReady, onHostEvent, onHostReady } from './host/bridge'
 import AssetList from './AssetList.vue'
+import LoginGate from './LoginGate.vue'
 
 interface Capabilities {
   version: string
@@ -34,6 +35,10 @@ const liveRegion = ref('')
 const events = ref<string[]>([])
 const disposers: Array<() => void> = []
 const activeTab = ref<'overview' | 'assets'>('assets')
+// M3c：面板先过登录门。authReady 之前不挂资产页——否则用户先看到一堆
+// E_STUDIO_UNAVAILABLE，再去猜要登录。
+const authReady = ref(false)
+const authChecking = ref(false)
 
 const version = ref('M1')
 let degradeTimer: ReturnType<typeof setTimeout> | undefined
@@ -77,6 +82,36 @@ async function loadCapabilities() {
   }
 }
 
+/** 面板打开时先问一次登录态：已登录就直接给资产页，未登录显示登录门。 */
+async function checkAuth() {
+  authChecking.value = true
+  try {
+    const data = await invoke<{ stage?: string; region?: string }>('auth.state')
+    authReady.value = data?.stage === 'logged_in'
+    if (authReady.value && data.region) liveRegion.value = data.region
+  } catch (err) {
+    // 登录态查不到不等于面板坏了：让登录门把真实原因显示出来（可能是
+    // 解释器没配、CDP 没起），比在这里吞掉有用。
+    authReady.value = false
+    lastError.value = describe(err)
+  } finally {
+    authChecking.value = false
+  }
+}
+
+function onLoggedIn(region: string) {
+  authReady.value = true
+  if (region) liveRegion.value = region
+  activeTab.value = 'assets'
+  message.success('已连接 Tripo Studio')
+}
+
+/** 会话过期（资产页报 E_NOT_LOGGED_IN）时退回登录门，而不是让用户自己猜。 */
+function onNeedLogin() {
+  authReady.value = false
+  activeTab.value = 'assets'
+}
+
 async function ping() {
   loading.value = true
   const started = performance.now()
@@ -97,6 +132,7 @@ onMounted(() => {
     onHostReady(() => {
       markReady()
       void loadCapabilities()
+      void checkAuth()
     }),
   )
   disposers.push(
@@ -122,6 +158,7 @@ onMounted(() => {
   )
   if (ready.value) {
     void loadCapabilities()
+    void checkAuth()
   } else {
     degradeTimer = setTimeout(() => {
       if (!ready.value) degraded.value = true
@@ -161,7 +198,16 @@ onUnmounted(() => {
 
     <n-tabs v-model:value="activeTab" type="line" size="small" animated>
       <n-tab-pane name="assets" tab="资产">
-        <asset-list @region="liveRegion = $event" />
+        <!-- 登录门只挡资产页：概览页仍可看诊断，排查时不必先把登录走完。 -->
+        <login-gate v-if="ready && !authReady" @ready="onLoggedIn" />
+        <asset-list
+          v-else-if="authReady"
+          @region="liveRegion = $event"
+          @need-login="onNeedLogin"
+        />
+        <p v-else class="panel__muted">
+          {{ authChecking ? '正在检查登录状态…' : '等待宿主握手…' }}
+        </p>
       </n-tab-pane>
 
       <n-tab-pane name="overview" tab="概览">
@@ -219,7 +265,7 @@ onUnmounted(() => {
     </n-tabs>
 
     <footer class="panel__foot">
-      M1 契约层 · M2 只读资产 · 自建前端 / auroraview 容器 / Studio 数据层
+      M3 面板内登录 · 资产 / 导出 / 导入 · auroraview 容器 + Studio 数据层
     </footer>
   </div>
 </template>

@@ -32,7 +32,8 @@ interface AssetPage {
 }
 
 // 宿主实际使用的区域（按 CDP 上打开的页面判定）回给父组件，避免界面显示配置值。
-const emit = defineEmits<{ (e: 'region', value: string): void }>()
+// need-login：会话过期时把控制权交回登录门，别让用户对着 401 自己猜。
+const emit = defineEmits<{ (e: 'region', value: string): void; (e: 'need-login'): void }>()
 
 const PAGE_SIZE = 12
 const FILTERS = [
@@ -66,7 +67,7 @@ const canNext = computed(() => {
 })
 
 function explain(code: string): string {
-  if (code === 'E_NOT_LOGGED_IN') return '没有可用的 Studio 会话：请先去「Studio 模式」登录，再回来刷新。'
+  if (code === 'E_NOT_LOGGED_IN') return '登录已过期：在面板里重新登录即可，不用切到浏览器。'
   if (code === 'E_STUDIO_UNAVAILABLE') return 'Studio 数据层不可用：先在 Studio 模式打开官网工作页，再重试。'
   if (code === 'E_TIMEOUT') return 'Studio 响应超时：稍后重试，或检查浏览器是否卡住。'
   return ''
@@ -205,6 +206,10 @@ async function load(next = offset.value) {
       retryable: Boolean(e?.retryable),
     }
     items.value = []
+    if (error.value.code === 'E_NOT_LOGGED_IN') {
+      // 直接退回登录门：停留在这个错误页只会让人以为插件坏了。
+      emit('need-login')
+    }
   } finally {
     loading.value = false
     loadedOnce.value = true
@@ -270,9 +275,15 @@ defineExpose({ reload: () => load(offset.value) })
            找不到工作页），通用建议只作补充，不能把它盖掉。 -->
       <p class="assets__err-msg">{{ error.message }}</p>
       <p v-if="explain(error.code)" class="assets__err-hint">{{ explain(error.code) }}</p>
-      <n-button v-if="error.retryable || error.code === 'E_NOT_LOGGED_IN'" size="tiny" @click="load(offset)">
-        重试
+      <n-button
+        v-if="error.code === 'E_NOT_LOGGED_IN'"
+        size="tiny"
+        type="primary"
+        @click="emit('need-login')"
+      >
+        去登录
       </n-button>
+      <n-button v-else-if="error.retryable" size="tiny" @click="load(offset)">重试</n-button>
     </div>
 
     <div v-else-if="loadedOnce && !items.length" class="assets__state assets__state--empty">

@@ -1,9 +1,9 @@
 {
   "probe": "web_m1_m2_preflight",
-  "label": "M1 契约层 + M2 只读资产链路（Max 外，无 Qt / 无 CDP）",
-  "checkedAt": "2026-11-14T17:12:02+0800",
+  "label": "Web UI 契约层预检（M1 契约 → M2 只读资产 → M3a 导出导入）",
+  "checkedAt": "2026-11-14T17:29:01+0800",
   "result": "pass",
-  "score": "23/23",
+  "score": "26/26",
   "checks": [
     {
       "label": "M0 预检无回退",
@@ -36,14 +36,14 @@
       "detail": "max_link 不能退化成任意文件导入接口"
     },
     {
-      "label": "契约/数据层/导出单测全过（protocol + studio_link + export）",
+      "label": "契约/数据层/导出/登录单测全过（protocol + studio_link + export + auth）",
       "pass": true,
-      "detail": "59 项，失败 0，错误 0"
+      "detail": "82 项，失败 0，错误 0"
     },
     {
       "label": "能力表含 assets.list",
       "pass": true,
-      "detail": "app.capabilities,app.job,app.ping,asset.export,asset.import,asset.resume,assets.list"
+      "detail": "app.capabilities,app.job,app.ping,asset.export,asset.import,asset.resume,assets.list,auth.begin,auth.reveal,auth.send_code,auth.state,auth.verify"
     },
     {
       "label": "写操作已登记（导出/导入/接回）",
@@ -66,9 +66,24 @@
       "detail": "app.notice,host.ready,job.error,job.progress,job.result"
     },
     {
-      "label": "版本号进入 M3a",
+      "label": "版本号进入 M3",
       "pass": true,
-      "detail": "0.6.2-m3a"
+      "detail": "0.6.2-m3c"
+    },
+    {
+      "label": "登录动作全部注册",
+      "pass": true,
+      "detail": "['auth.state', 'auth.begin', 'auth.send_code', 'auth.verify', 'auth.reveal']"
+    },
+    {
+      "label": "只有国内站开放自动代填且浏览器在后台",
+      "pass": true,
+      "detail": "{\"actions\": [\"auth.state\", \"auth.begin\", \"auth.send_code\", \"auth.verify\", \"auth.reveal\"], \"autoRegions\": [\"cn\"], \"identity\": {\"cn\": \"phone\", \"ov\": \"email\"}, \"background\": true}"
+    },
+    {
+      "label": "手机号格式在 dispatch 阶段被拒（不许先占一个 job）",
+      "pass": true,
+      "detail": "{\"ok\": false, \"error\": {\"code\": \"E_BAD_PAYLOAD\", \"message\": \"手机号格式不正确（需 11 位大陆手机号）\", \"retryable\": false}}"
     },
     {
       "label": "asset.import 同步执行且拒绝非导出目录路径",
@@ -83,7 +98,7 @@
     {
       "label": "assets.list 立即返回 jobId",
       "pass": true,
-      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"fc5e7fc4a767\", \"action\": \"assets.list\"}"
+      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"bf649249244f\", \"action\": \"assets.list\"}"
     },
     {
       "label": "job.result 事件已发出",
@@ -113,7 +128,7 @@
     {
       "label": "dist gzip 总体积 <= 300KB",
       "pass": true,
-      "detail": "103.5 KB"
+      "detail": "116.3 KB"
     },
     {
       "label": "dist 无未引用的旧产物",
@@ -121,5 +136,5 @@
       "detail": "残留 0 个："
     }
   ],
-  "notes": "真机部分（真实账号资产、分页、失败态）需 Studio 已登录 + CDP 9223，见 docs/UI-INTEGRATION.md M2 段。"
+  "notes": "全程 Max 外、零费用：没有提交任何真实导出。真机部分（真实资产导出、下载包解包、导入场景中的几何与材质）需用户在 Max 内验证，见 docs/UI-INTEGRATION.md M3a 段。"
 }

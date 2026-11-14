@@ -114,6 +114,7 @@ class WebPanel(QtWidgets.QDockWidget):
             service=self._service,
             region=self._prefs["region"],
             emit=self._emit_event,
+            port=self._prefs["port"],
         )
         if router is not None and hasattr(router, "set_emitter"):
             router.set_emitter(self._emit_event)
@@ -269,6 +270,19 @@ class WebPanel(QtWidgets.QDockWidget):
         if action == "app.capabilities" and envelope.get("ok"):
             self._status["capabilitiesAck"] = True
             self._stage("capabilities_ack", thread=self._router.last_thread)
+        if action.startswith("auth.") and envelope.get("ok"):
+            # 只记阶段，不记手机号/验证码——那两个值本来就不会回到这一层。
+            data = envelope.get("data") or {}
+            if isinstance(data, dict):
+                self._status["auth"] = {
+                    "stage": data.get("stage"),
+                    "region": data.get("region"),
+                    "loggedIn": data.get("loggedIn"),
+                    "at": datetime.now(timezone.utc).astimezone().isoformat(
+                        timespec="seconds"
+                    ),
+                }
+                self._stage("auth_" + str(data.get("stage") or "unknown"))
         if not envelope.get("ok"):
             err = envelope.get("error") or {}
             self._error(

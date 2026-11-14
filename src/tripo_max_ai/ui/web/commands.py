@@ -150,6 +150,17 @@ class AssetsService:
         return result
 
 
+def _default_auth(port: int):
+    """默认登录服务。``region=""`` => 按 CDP 上实际页面判定，不用配置值。
+
+    配置键（studioRegion / studioSessionRegion）实测会互相矛盾，拿它当判据
+    必然把国内站当国际站，登录表单就找不到。
+    """
+    from .auth import AuthService
+
+    return AuthService(port=port)
+
+
 def _brief(exc: BaseException) -> str:
     text = str(exc).strip() or exc.__class__.__name__
     return text[:300]
@@ -246,6 +257,38 @@ def _validate_studio_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {"studioJobId": job_id.strip()}
 
 
+def _validate_no_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    reject_unknown(payload, ())
+    return {}
+
+
+def _validate_phone_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """手机号必须在这里挡住：慢动作晚两秒报格式错，用户会以为短信已经发出去了。"""
+    reject_unknown(payload, ("phone",))
+    phone = payload.get("phone")
+    if not isinstance(phone, str) or len(phone) > 32:
+        raise CommandError("E_BAD_PAYLOAD", "缺少有效的手机号")
+    from ...login_scripts import validate_phone
+
+    try:
+        return {"phone": validate_phone(phone)}
+    except ValueError:
+        raise CommandError("E_BAD_PAYLOAD", "手机号格式不正确（需 11 位大陆手机号）") from None
+
+
+def _validate_code_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    reject_unknown(payload, ("code",))
+    code = payload.get("code")
+    if not isinstance(code, str) or len(code) > 16:
+        raise CommandError("E_BAD_PAYLOAD", "缺少验证码")
+    from ...login_scripts import validate_code
+
+    try:
+        return {"code": validate_code(code)}
+    except ValueError:
+        raise CommandError("E_BAD_PAYLOAD", "验证码必须是 6 位数字") from None
+
+
 # ---- 路由 ----------------------------------------------------------
 
 
@@ -257,6 +300,8 @@ class CommandRouter:
         backend: str = "web",
         emit: Optional[Emitter] = None,
         runner: Optional[Callable[[Callable[[], None]], None]] = None,
+        auth: Any = None,
+        port: int = 9223,
     ) -> None:
         self._service = service
         self._region = region
@@ -271,6 +316,7 @@ class CommandRouter:
         self.last_event = ""
         self.call_count = 0
         self._handlers: Dict[str, ActionSpec] = {}
+        self._auth = auth if auth is not None else _default_auth(port)
         self._register("app.ping", self._app_ping)
         self._register("app.capabilities", self._app_capabilities)
         self._register("app.job", self._app_job)
@@ -282,6 +328,20 @@ class CommandRouter:
                        paid=True, validate=_validate_studio_job)
         # 导入必须同步：pymxs 只能在主线程碰场景，丢进 job 线程会随机崩 Max。
         self._register("asset.import", self._asset_import, slow=False, mutating=True)
+        # M3c：面板内登录。全部走 job 通道——ensure 可能拉起浏览器（最长 12s），
+        # verify 要等登录态落地（最长 9s），都不能占 Qt 主线程。
+        # 登录动作不算 mutating：它不写资产、不碰场景，只是改变会话状态。
+        # 把它们塞进 mutating 会让前端弹"写操作确认"，而登录本来就不该再确认一次。
+        self._register("auth.state", self._auth_state, slow=True, validate=_validate_no_payload)
+        self._register("auth.begin", self._auth_begin, slow=True,
+                       validate=_validate_no_payload)
+        self._register("auth.send_code", self._auth_send_code, slow=True,
+                       validate=_validate_phone_payload)
+        self._register("auth.verify", self._auth_verify, slow=True,
+                       validate=_validate_code_payload)
+        # 显示窗口是 ctypes 调用，毫秒级，不必绕 job。
+        self._register("auth.reveal", self._auth_reveal, slow=False,
+                       validate=_validate_no_payload)
 
     # ---- registry -------------------------------------------------
 
@@ -437,7 +497,7 @@ class CommandRouter:
 
     def _app_capabilities(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         return {
-            "version": __version__ + "-m3a",
+            "version": __version__ + "-m3c",
             "backend": self._backend,
             "region": self._region,
             "maxVersion": self._max_version(),
@@ -454,6 +514,17 @@ class CommandRouter:
                 # 导出会真实消耗额度：前端必须逐个确认，不能静默调用。
                 "paidActions": self.paid_actions,
                 "importToMax": "asset.import",
+                # 面板内登录：浏览器由插件在后台静默拉起，失败才弹窗。
+                # 只有国内站有可代填的手机号+验证码表单，国际站走人工窗口。
+                "login": {
+                    "actions": [
+                        "auth.state", "auth.begin", "auth.send_code",
+                        "auth.verify", "auth.reveal",
+                    ],
+                    "autoRegions": ["cn"],
+                    "identity": {"cn": "phone", "ov": "email"},
+                    "background": True,
+                },
             },
         }
 
@@ -541,6 +612,49 @@ class CommandRouter:
             return max_link.import_model(payload.get("path"), animation)
         except max_link.MaxImportError as exc:
             raise CommandError(exc.code, str(exc)) from None
+
+    # ---- M3c：面板内登录 ------------------------------------------
+
+    def _auth_call(self, method: str, *args: Any) -> Dict[str, Any]:
+        """把 AuthError 折成契约错误。
+
+        **不设 retryable**：登录动作重试等于二次发码/二次提交，站点会按风控
+        处理（``login_relay.NO_AUTO_RETRY``）。前端只给「重新填写」，不给「重试」。
+        """
+        from .auth import AuthError
+
+        try:
+            return getattr(self._auth, method)(*args)
+        except AuthError as exc:
+            raise CommandError(
+                exc.code, exc.message, retryable=False, detail=exc.detail
+            ) from None
+
+    def _auth_state(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        reject_unknown(payload, ())
+        return self._auth_call("state")
+
+    def _auth_begin(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        reject_unknown(payload, ())
+        return self._auth_call("begin")
+
+    def _auth_send_code(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        reject_unknown(payload, ("phone",))
+        phone = payload.get("phone")
+        if not isinstance(phone, str) or not phone.strip() or len(phone) > 32:
+            raise CommandError("E_BAD_PAYLOAD", "缺少有效的手机号")
+        return self._auth_call("send_code", phone)
+
+    def _auth_verify(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        reject_unknown(payload, ("code",))
+        code = payload.get("code")
+        if not isinstance(code, str) or not code.strip() or len(code) > 16:
+            raise CommandError("E_BAD_PAYLOAD", "缺少验证码")
+        return self._auth_call("verify", code)
+
+    def _auth_reveal(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        reject_unknown(payload, ())
+        return self._auth_call("reveal")
 
     def _max_version(self):
         try:

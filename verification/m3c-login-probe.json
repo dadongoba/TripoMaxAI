@@ -1,0 +1,79 @@
+{
+  "probe": "m3c_login",
+  "at": "2026-11-14T17:29:17+0800",
+  "port": 9223,
+  "ensured": false,
+  "elapsedSec": 0.63,
+  "noSmsSent": true,
+  "noBrowserLaunched": true,
+  "state": {
+    "stage": "logged_in",
+    "region": "cn",
+    "loggedIn": true,
+    "identity": "phone",
+    "auto": true,
+    "capabilities": {
+      "identityField": "phone",
+      "phoneCode": "dom_verified",
+      "password": "blocked",
+      "thirdParty": "human_window_only",
+      "bridge": "cn_only",
+      "codeTtlSeconds": 300,
+      "resendCooldownSeconds": 60,
+      "evidence": "verification/login-page-probe-0.6.2.json"
+    },
+    "checkedAt": "2026-11-14T17:29:17+08:00",
+    "browserReady": true,
+    "pageOpen": true,
+    "total": 43
+  },
+  "checks": [
+    {
+      "name": "state 返回合法 stage",
+      "ok": true,
+      "detail": "logged_in"
+    },
+    {
+      "name": "state 不含凭据字段",
+      "ok": true,
+      "detail": "['auto', 'browserReady', 'capabilities', 'checkedAt', 'identity', 'loggedIn', 'pageOpen', 'region', 'stage', 'total']"
+    },
+    {
+      "name": "只有国内站开放自动代填",
+      "ok": true,
+      "detail": "auto=True region=cn"
+    },
+    {
+      "name": "官网登录页结构自检",
+      "ok": true,
+      "detail": "已登录，跳过（无登录表单可探测）"
+    },
+    {
+      "name": "非法手机号被同步拒绝 '12345'",
+      "ok": true,
+      "detail": "{\"ok\": false, \"error\": {\"code\": \"E_BAD_PAYLOAD\", \"message\": \"手机号格式不正确（需 11 位大陆手机号）\", \"retryable\": false}}"
+    },
+    {
+      "name": "非法手机号被同步拒绝 ''",
+      "ok": true,
+      "detail": "{\"ok\": false, \"error\": {\"code\": \"E_BAD_PAYLOAD\", \"message\": \"手机号格式不正确（需 11 位大陆手机号）\", \"retryable\": false}}"
+    },
+    {
+      "name": "非法手机号被同步拒绝 '1380013800a'",
+      "ok": true,
+      "detail": "{\"ok\": false, \"error\": {\"code\": \"E_BAD_PAYLOAD\", \"message\": \"手机号格式不正确（需 11 位大陆手机号）\", \"retryable\": false}}"
+    },
+    {
+      "name": "非法验证码被同步拒绝",
+      "ok": true,
+      "detail": "{\"ok\": false, \"error\": {\"code\": \"E_BAD_PAYLOAD\", \"message\": \"验证码必须是 6 位数字\", \"retryable\": false}}"
+    },
+    {
+      "name": "登录错误码已登记",
+      "ok": true,
+      "detail": "E_LOGIN_FAILED / E_BROWSER_UNAVAILABLE"
+    }
+  ],
+  "passed": 9,
+  "total": 9
+}

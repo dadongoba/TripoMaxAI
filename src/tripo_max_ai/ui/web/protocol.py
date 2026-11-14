@@ -29,6 +29,9 @@ ERROR_CODES: Dict[str, str] = {
     "E_EXPORT_UNKNOWN": "导出提交结果未知（可能已提交，禁止重发）",
     "E_IMPORT_FAILED": "导入 3ds Max 失败",
     "E_QUOTA": "导出额度不足",
+    # ---- M3c 面板内登录新增 ----
+    "E_LOGIN_FAILED": "官网登录未完成（已转人工窗口）",
+    "E_BROWSER_UNAVAILABLE": "浏览器会话无法启动",
 }
 
 # 这几个码允许前端直接给「重试」按钮；其余重试也没意义（参数错了就是错了）。

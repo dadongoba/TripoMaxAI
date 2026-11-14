@@ -243,8 +243,11 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 | `app.capabilities` | M0 ✅ | 返回版本、region、可用 action、`mutating`/`paidActions` |
 | `app.ping` | M0 ✅ | 连通性自检 |
 | `app.job` | M1 ✅ | 按 jobId 查状态（刷新后丢了事件也能对账） |
-| `session.status` | M3b | 登录态（不触发登录） |
-| `session.open` | M3b | 打开/唤醒 Studio 标签页（用户主动） |
+| `auth.state` | M3c ✅ | 登录态判定（**不启动浏览器**：一次 `size=1` 的只读查询，401 即未登录） |
+| `auth.begin` | M3c ✅ | 确保后台浏览器 + 打开工作台，再判定登录态（隐藏窗口，最长 12s） |
+| `auth.send_code` | M3c ✅ | 由官网页面发短信验证码（值走 CDP `arguments`，**不拼 JS 源码**） |
+| `auth.verify` | M3c ✅ | 提交验证码并等待登录态落地（最长 9s，失败转人工） |
+| `auth.reveal` | M3c ✅ | 把插件自己启动的 Edge 显示到前台（只认自己记录过的 PID） |
 | `assets.list` | M2 ✅ | 只读资产列表（零风险首条真实链路） |
 | `asset.export` | M3a ✅ | **付费**：提交一次 Studio FBX 导出 → 轮询 → 下载（job 通道，最长 240s） |
 | `asset.resume` | M3a ✅ | 接回已提交的导出继续下载，**不会重新提交**（超时/关面板后救场） |
@@ -368,6 +371,7 @@ P3 里 handler 直接调 pymxs 建盒成功，但**没有证明回调发生在�
 | **M1 契约层** | `commands.py` 路由 + 错误码 + 事件通道 + 降级页 | 未知 action 返回 `E_BAD_ACTION`；协议单测（Max 外）全过 —— **已完成（15/15, 7/7）** |
 | **M2 首条真实链路** | `assets.list` 只读接入 + 资产列表视图 | 真机列出当前账号资产；分页与失败态正常；零付费动作 —— **真机验收通过 10/10（2026-11-14，证据 `verification/web-m2-real-max.json`）** |
 | **M3a 导出 → 导入** | `asset.export` / `asset.resume` / `asset.import` + 付费确认 + 进度事件 | 真机选一条资产 → 确认 → 导出 → 下载 → 场景里出现模型；**零费用部分已验 13/13，真机导出待做**（`verification/m3a-export-ready.json`） |
+| **M3c 面板内登录** | `auth.*` 五个 action + `LoginGate.vue` | 面板里输手机号/验证码即完成登录，浏览器全程隐藏；结构不符自动弹窗转人工 —— **离线探针 9/9 + 单测 23 项已过，真机登录待验**（`verification/m3c-login-probe.json`） |
 | **M3b 生成链路** | `model.generate` / `task.get` / `job.cancel` | 复用 M3a 的付费确认与 job 通道；提交一次最小任务 → 进度 → 下载 → 导入 |
 | **M4 工作流迁移** | 展UV / 贴图 / 动画 / 拆补 / 重拓扑视图 | 与原生面板功能对齐，逐项真机过 |
 | **M5 切换与收尾** | 原生面板降为兜底开关、打包集成、P5 全过 | `dist` 进包；离线安装可用；P5 检查表全绿 |
