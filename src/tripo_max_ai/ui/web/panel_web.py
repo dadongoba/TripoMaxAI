@@ -162,9 +162,24 @@ class WebPanel(QtWidgets.QDockWidget):
 
     def _bind(self, hits: int) -> None:
         try:
-            self.webview.bind_api(_HostApi(self))
+            # R-01（2026-11-14 真机 + 探针 r01-rebind 实证）：auroraview 的
+            # bind_api 对 namespace 幂等（allow_rebind 默认 False），页面刷新
+            # 后再调会被静默跳过，JS 侧 api.* 全部丢失 → E_BRIDGE_MISSING。
+            # QtWebView 包装层不透传 allow_rebind，必须直通核心层强制重绑。
+            core = getattr(self.webview, "_webview", None)
+            mode = "wrapper"
+            bound = False
+            if core is not None and hasattr(core, "bind_api"):
+                try:
+                    core.bind_api(_HostApi(self), "api", allow_rebind=True)
+                    mode = "core:allow_rebind"
+                    bound = True
+                except TypeError:
+                    bound = False
+            if not bound:
+                self.webview.bind_api(_HostApi(self))
             self._status["bindCount"] = self._bound
-            self._stage("bind_api", readyHits=hits, bindCount=self._bound)
+            self._stage("bind_api", readyHits=hits, bindCount=self._bound, mode=mode)
             self._flush()
             QtCore.QTimer.singleShot(150, self._notify_host_ready)
         except BaseException as exc:  # noqa: BLE001

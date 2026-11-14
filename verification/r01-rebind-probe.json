@@ -1,0 +1,28 @@
+{
+  "probe": "R01_rebind",
+  "url": "http://127.0.0.1:10423/index.html",
+  "reports": {
+    "doc1_after_bind1": "OK:pong:doc1_after_bind1 state=no-invoke",
+    "doc2_no_rebind": "ERR:TypeError: auroraview.api.echo is not a function state=no-invoke",
+    "doc2_after_rebindA": "ERR:TypeError: auroraview.api.echo is not a function state=no-invoke",
+    "doc2_after_rebindB": "OK:pong:doc2_after_rebindB state=no-invoke"
+  },
+  "notes": [
+    "bind#1 (QtWebView.bind_api) at hits=1",
+    "reload (load_url) triggered",
+    "bind#2 (QtWebView.bind_api, expect skip)",
+    "bind#3 (core.bind_api allow_rebind=True)"
+  ],
+  "nsState": {
+    "afterBind1": [
+      "api"
+    ],
+    "afterRebindA": [
+      "api"
+    ],
+    "afterRebindB": [
+      "api"
+    ]
+  },
+  "readyHits": 2
+}

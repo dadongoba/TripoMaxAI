@@ -1,0 +1,28 @@
+{
+  "probe": "R01_rebind_summary",
+  "checkedAt": "2026-11-14T16:06:46+0800",
+  "verdict": {
+    "doc1_after_bind1": true,
+    "doc2_no_rebind": true,
+    "doc2_after_rebindA": true,
+    "doc2_after_rebindB": true
+  },
+  "conclusion": "复现成立且 allow_rebind=True 直通核心层可修复",
+  "reports": {
+    "doc1_after_bind1": "OK:pong:doc1_after_bind1 state=no-invoke",
+    "doc2_no_rebind": "ERR:TypeError: auroraview.api.echo is not a function state=no-invoke",
+    "doc2_after_rebindA": "ERR:TypeError: auroraview.api.echo is not a function state=no-invoke",
+    "doc2_after_rebindB": "OK:pong:doc2_after_rebindB state=no-invoke"
+  },
+  "nsState": {
+    "afterBind1": [
+      "api"
+    ],
+    "afterRebindA": [
+      "api"
+    ],
+    "afterRebindB": [
+      "api"
+    ]
+  }
+}

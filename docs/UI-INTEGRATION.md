@@ -388,7 +388,7 @@ Max 外证据（系统 Python 3.12 与 **Max 自带 Python 3.10.8** 均 16/16 �
 
 | 编号 | 风险 | 影响 | 缓解 |
 |---|---|---|---|
-| R-01 | 页面刷新后 `bind_api` 重入行为未知 | 方法丢失、面板假死 | 每次 ready 重绑；失败则重建 WebView；M0 专项验证 |
+| R-01 | 页面刷新后 `bind_api` 重入行为未知 | 方法丢失、面板假死 | **已实证并修复（2026-11-14）**：auroraview `bind_api` 对 namespace 幂等（`allow_rebind` 默认 False），刷新后再调被静默跳过 → JS 侧 `api.*` 全丢。修复：`panel_web._bind` 直通核心层 `core.bind_api(api, "api", allow_rebind=True)`；探针 `scripts/probe_r01_rebind.py` 四检查点全过（证据 `verification/r01-rebind-*.json`） |
 | R-02 | WebView2 UDF 被占（`0x8007139F`） | 面板起不来 | 按 pid 隔离目录；启动失败换目录重试一次 |
 | R-03 | Qt 5.15 + WebView2 混合 DPI | 模糊/裁切 | P5 专项；必要时设 `QT_ENABLE_HIGHDPI_SCALING` 并锁缩放策略 |
 | R-04 | WebView2 内 IME 候选框错位 | 中文输入不可用 | P5 专项；退路是外置输入框 |
