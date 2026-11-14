@@ -84,18 +84,18 @@ check("PASSWORD_LOGIN_AVAILABLE = False" in scripts_src,
       "CN site has no password entry: the plugin does not invent one")
 
 # Values travel as CDP arguments, not expression text.
-check("Runtime.callFunctionOn" in transport_src and "'arguments': [{'value': value}]" in transport_src,
-      "CDP callFunctionOn passes values as CallArgument, never inside JS source")
+check("Runtime.callFunctionOn" in transport_src and "'arguments': [{'value': v} for v in values]" in transport_src,
+      "CDP callFunctionOn passes one or many values as CallArguments, never inside JS source")
 check("'expression': 'globalThis'" in transport_src,
       "the fixed declaration is bound to the page global object")
 check("login_probe" in transport_src and "login_action" in transport_src,
       "transport exposes exactly the fixed login actions")
-check("region != 'cn'" in transport_src and "插件内登录仅在已验证的国内会话开放" in transport_src,
-      "login actions are CN-only")
+check("login_scripts_intl" in transport_src and "region == 'cn'" in transport_src,
+      "transport routes login actions to region-specific fixed scripts")
 check("LOGIN_ACTIONS" in worker_src and "if action in LOGIN_ACTIONS:" in worker_src,
       "worker dispatches login actions through the fixed transport")
-check("if region!='cn':raise ValueError" in worker_src,
-      "worker repeats the CN-only gate")
+check("if not automatic(region,action):raise ValueError" in worker_src,
+      "worker gates login actions through the dual-region capability matrix")
 check("payload.get('url'" not in worker_src and "payload.get('js'" not in worker_src,
       "worker accepts no caller-provided URL or JavaScript")
 
@@ -115,7 +115,7 @@ check("self.phone =" not in relay_src and "self.code =" not in relay_src,
 
 # UI: no password box, no persistence, explicit human entry point.
 check("setEchoMode" not in page_src and "QLineEdit.Password" not in page_src,
-      "account page has no password field")
+      "the CN account form has no password field (OV form lives in its own module)")
 check("QSettings" not in page_src and "write_text" not in page_src and "setValue(" not in page_src,
       "account page never persists a value")
 check("self.code.clear()" in page_src,

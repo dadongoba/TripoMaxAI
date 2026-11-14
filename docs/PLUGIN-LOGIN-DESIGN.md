@@ -501,3 +501,32 @@ P0 通过，**固定脚本路线（C）在国内站技术可行**，且「同页
   但没有新增 dock）。
 - §11「明确不做的事」与「不把未验收功能冒充已实现」仍然成立：
   本附录所有代码均标注为**实验分支、离线自检通过、真机未验收**。
+
+
+---
+
+## 附录 C：双区方案落地（2026-11-14）
+
+**本附录修正附录 A / B 中「密码登录做不了」的结论**：那只适用于国内站。国际站
+`studio.tripo3d.ai` 的四阶段只读探针（[证据](../verification/login-page-probe-intl-0.6.2.json)）
+实测到 `type=password` 的「输入密码」输入框与「继续」提交按钮，因此**邮箱 + 密码登录已在插件内实现**。
+
+| 项 | 国内 `cn` | 国际 `ov` |
+|---|---|---|
+| 身份字段 | 手机号 11 位 | 邮箱（`type=email`） |
+| 验证码 | 已实测，两步自动 | 第一步已实测；第二步输入框未采样 → fail-closed 多锚点 |
+| 密码 | 官网无入口，禁用 | **已实测并实现** |
+| 第三方 | 微信 → 人工窗口 | 6 种 OAuth → 人工窗口 |
+| Bridge | 登录后自动连 | 保持 cn-only gate |
+| 验证码 TTL | 约 5 分钟 | 10 分钟 |
+
+落地模块：`login_regions.py`（能力矩阵单一事实来源）、`login_scripts_intl.py`、
+`login_relay_intl.py`、`ui/account_page_intl.py`；账号页容器化为 `QStackedWidget`，仍是单一 dock。
+
+国际站探针的环境约束（**只影响探针，不影响插件运行时**）：本机直连 `*.tripo3d.ai` 全部超时，
+需本地代理内核；headless Edge 还需真实 UA 才能通过 Cloudflare 挑战；登录入口是 `button` 但需
+完整指针事件序列才打开 modal。订阅地址与代理凭据只在内存，证据中零记录。
+
+完整方案、能力矩阵、未验收清单与「明确不做」见 [双区方案文档](DUAL-REGION-LOGIN.md)，
+离线证据见 [双区自检查](../verification/dual-region-login-static-0.6.2.json)。
+**真机未验收；实验包未同步 Max 现场；main 基线未改动。**

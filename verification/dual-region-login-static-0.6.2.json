@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "subject": "Dual-region (CN/OV) plugin login capability matrix and fail-closed relay",
+  "version": "0.6.2",
+  "branch": "feature/plugin-login",
+  "generatedAt": "2026-11-14T05:58:16.695934+00:00",
+  "checks": 109,
+  "errors": [],
+  "scenarios": 46,
+  "scenarioFailures": [],
+  "evidence": {
+    "cn": "verification/login-page-probe-0.6.2.json",
+    "ov": "verification/login-page-probe-intl-0.6.2.json",
+    "ovReachability": "verification/studio-intl-readonly-0.6.2.json"
+  },
+  "capabilities": {
+    "cn": {
+      "identityField": "phone",
+      "phoneCode": "dom_verified",
+      "password": "blocked",
+      "thirdParty": "human_window_only",
+      "bridge": "cn_only",
+      "codeTtlSeconds": 300,
+      "resendCooldownSeconds": 60,
+      "evidence": "verification/login-page-probe-0.6.2.json"
+    },
+    "ov": {
+      "identityField": "email",
+      "emailPassword": "dom_verified",
+      "emailCode": "first_step_verified",
+      "password": "dom_verified",
+      "thirdParty": "human_window_only",
+      "bridge": "cn_only",
+      "codeTtlSeconds": 600,
+      "resendCooldownSeconds": 60,
+      "evidence": "verification/login-page-probe-intl-0.6.2.json"
+    }
+  },
+  "runtimeValidated": false,
+  "notValidated": [
+    "OV Vue-controlled input accepting the native setter with a real value",
+    "OV 6-digit code input DOM (appears only after a real send; a read-only probe must not trigger it)",
+    "OV password submission outcome, rate limits and account lockout",
+    "Headed 9223 session DOM parity with the isolated headless probe",
+    "Official ToS / anti-automation posture for both regions",
+    "Real 3ds Max host and Qt event loop"
+  ]
+}

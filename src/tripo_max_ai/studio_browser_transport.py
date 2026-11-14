@@ -9,6 +9,7 @@ from urllib.request import build_opener, ProxyHandler
 from .studio_channel import StudioUnavailable
 from .login_scripts import (LOGIN_PROBE_JS, LOGIN_ACTIONS, argument_for,
                             declaration_for)
+from . import login_scripts_intl
 
 ASSET_FILTERS = {"all", "rigged", "smart_mesh", "textured", "untextured"}
 READ_ACTIONS = {"session.status", "assets.list", "project.history", "task.get", "asset.export_limits"}
@@ -211,18 +212,31 @@ class StudioBrowserTransport:
     def login_probe(self, region='cn'):
         """Read-only structure check of the official login modal."""
         host = STUDIO_HOSTS.get(region)
-        if region != 'cn' or not host:
-            raise StudioUnavailable("插件内登录仅在已验证的国内会话开放")
-        return self._evaluate(LOGIN_PROBE_JS, host=host)
+        if not host:
+            raise StudioUnavailable("未知的 Studio 区域")
+        if region == 'cn':
+            return self._evaluate(LOGIN_PROBE_JS, host=host)
+        return self._evaluate(login_scripts_intl.LOGIN_PROBE_JS, host=host)
 
-    def login_action(self, action, payload):
-        """Run one fixed login script; the value travels as a CDP argument."""
-        value = argument_for(action, payload)
-        return self._call_with_arguments(declaration_for(action), value,
-                                         STUDIO_HOSTS['cn'])
+    def login_action(self, action, payload, region='cn'):
+        """Run one fixed login script; values travel as CDP arguments."""
+        host = STUDIO_HOSTS.get(region)
+        if not host:
+            raise StudioUnavailable("未知的 Studio 区域")
+        if region == 'cn':
+            if action not in LOGIN_ACTIONS or action == 'session.login_password':
+                raise StudioUnavailable("国内站未提供密码登录入口")
+            return self._call_with_arguments(declaration_for(action),
+                                             argument_for(action, payload), host)
+        if action not in login_scripts_intl.LOGIN_ACTIONS:
+            raise StudioUnavailable("国际站不支持该登录动作")
+        return self._call_with_arguments(
+            login_scripts_intl.declaration_for(action),
+            login_scripts_intl.argument_for(action, payload), host)
 
     def _call_with_arguments(self, declaration, value, host, timeout_ms=30000):
         """Runtime.callFunctionOn with arguments: no value enters JS source."""
+        values = list(value) if isinstance(value, (list, tuple)) else [value]
         try:
             import websocket
         except ImportError:
@@ -255,7 +269,7 @@ class StudioBrowserTransport:
                     raise StudioUnavailable("Studio 页面执行环境不可用")
                 reply = call(2, 'Runtime.callFunctionOn', {
                     'objectId': object_id, 'functionDeclaration': declaration,
-                    'arguments': [{'value': value}], 'returnByValue': True,
+                    'arguments': [{'value': v} for v in values], 'returnByValue': True,
                     'awaitPromise': True})
                 result = reply.get('result', {})
                 if reply.get('error') or result.get('exceptionDetails'):

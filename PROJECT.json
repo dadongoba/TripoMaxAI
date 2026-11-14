@@ -334,5 +334,39 @@
     "design": "docs/PLUGIN-LOGIN-DESIGN.md",
     "mainBaselineUntouched": true,
     "maxProfileSynced": false
+  },
+  "dualRegionLogin": {
+    "branch": "feature/plugin-login",
+    "stage": "P2-dual-region-offline-verified",
+    "runtimeValidated": false,
+    "cn": {
+      "identityField": "phone",
+      "automatic": ["phoneCode"],
+      "passwordLoginAvailable": false,
+      "thirdParty": "humanWindowOnly",
+      "bridge": "autoAfterLogin",
+      "evidence": "verification/login-page-probe-0.6.2.json"
+    },
+    "ov": {
+      "identityField": "email",
+      "automatic": ["emailPassword", "emailCodeFirstStep"],
+      "passwordLoginAvailable": true,
+      "thirdParty": "humanWindowOnly",
+      "bridge": "cnOnlyGateRetained",
+      "codeInputDomVerified": false,
+      "evidence": "verification/login-page-probe-intl-0.6.2.json"
+    },
+    "credentialBoundary": "memory-only-via-CDP-arguments; no disk, log, status, evidence or bundle persistence",
+    "autoRetryOnFailure": false,
+    "design": "docs/DUAL-REGION-LOGIN.md",
+    "evidence": [
+      "verification/dual-region-login-static-0.6.2.json",
+      "verification/login-page-probe-intl-0.6.2.json",
+      "verification/login-page-probe-0.6.2.json"
+    ],
+    "offlineChecks": 109,
+    "unitTests": 78,
+    "mainBaselineUntouched": true,
+    "maxProfileSynced": false
   }
 }

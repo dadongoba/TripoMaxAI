@@ -109,7 +109,8 @@ class StudioSessionWidget(QtWidgets.QWidget):
         self.timeout.timeout.connect(self._timed_out)
         self._build()
         self.account_page=AccountPage(request=self._login_request,reveal=self._login_reveal,
-                                      success=self._login_success,manual_open=self._login_manual_open)
+                                      success=self._login_success,manual_open=self._login_manual_open,
+                                      region=self.region.currentData())
         self.export_timer=QtCore.QTimer(self)
         self.export_timer.setInterval(8000)
         self.export_timer.timeout.connect(self._poll_export)
@@ -342,6 +343,8 @@ class StudioSessionWidget(QtWidgets.QWidget):
                 self.background_state.setText('后台会话：未启用（在会话设置中开启）')
 
     def _region_changed(self,*_):
+        page=getattr(self,'account_page',None)
+        if page is not None:page.set_region(self.region.currentData())
         self._session_ready=False
         self._auto.login_lost()
         self._auto_schedule(None)
@@ -461,9 +464,6 @@ class StudioSessionWidget(QtWidgets.QWidget):
         if region=='ov' and action=='session.bridge_connect':
             self.status.setText('国际 Studio 暂不开放 Bridge 连接：仅在已验证的国内会话中启用。')
             return
-        if region=='ov' and action in LOGIN_ACTIONS:
-            self.status.setText('国际 Studio 暂不开放插件内登录，请使用官网窗口。')
-            return
         self._serial+=1
         self._pending={'id':self._serial,'region':region,'action':action,'payload':payload or {}}
         self._busy(True)
@@ -472,7 +472,8 @@ class StudioSessionWidget(QtWidgets.QWidget):
             'session.attach':'正在启动后台会话…','session.background_status':'正在检查后台会话…',
             'session.login_probe':'正在核对官网登录页结构…',
             'session.login_send_code':'正在由官网页面发送验证码…',
-            'session.login_verify_code':'正在由官网页面提交验证码…'}
+            'session.login_verify_code':'正在由官网页面提交验证码…',
+            'session.login_password':'正在由官网页面提交邮箱与密码…'}
         if action in background_messages:
             self.status.setText(background_messages[action])
         else:

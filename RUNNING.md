@@ -169,3 +169,28 @@ Studio 资产页的「下载模型」「发送到 Max」已接入，不再是禁
 - 会话设置里可关（`studioSessionAutoBridge`，默认开）；「立即连接 3ds Max」按钮保留手动兜底。
 
 离线证据见 [单一面板与自动连接自检查](verification/single-panel-autoconnect-static-0.6.2.json) 与 [设计说明](docs/SINGLE-PANEL-AUTOCONNECT.md)。**真机行为（页签嵌入、登录后自动点开关、断联重连）尚未在 3ds Max 中验收**，需先在 Max 里运行 `hotfix.ms` 或重启。
+
+
+## 国内 / 国际双区登录（0.6.2 实验分支，2026-11-14）
+
+国内站与国际站的登录 UI **不同**：国内是手机号 + 短信验证码、官网无密码入口；国际是
+邮箱验证码 + 邮箱密码、另有 6 种第三方登录。本轮按区各自实现可自动化的部分，其余一律
+降级为同一个官网窗口由本人完成。详见 [双区方案](docs/DUAL-REGION-LOGIN.md)。
+
+- **国内**：保持已验收的手机号验证码固定脚本；微信登录走 `session.reveal` 人工窗口；
+  密码登录明确禁用（三阶段探针实锤官网无入口）；登录成功后既有看门狗自动连 Bridge。
+- **国际**：新增 `login_regions.py`（能力矩阵）、`login_scripts_intl.py`（固定脚本）、
+  `login_relay_intl.py`（状态机）、`ui/account_page_intl.py`（邮箱验证码 / 邮箱密码两种模式）。
+  邮箱 + 密码完全基于实测 DOM；邮箱验证码第一步实测，第二步验证码框因「只读探针不真发码」
+  未采样，改用多锚点定位 + 结构自检，任一歧义立即 `dom_changed` 转人工窗口。
+- **容器**：账号页用 `QStackedWidget` 按区切换，**仍是单一 dock、不新增窗口**；
+  worker / transport / UI 三层 region 门由能力矩阵统一裁定；Bridge 保持 cn-only。
+- **凭据**：值走 CDP `callFunctionOn` 的 `arguments`（密码为两个有序参数），不拼进 JS；
+  只在内存、离开控件即清空；不读 Cookie / Token；失败唯一自动动作是 `reveal`，不重试。
+
+证据：[国际四阶段只读探针](verification/login-page-probe-intl-0.6.2.json)（独立 9334 端口、
+独立 profile、短命本地代理内核，不发码不登录不读凭据）、
+[国内三阶段探针](verification/login-page-probe-0.6.2.json)、
+[双区自检查](verification/dual-region-login-static-0.6.2.json)（109 项 / 0 错 + 46 场景）。
+全量离线自检与 **78 个单测**通过。**真机行为仍未验收**，实验包未同步到 Max 用户脚本目录，
+主线 `0.6.2` zip / manifest 未改动。

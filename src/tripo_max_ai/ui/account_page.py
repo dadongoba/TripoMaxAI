@@ -1,8 +1,11 @@
-"""Plugin-side account page: phone + SMS code, with a hard human fallback.
+"""Plugin-side account page: ONE dock, two region-specific forms.
+
+CN  - phone + SMS code (the original, DOM-verified flow).
+OV  - email + code / email + password, delegated to AccountPageIntl.
 
 Values typed here live in Qt widgets only. They are handed to the worker over
 the in-memory JSON pipe, are never written to disk, never stored in settings,
-never logged, and never interpolated into JavaScript (see login_scripts.py).
+never logged, and never interpolated into JavaScript (see login_scripts*.py).
 Any structural doubt escalates to the official browser window immediately.
 """
 from __future__ import annotations
@@ -17,10 +20,12 @@ except ImportError:
 from ..login_relay import LoginRelay, RESEND_COOLDOWN_SECONDS, CODE_TTL_SECONDS
 from ..login_scripts import (classify, validate_phone, validate_code,
                              PASSWORD_LOGIN_AVAILABLE)
+from .account_page_intl import AccountPageIntl
 
 
 class AccountPage(QtWidgets.QWidget):
-    def __init__(self, request, reveal, success, manual_open=None, parent=None):
+    def __init__(self, request, reveal, success, manual_open=None, parent=None,
+                 region="cn"):
         super().__init__(parent)
         self.setObjectName("TripoMaxAIAccountPage")
         self._request = request
@@ -28,18 +33,43 @@ class AccountPage(QtWidgets.QWidget):
         self._success = success
         self._manual_open = manual_open or reveal
         self.relay = LoginRelay()
+        self.region = region if region in ("cn", "ov") else "cn"
         self._disposed = False
+        self._stack = QtWidgets.QStackedWidget(self)
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self._stack)
+        self.cn_page = QtWidgets.QWidget()
+        self._stack.addWidget(self.cn_page)
+        self.intl_page = AccountPageIntl(request, reveal, success, manual_open)
+        self._stack.addWidget(self.intl_page)
         self._build()
+        self._stack.setCurrentIndex(0 if self.region == "cn" else 1)
         self._refresh()
+
+    def set_region(self, region):
+        """Switch forms when the Studio region combo changes. No network call."""
+        if region not in ("cn", "ov") or self._disposed:
+            return
+        self.region = region
+        self._stack.setCurrentIndex(0 if region == "cn" else 1)
+        self.code.clear()
+        self._dispatch(self.relay.transition("reset"))
+        self.intl_page.relay.reset()
 
     def activate(self):
         """Probe only when the user actually opens the Account tab."""
-        if self._disposed or self.relay.state != "idle":
+        if self._disposed:
+            return
+        if self.region == "ov":
+            self.intl_page.activate()
+            return
+        if self.relay.state != "idle":
             return
         self._dispatch(self.relay.transition("start"))
 
     def _build(self):
-        layout = QtWidgets.QVBoxLayout(self)
+        layout = QtWidgets.QVBoxLayout(self.cn_page)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(6)
         title = QtWidgets.QLabel("账号 · 官网登录")
@@ -107,8 +137,12 @@ class AccountPage(QtWidgets.QWidget):
         self.timer.start()
 
     def on_busy(self):
-        if not self._disposed:
-            self.state.setText("会话正忙，请稍后重试或点「重新开始」。")
+        if self._disposed:
+            return
+        if self.region == "ov":
+            self.intl_page.on_busy()
+            return
+        self.state.setText("会话正忙，请稍后重试或点「重新开始」。")
 
     def _refresh(self):
         self.state.setText(self.relay.describe())
@@ -178,8 +212,11 @@ class AccountPage(QtWidgets.QWidget):
         self._request_verify_code()
 
     def on_reply(self, action, result):
-        """Worker reply for one of the three fixed login actions."""
+        """Worker reply for one of the fixed login actions."""
         if self._disposed:
+            return
+        if self.region == "ov":
+            self.intl_page.on_reply(action, result)
             return
         kind, message = classify(result)
         events = {"session.login_probe": "probe_result",
@@ -195,6 +232,8 @@ class AccountPage(QtWidgets.QWidget):
     def on_login_confirmed(self):
         if self._disposed:
             return
+        if self.region == "ov":
+            self.intl_page.on_login_confirmed()
         self.code.clear()
         self.relay.state = "done"
         self.relay.message = "登录已确认，正在自动连接 3ds Max"
@@ -222,3 +261,4 @@ class AccountPage(QtWidgets.QWidget):
         self.timer.stop()
         self.phone.clear()
         self.code.clear()
+        self.intl_page.dispose()

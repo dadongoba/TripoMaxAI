@@ -34,7 +34,12 @@ paths += [root / "uninstall_legacy_bridge.ms", root / "uninstall_legacy_bridge.p
           root / "scripts" / "probe_login_page.py",
           root / "scripts" / "verify_login_relay.py",
           root / "verification" / "login-page-probe-0.6.2.json",
-          root / "verification" / "login-relay-static-0.6.2.json"]
+          root / "verification" / "login-relay-static-0.6.2.json",
+          root / "docs" / "DUAL-REGION-LOGIN.md",
+          root / "scripts" / "probe_login_page_intl.py",
+          root / "scripts" / "verify_dual_region_login.py",
+          root / "verification" / "login-page-probe-intl-0.6.2.json",
+          root / "verification" / "dual-region-login-static-0.6.2.json"]
 output = root / "releases"
 output.mkdir(exist_ok=True)
 bundle = output / os.environ.get("TRIPOMAXAI_BUNDLE", "TripoMaxAI-0.6.2-development.zip")

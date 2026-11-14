@@ -182,6 +182,7 @@ DECLARATIONS = {
 
 LOGIN_ACTIONS = frozenset({
     "session.login_probe", "session.login_send_code", "session.login_verify_code",
+    "session.login_password",  # OV only; implementation lives in login_scripts_intl.py
 })
 
 
