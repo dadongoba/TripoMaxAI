@@ -24,6 +24,10 @@ from ...studio_browser_transport import STUDIO_HOSTS
 
 WORKER = Path(__file__).resolve().parents[2] / "studio_worker.py"
 SRC_ROOT = WORKER.parent.parent
+# 随插件分发的纯 Python 依赖（websocket-client）。外部解释器可能什么都没装，
+# 不能假设用户机器上有 websocket-client —— 这是原版 Bridge 把 websockets
+# 整个塞进 lib/ 的原因。这里以顶层包形式注入，见 vendor/README.md。
+VENDOR_ROOT = WORKER.parent / "vendor"
 DEFAULT_TIMEOUT = 60.0
 
 # 测试可注入的 runner：fn(cmd, text, env, timeout) -> (returncode, stdout, stderr)
@@ -251,7 +255,12 @@ class WorkerBridge:
         )
         env = dict(os.environ)
         previous = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = str(SRC_ROOT) + ((os.pathsep + previous) if previous else "")
+        parts = [str(SRC_ROOT)]
+        if VENDOR_ROOT.is_dir():
+            parts.append(str(VENDOR_ROOT))
+        if previous:
+            parts.append(previous)
+        env["PYTHONPATH"] = os.pathsep.join(parts)
         env["PYTHONIOENCODING"] = "utf-8"
         code, stdout, stderr = self._runner(cmd, line + "\n", env, self.timeout)
         reply = _last_json(stdout)

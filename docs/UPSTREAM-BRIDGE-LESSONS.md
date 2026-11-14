@@ -117,8 +117,34 @@
 
 我们已有同等规则（pymxs 只在主线程），但值得补充：**任何 pymxs 派生值（目录、单位、版本）都应在主线程预热后缓存**，而不是每次现取。`resolve_data_root()` 目前用的是 QSettings，不碰 pymxs，安全。
 
-### 2.10 路径穿越与文件名规范（我们更严，保持）
+### 2.11 后台标签页会被冻结（本项目实测补充，原版只解决了「节流」）
 
+原版给隐藏的浏览器加 `ANTI_THROTTLE_FLAGS`（禁后台定时器节流、禁渲染进程降级），
+并用 30s 心跳判断客户端是否还活着。我们在真机上发现：**即使这些参数都在，
+隐藏窗口里的标签页仍会被 Chromium 冻结（Page Lifecycle frozen）**。
+
+冻结态的特征非常坑：
+
+| 检测方式 | 冻结时的结果 |
+|---|---|
+| `Runtime.evaluate("1+1")` 同步求值 | **正常返回**（所以健康检查全绿） |
+| `Runtime.evaluate` 里 `setTimeout` 50ms | **永不回调**（socket 超时） |
+| 页面内 `$request(...)` 拉资产接口 | **Promise 永不 settle** |
+| 界面表现 | 「Studio 页面未就绪 / studio 不可用」这类假阴性 |
+
+实测解法（`studio_browser_transport._ensure_active`）：
+
+```python
+Page.setWebLifecycleState({"state": "active"})   # 不需要显示窗口，毫秒级
+# 再用一个 0ms 定时器探针确认异步任务真的在跑；不通就 3s 内快速失败
+```
+
+验证记录：手动 `setWebLifecycleState('frozen')` 冻结页面后，`WorkerBridge.call('assets.list')`
+仍返回 43 条资产；冻结期间 setTimeout 探针 35s 超时，解冻后 58ms 返回。
+
+顺带解释了两次「页面看起来正常但功能全挂」的现场，包括登录门误判 manual 的深层原因。
+
+### 2.12 路径穿越与文件名规范（我们更严，保持）
 原版：`Path(str(file_id)).name`，且 `safe_id in ("", ".", "..")` 时回退 uuid；扩展名按 `fileType` **追加**而不是 `with_suffix`（模型名可能带点/空格，`with_suffix` 会截断）。
 
 我们：`safe_relative` + 重复路径检测 + 符号链接拒绝 + 单文件/总量/条目数三重上限，更严。唯一可借的是「扩展名追加而非替换」这条思路——目前 `unpack_if_zip` 不重命名文件，无此问题。

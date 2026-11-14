@@ -175,6 +175,17 @@ def main() -> int:
     version = str(caps.get("version", ""))
     check("版本号进入 M3", version.rsplit("-", 1)[-1].startswith("m3"), version)
 
+    # ---- 分发守卫：依赖必须自带 ----
+    # Max 内嵌 Python 不能 pip install，用户机器也不能假设装过 Python 包。
+    # 原版 Bridge 把 websockets 整个塞进 lib/；我们把 websocket-client 放进
+    # src/tripo_max_ai/vendor/ 并由 WorkerBridge 注入 PYTHONPATH。
+    vendor = ROOT / "src" / "tripo_max_ai" / "vendor" / "websocket"
+    check(
+        "外部解释器的依赖随插件分发（vendor/websocket）",
+        (vendor / "__init__.py").is_file() and (vendor / "LICENSE").is_file(),
+        str(vendor),
+    )
+
     # ---- M3c：面板内登录的防回归断言 ----
     # 登录是唯一会把用户输入送进官网页面的链路，四条边界都必须能被这里看到。
     login = (caps.get("features") or {}).get("login") or {}

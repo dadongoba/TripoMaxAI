@@ -8,12 +8,14 @@
 from __future__ import annotations
 
 import json
+import os
 import unittest
 from typing import Any, Dict, List, Optional
 
 from tripo_max_ai.ui.web import studio_link
 from tripo_max_ai.ui.web.commands import _map_reply_error
 from tripo_max_ai.ui.web.protocol import CommandError
+from tripo_max_ai.studio_browser_transport import StudioBrowserTransport, StudioUnavailable
 
 
 class DetectRegionTests(unittest.TestCase):
@@ -61,6 +63,44 @@ class DetectRegionTests(unittest.TestCase):
         self.assertEqual(studio_link.detect_region(9223), "ov")
 
 
+class EnsureActiveTests(unittest.TestCase):
+    """后台标签页冻结的检测与解冻（真机实测：冻结时同步 eval 仍返回，异步全挂）。"""
+
+    class _FakeWs:
+        def __init__(self, replies):
+            self.sent = []
+            self.timeouts = []
+            self._replies = list(replies)
+
+        def send(self, data):
+            self.sent.append(json.loads(data))
+
+        def recv(self):
+            if not self._replies:
+                raise RuntimeError("Connection timed out")
+            item = self._replies.pop(0)
+            if isinstance(item, BaseException):
+                raise item
+            return json.dumps(item)
+
+        def settimeout(self, value):
+            self.timeouts.append(value)
+
+    def test_unfreezes_before_probing(self):
+        ws = self._FakeWs([{"id": 0, "result": {}}, {"id": -1, "result": {"result": {"value": True}}}])
+        self.assertTrue(StudioBrowserTransport._ensure_active(ws))
+        self.assertEqual(ws.sent[0]["method"], "Page.setWebLifecycleState")
+        self.assertEqual(ws.sent[0]["params"], {"state": "active"})
+        self.assertEqual(ws.sent[1]["method"], "Runtime.evaluate")
+        self.assertIn("setTimeout", ws.sent[1]["params"]["expression"])
+
+    def test_still_frozen_fails_fast_with_clear_reason(self):
+        ws = self._FakeWs([{"id": 0, "result": {}}])
+        with self.assertRaises(StudioUnavailable) as ctx:
+            StudioBrowserTransport._ensure_active(ws)
+        self.assertIn("冻结", str(ctx.exception))
+
+
 class WorkerBridgeTests(unittest.TestCase):
     def _bridge(self, captured: Dict[str, Any], stdout: str, stderr: str = "",
                 code: int = 0, region: str = "cn") -> studio_link.WorkerBridge:
@@ -89,6 +129,20 @@ class WorkerBridgeTests(unittest.TestCase):
         self.assertEqual(sent["action"], "assets.list")
         self.assertEqual(sent["region"], "cn")
         self.assertEqual(sent["payload"], {"offset": 0, "size": 12})
+
+    def test_vendored_websocket_is_on_pythonpath(self) -> None:
+        # 原版 Bridge 的教训：不能假设目标机器装过依赖。外部解释器可能连
+        # websocket-client 都没有，所以它必须随插件走（vendor/）。
+        captured: Dict[str, Any] = {}
+        bridge = self._bridge(captured, json.dumps({"id": 1, "ok": True, "data": {}}))
+        bridge.call("assets.list", {})
+        parts = captured["env"]["PYTHONPATH"].split(os.pathsep)
+        self.assertTrue(studio_link.VENDOR_ROOT.is_dir(), "vendor 依赖目录必须随插件存在")
+        self.assertIn(str(studio_link.VENDOR_ROOT), parts)
+        self.assertTrue(
+            (studio_link.VENDOR_ROOT / "websocket" / "__init__.py").is_file(),
+            "vendor/websocket 必须真的存在，否则到了用户机器上整条链路不可用",
+        )
 
     def test_pythonpath_points_at_src(self) -> None:
         captured: Dict[str, Any] = {}

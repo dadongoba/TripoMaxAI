@@ -129,8 +129,16 @@ def install():
         raise RuntimeError("TripoMaxAI requires 3ds Max 2024 / Python 3.10 or newer.")
     import pymxs
     rt = pymxs.runtime
-    if int(rt.maxVersion()[0]) < 26000:
+    build = int(rt.maxVersion()[0])
+    if build < 26000:
         raise RuntimeError("TripoMaxAI requires 3ds Max 2024 or newer.")
+    if build >= 27000:
+        # 2025+ 的 menuMan 是静默 stub：菜单不出现也不报错，插件等于没有入口。
+        # 与其让用户以为装好了，不如在这里直说。
+        raise RuntimeError(
+            "TripoMaxAI 目前只支持 3ds Max 2024：build %d 需要 CUI 菜单后端（尚未实现）。"
+            "请改用 3ds Max 2024。" % build
+        )
     project = Path(__file__).resolve().parent
     source = project / "src" / "tripo_max_ai"
     if not (source / "__init__.py").is_file():

@@ -237,6 +237,42 @@ class StudioBrowserTransport:
             login_scripts_intl.declaration_for(action),
             login_scripts_intl.argument_for(action, payload), host)
 
+    @staticmethod
+    def _ensure_active(w, budget=3.0):
+        """解冻标签页，并确认页面的异步任务真的在跑。
+
+        **为什么必须做**：隐藏窗口（插件自己的后台 Edge）里的 Chromium 会把标签页
+        冻结（Page Lifecycle frozen）。冻结后同步 ``Runtime.evaluate`` 仍能返回，
+        于是所有健康检查都显示"页面正常"；但 ``setTimeout`` / ``fetch`` 的 Promise
+        永远不 settle —— assets.list、发码、导出全部挂死到 socket 超时，界面表现为
+        「Studio 页面未就绪」这类假阴性。
+
+        ``Page.setWebLifecycleState('active')`` 不需要显示窗口，毫秒级。先解冻再用
+        一个 0ms 定时器探针验证：探针不通就快速失败（约 3s），不要干等 35s。
+        """
+        probe = "(async()=>{await new Promise(r=>setTimeout(r,0));return true})()"
+        for attempt in (1, 2):
+            try:
+                w.send(json.dumps({'id': 0, 'method': 'Page.setWebLifecycleState',
+                                   'params': {'state': 'active'}}))
+            except Exception:
+                pass
+            try:
+                w.settimeout(budget)
+                w.send(json.dumps({'id': -1, 'method': 'Runtime.evaluate',
+                                   'params': {'expression': probe, 'returnByValue': True,
+                                              'awaitPromise': True, 'timeout': int(budget * 1000)}}))
+                while True:
+                    msg = json.loads(w.recv())
+                    if msg.get('id') == -1:
+                        return True
+            except Exception:
+                if attempt == 2:
+                    raise StudioUnavailable(
+                        "Studio 页面处于冻结状态（后台标签页被浏览器挂起），已尝试唤醒仍无响应"
+                    ) from None
+        return False
+
     def _call_with_arguments(self, declaration, value, host, timeout_ms=30000):
         """Runtime.callFunctionOn with arguments: no value enters JS source."""
         values = list(value) if isinstance(value, (list, tuple)) else [value]
@@ -259,6 +295,8 @@ class StudioBrowserTransport:
                 timeout=timeout_ms / 1000 + 5, suppress_origin=True,
                 http_no_proxy=['localhost', '127.0.0.1'])
             try:
+                self._ensure_active(w)
+                w.settimeout(timeout_ms / 1000 + 5)
                 def call(identifier, method, params):
                     w.send(json.dumps({'id': identifier, 'method': method, 'params': params}))
                     while True:
@@ -305,6 +343,8 @@ class StudioBrowserTransport:
                 raise StudioUnavailable("仅允许连接指定本机 CDP 端口")
             w=websocket.create_connection(pages[0]['webSocketDebuggerUrl'],timeout=timeout_ms/1000+5,suppress_origin=True,http_no_proxy=['localhost','127.0.0.1'])
             try:
+                self._ensure_active(w)
+                w.settimeout(timeout_ms/1000+5)
                 w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':expression,'returnByValue':True,'awaitPromise':True,'timeout':timeout_ms}}))
                 while True:
                     msg=json.loads(w.recv())

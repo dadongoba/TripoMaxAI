@@ -12,6 +12,29 @@ from pathlib import Path
 from .artifacts import file_hash
 from .domain import Target, WorkflowError, StaleTarget, canonical
 
+# 3ds Max build 号：26000 = 2024，27000 = 2025（见原版 utils/version_compat.py）。
+MIN_MAX_BUILD = 26000
+MAX_MAX_BUILD = 26999
+
+
+def check_max_build(build: int) -> None:
+    """显式版本闸门。
+
+    2025+ 不是「还没测」，而是**已知不可用**：Max 2025 起 ``menuMan`` 变成静默
+    stub（调用不报错、菜单不出现），而 ``menu_persistence`` 只有 menuMan 后端。
+    宁可安装时就明确拒绝，也不要让用户拿到一个「装成功但打不开面板」的插件。
+    补上 CUI 菜单后端（``#cuiRegisterMenus`` + CuiMenuMgr）后才能放开上限。
+    """
+    if build < MIN_MAX_BUILD:
+        raise WorkflowError(
+            "TripoMaxAI 当前要求 3ds Max 2024（build %d）或更新版本" % MIN_MAX_BUILD
+        )
+    if build > MAX_MAX_BUILD:
+        raise WorkflowError(
+            "TripoMaxAI 目前只支持 3ds Max 2024：build %d 需要 CUI 菜单后端，尚未实现。"
+            "请不要在这个版本上使用本插件" % build
+        )
+
 
 class MaxHost:
     def __init__(self):
@@ -25,9 +48,16 @@ class MaxHost:
         self._callbacks = []
         self._subscribe()
         version = int(self.rt.maxVersion()[0])
-        if version < 26000 or sys.version_info < (3, 10):
+        if sys.version_info < (3, 10):
             self.close()
-            raise WorkflowError("TripoMaxAI 当前要求 3ds Max 2024 / Python 3.10 或更新版本")
+            raise WorkflowError(
+                "TripoMaxAI 要求 Python 3.10 或更新版本（当前 %s）" % sys.version.split()[0]
+            )
+        try:
+            check_max_build(version)
+        except WorkflowError:
+            self.close()
+            raise
         self.info = {"maxBuild": version, "python": sys.version.split()[0], "sceneCallbacks": list(self._callbacks)}
 
     def assert_main(self):
