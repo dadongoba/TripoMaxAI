@@ -1,38 +1,235 @@
-"""action 白名单与路由。
+"""action 白名单、路由、job 通道与资产只读服务。
 
-M0 只实现 app.ping / app.capabilities；其余 action 待各里程碑加进来。
-任何 handler 都不得直接触碰 pymxs —— 场景操作走 panel 的 MainThreadInvoker（后续里程碑）。
+三条硬规则（M1 定死，后续里程碑不得绕过）：
+1. **白名单即权限**：不在 ``_handlers`` 里的 action 一律 ``E_BAD_ACTION``，
+   前端拿不到任何未登记的入口。
+2. **慢动作不许占主线程**：CDP 往返、生成任务都标 ``slow=True``，dispatch 立刻
+   返回 ``jobId``，结果经事件通道回推。Qt 主线程被卡住 = Max 卡死。
+3. **只读零付费**：``assets.list`` 只走 Studio 会话的读取端点，不出现在
+   ``mutating`` 集合里；``app.capabilities`` 会把 ``paidActions: []`` 明示给前端。
 """
 from __future__ import annotations
 
 import sys
 import threading
 import time
-from typing import Any, Callable, Dict
+import uuid
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, List, Optional
 
 from ... import __version__
-from .protocol import CommandError, ensure_payload, envelope_ok, now_iso
+from .protocol import (
+    EVENT_NAMES,
+    CommandError,
+    ensure_payload,
+    envelope_job,
+    envelope_ok,
+    event,
+    now_iso,
+    pick_enum,
+    pick_int,
+    reject_unknown,
+)
 
 Handler = Callable[[Dict[str, Any]], Any]
+Emitter = Callable[[str, Any], None]
+
+# 与数据层共用同一份枚举，避免两处各写一套导致前端筛出空列表。
+ASSET_TYPES = ("all", "rigged", "smart_mesh", "textured", "untextured")
+ASSET_FILTERS = ("mine", "collected")
+MAX_PAGE_SIZE = 20
+JOB_HISTORY = 40
+
+
+@dataclass(frozen=True)
+class ActionSpec:
+    handler: Handler
+    slow: bool = False  # True 走 job 通道
+    mutating: bool = False  # True 才可能产生付费/写操作
+
+
+# ---- 资产服务 ------------------------------------------------------
+
+
+class AssetsService:
+    """只读资产来源：包一层现有 Studio 会话（CDP），不新建任何浏览器。"""
+
+    def __init__(
+        self,
+        region: str = "cn",
+        port: int = 9223,
+        channel_factory: Optional[Callable[[], Any]] = None,
+    ) -> None:
+        self.region = region
+        self.port = int(port)
+        self._factory = channel_factory
+        self._channel: Any = None
+        self._lock = threading.Lock()
+
+    def _get_channel(self) -> Any:
+        with self._lock:
+            if self._channel is not None:
+                return self._channel
+            if self._factory is not None:
+                self._channel = self._factory()
+                return self._channel
+            # 延迟导入：Max 外的契约单测不该被 CDP/websocket 依赖拖住。
+            from ...studio_browser_transport import (
+                StudioUnavailable,
+                create_readonly_studio_channel,
+            )
+
+            try:
+                self._channel = create_readonly_studio_channel(
+                    port=self.port, region=self.region
+                )
+            except StudioUnavailable as exc:
+                raise CommandError("E_STUDIO_UNAVAILABLE", str(exc)) from None
+            except ValueError as exc:
+                raise CommandError("E_BAD_PAYLOAD", str(exc)) from None
+            return self._channel
+
+    def list_assets(
+        self,
+        offset: int,
+        size: int,
+        asset_type: str,
+        asset_filter: str,
+    ) -> Dict[str, Any]:
+        channel = self._get_channel()
+        try:
+            reply = channel.call(
+                "assets.list",
+                {"offset": offset, "size": size, "type": asset_type, "asset_type": asset_filter},
+            )
+        except CommandError:
+            raise
+        except BaseException as exc:  # noqa: BLE001 - 数据层异常统一折成契约错误
+            raise CommandError("E_STUDIO_UNAVAILABLE", _brief(exc), retryable=True) from None
+
+        reply = reply if isinstance(reply, dict) else {}
+        if not reply.get("ok"):
+            raise _map_reply_error(reply)
+        data = reply.get("data")
+        if not isinstance(data, dict) or not isinstance(data.get("projects"), list):
+            raise CommandError(
+                "E_STUDIO_UNAVAILABLE", "Studio 返回结构不符合预期", retryable=True
+            )
+        return _normalize_assets(data, offset, size)
+
+
+def _brief(exc: BaseException) -> str:
+    text = str(exc).strip() or exc.__class__.__name__
+    return text[:300]
+
+
+def _map_reply_error(reply: Dict[str, Any]) -> CommandError:
+    code = str(reply.get("error") or "unknown")
+    if code in ("authentication_or_permission_required", "not_logged_in"):
+        return CommandError("E_NOT_LOGGED_IN", "Studio 会话需要重新登录")
+    if code == "wrong_region":
+        return CommandError(
+            "E_STUDIO_UNAVAILABLE", "当前 Studio 页面与所选区域不一致", retryable=True
+        )
+    if code in ("page_not_ready", "client_unavailable"):
+        return CommandError("E_STUDIO_UNAVAILABLE", "Studio 页面尚未就绪", retryable=True)
+    if code == "response_schema_changed":
+        return CommandError(
+            "E_STUDIO_UNAVAILABLE", "Studio 返回结构变化，需更新数据层脚本", retryable=True
+        )
+    return CommandError("E_STUDIO_UNAVAILABLE", "Studio 调用失败：%s" % code, retryable=True)
+
+
+def _normalize_assets(data: Dict[str, Any], offset: int, size: int) -> Dict[str, Any]:
+    raw = data.get("projects") or []
+    items: List[Dict[str, Any]] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        project_id = str(entry.get("project_id") or "")
+        flags = entry.get("flags") if isinstance(entry.get("flags"), dict) else {}
+        items.append(
+            {
+                "projectId": project_id,
+                "shortId": project_id[:8],
+                "name": str(entry.get("name") or "") or "(未命名)",
+                "isOwner": entry.get("is_owner"),
+                "status": str(entry.get("status") or ""),
+                "type": str(entry.get("type") or ""),
+                "rigType": str(entry.get("rig_type") or ""),
+                "flags": {
+                    "rigged": flags.get("rigged"),
+                    "segmented": flags.get("segmented"),
+                    "textured": flags.get("textured"),
+                    "smartMesh": flags.get("smart_mesh"),
+                },
+            }
+        )
+    total = data.get("total")
+    total = total if isinstance(total, int) and total >= 0 else None
+    has_more = None if total is None else (offset + len(items)) < total
+    return {
+        "items": items,
+        "offset": offset,
+        "size": size,
+        "total": total,
+        "maxAssets": data.get("max_assets"),
+        "hasMore": has_more,
+        "source": "studio-session",
+        "readOnly": True,
+    }
+
+
+# ---- 路由 ----------------------------------------------------------
 
 
 class CommandRouter:
-    def __init__(self, service: Any = None, region: str = "cn", backend: str = "web") -> None:
+    def __init__(
+        self,
+        service: Any = None,
+        region: str = "cn",
+        backend: str = "web",
+        emit: Optional[Emitter] = None,
+        runner: Optional[Callable[[Callable[[], None]], None]] = None,
+    ) -> None:
         self._service = service
         self._region = region
         self._backend = backend
+        self._emit = emit or (lambda name, payload: None)
+        self._runner = runner or _run_in_thread
         self._started_at = time.time()
+        self._lock = threading.Lock()
+        self._jobs: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
         self.last_action = ""
         self.last_thread = ""
+        self.last_event = ""
         self.call_count = 0
-        self._handlers: Dict[str, Handler] = {
-            "app.ping": self._app_ping,
-            "app.capabilities": self._app_capabilities,
-        }
+        self._handlers: Dict[str, ActionSpec] = {}
+        self._register("app.ping", self._app_ping)
+        self._register("app.capabilities", self._app_capabilities)
+        self._register("app.job", self._app_job)
+        self._register("assets.list", self._assets_list, slow=True)
+
+    # ---- registry -------------------------------------------------
+
+    def set_emitter(self, emit: Optional[Emitter]) -> None:
+        """允许容器（Qt 面板）在路由构造之后接管事件出口。"""
+        self._emit = emit or (lambda name, payload: None)
+
+    def _register(self, action: str, handler: Handler, slow: bool = False,
+                  mutating: bool = False) -> None:
+        self._handlers[action] = ActionSpec(handler=handler, slow=slow, mutating=mutating)
 
     @property
-    def actions(self):
+    def actions(self) -> List[str]:
         return sorted(self._handlers)
+
+    @property
+    def mutating_actions(self) -> List[str]:
+        return sorted(a for a, spec in self._handlers.items() if spec.mutating)
+
+    # ---- dispatch -------------------------------------------------
 
     def dispatch(self, action: Any, payload: Any = None) -> Dict[str, Any]:
         """永不抛异常：任何失败都折成错误信封，保证 JS 侧总能拿到结构。"""
@@ -43,10 +240,15 @@ class CommandRouter:
             threading.get_ident(),
         )
         try:
-            handler = self._handlers.get(self.last_action)
-            if handler is None:
+            spec = self._handlers.get(self.last_action)
+            if spec is None:
                 raise CommandError("E_BAD_ACTION", "不支持的 action: %r" % self.last_action)
-            return envelope_ok(handler(ensure_payload(payload)))
+            data = ensure_payload(payload)
+            if not spec.slow:
+                return envelope_ok(spec.handler(data))
+            job_id = self._new_job(self.last_action)
+            self._runner(lambda: self._run_job(job_id, self.last_action, spec, data))
+            return envelope_job(job_id, action=self.last_action)
         except CommandError as exc:
             return exc.to_envelope()
         except BaseException as exc:  # noqa: BLE001 - 契约要求兜住一切
@@ -59,6 +261,75 @@ class CommandRouter:
                 },
             }
 
+    # ---- job 通道 -------------------------------------------------
+
+    def _new_job(self, action: str) -> str:
+        job_id = uuid.uuid4().hex[:12]
+        with self._lock:
+            self._jobs[job_id] = {
+                "jobId": job_id,
+                "action": action,
+                "state": "queued",
+                "queuedAt": now_iso(),
+                "thread": "",
+            }
+            while len(self._jobs) > JOB_HISTORY:
+                self._jobs.popitem(last=False)
+        return job_id
+
+    def _run_job(self, job_id: str, action: str, spec: ActionSpec,
+                 payload: Dict[str, Any]) -> None:
+        record = self._jobs.get(job_id)
+        if record is not None:
+            record["state"] = "running"
+            record["thread"] = "%s#%s" % (
+                threading.current_thread().name,
+                threading.get_ident(),
+            )
+        try:
+            data = spec.handler(payload)
+        except CommandError as exc:
+            self._finish_job(job_id, action, record, error=exc.to_envelope()["error"])
+            return
+        except BaseException as exc:  # noqa: BLE001
+            self._finish_job(
+                job_id,
+                action,
+                record,
+                error={"code": "E_INTERNAL", "message": str(exc)[:500], "retryable": False},
+            )
+            return
+        self._finish_job(job_id, action, record, data=data)
+
+    def _finish_job(self, job_id: str, action: str, record: Optional[Dict[str, Any]],
+                    data: Any = None, error: Optional[Dict[str, Any]] = None) -> None:
+        state = "failed" if error else "done"
+        if record is not None:
+            record["state"] = state
+            record["finishedAt"] = now_iso()
+            if error:
+                record["error"] = error
+        if error:
+            self._emit_event(
+                "job.error",
+                {"jobId": job_id, "action": action, "error": error},
+            )
+        else:
+            self._emit_event("job.result", {"jobId": job_id, "action": action, "data": data})
+
+    def _emit_event(self, name: str, payload: Any) -> None:
+        try:
+            self.last_event = name
+            self._emit(name, payload)
+        except BaseException as exc:  # noqa: BLE001 - 推送失败不能影响业务结果
+            print("[TripoMaxAI][web] 事件推送失败 %s: %s" % (name, exc))
+
+    def job_state(self, job_id: str) -> Dict[str, Any]:
+        record = self._jobs.get(job_id)
+        if record is None:
+            raise CommandError("E_BAD_PAYLOAD", "未知的 jobId: %s" % job_id)
+        return dict(record)
+
     # ---- handlers -------------------------------------------------
 
     def _app_ping(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -69,22 +340,53 @@ class CommandRouter:
             "thread": self.last_thread,
             "uptimeSec": round(time.time() - self._started_at, 1),
             "calls": self.call_count,
+            "jobs": len(self._jobs),
         }
 
     def _app_capabilities(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         return {
-            "version": __version__ + "-m0",
+            "version": __version__ + "-m1",
             "backend": self._backend,
             "region": self._region,
             "maxVersion": self._max_version(),
             "actions": self.actions,
+            "mutating": self.mutating_actions,
+            "events": sorted(EVENT_NAMES),
             "features": {
                 "handshake": "ready-counter",
                 "dockMarginsPx": 8,
                 "nativePanelFallback": True,
                 "dataLayer": "studio-headless-session",
+                "jobs": True,
+                "assetPaging": {"defaultSize": 12, "maxSize": MAX_PAGE_SIZE},
+                "paidActions": [],
             },
         }
+
+    def _app_job(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        job_id = payload.get("jobId")
+        if not isinstance(job_id, str) or not job_id:
+            raise CommandError("E_BAD_PAYLOAD", "缺少 jobId")
+        return self.job_state(job_id)
+
+    def _assets_list(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        reject_unknown(payload, ("offset", "size", "assetType", "assetFilter"))
+        offset = pick_int(payload, "offset", 0, 1_000_000, 0)
+        size = pick_int(payload, "size", 1, MAX_PAGE_SIZE, 12)
+        asset_type = pick_enum(payload, "assetType", ASSET_TYPES, "all")
+        asset_filter = pick_enum(payload, "assetFilter", ASSET_FILTERS, "mine")
+        service = self._service
+        if service is None:
+            raise CommandError(
+                "E_NOT_LOGGED_IN", "没有可用的 Studio 会话：先在 Studio 模式登录"
+            )
+        result = service.list_assets(
+            offset=offset, size=size, asset_type=asset_type, asset_filter=asset_filter
+        )
+        if not isinstance(result, dict):
+            raise CommandError("E_INTERNAL", "资产服务返回了非对象结果")
+        result.setdefault("requestedAt", now_iso())
+        return result
 
     def _max_version(self):
         try:
@@ -93,3 +395,15 @@ class CommandRouter:
             return str(rt.maxVersion())
         except BaseException:
             return None
+
+
+def _run_in_thread(task: Callable[[], None]) -> None:
+    thread = threading.Thread(
+        target=task, name="TripoMaxAIJob", daemon=True
+    )
+    thread.start()
+
+
+def make_event(name: str, payload: Any = None) -> Dict[str, Any]:
+    """给外部调用方留的便捷入口（panel 推事件时复用同一形状）。"""
+    return event(name, payload)

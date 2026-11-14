@@ -23,13 +23,15 @@ from auroraview import QtWebView
 from qtpy import QtCore, QtWidgets
 
 from .asset_server import AssetServer
-from .commands import CommandRouter
+from .commands import AssetsService, CommandRouter
 
 PANEL_TITLE = "TripoMaxAI (Web M0)"
 # M5 切换为主面板时改为 TripoMaxAI_Dock（与原生面板同名，二者互斥）
 OBJECT_NAME = "TripoMaxAI_WebDock"
 POLL_MS = 120
 READY_TIMEOUT_MS = 8000
+# job 结果从 worker 线程回推时，经 Qt 队列连接落到主线程再 eval_js（M1）
+_EMIT_JS = "window.__tripo && window.__tripo.emit && window.__tripo.emit(%s, %s)"
 
 _HOST_READY_JS = "window.__tripo && window.__tripo.hostReady && window.__tripo.hostReady()"
 
@@ -60,6 +62,33 @@ class _HostApi:
         return self._panel.dispatch(action, payload)
 
 
+class _EventBus(QtCore.QObject):
+    """worker 线程 → Qt 主线程的单向通道。
+
+    job 结果在 TripoMaxAIJob 线程里产生，而 eval_js 只能在主线程调；
+    信号用 QueuedConnection 自动跨线程投递，这里不直接碰 webview。
+    """
+
+    # qtpy 统一为 Signal：PySide2（Max 内）与 PyQt5（Max 外）都可用，
+    # 不要写 pyqtSignal，PySide2 下没有这个名字。
+    event = QtCore.Signal(str, object)
+
+
+def _studio_prefs() -> Dict[str, Any]:
+    """复用原生面板的 QSettings，保证 web 面板与 Studio 模式看同一个会话。"""
+    prefs = {"region": "cn", "port": 9223}
+    try:
+        settings = QtCore.QSettings("TripoMaxAI", "Workspace")
+        region = str(settings.value("studioSessionRegion", "cn") or "cn")
+        if region in ("cn", "ov"):
+            prefs["region"] = region
+        prefs["port"] = int(settings.value("studioSessionPort", 9223) or 9223)
+    except BaseException as exc:  # noqa: BLE001 - 读不到就用默认值，面板不该因此起不来
+        print("[TripoMaxAI][web] 读取 Studio 偏好失败: %s" % exc)
+    return prefs
+
+
+
 class WebPanel(QtWidgets.QDockWidget):
     def __init__(
         self,
@@ -71,7 +100,21 @@ class WebPanel(QtWidgets.QDockWidget):
         self.setObjectName(OBJECT_NAME)
         self.setAllowedAreas(QtCore.Qt.AllDockWidgetAreas)
 
-        self._router = router or CommandRouter()
+        self._prefs = _studio_prefs()
+        self._bus = _EventBus()
+        self._bus.event.connect(self._push_event, QtCore.Qt.QueuedConnection)
+        self._service = (
+            None
+            if router is not None
+            else AssetsService(region=self._prefs["region"], port=self._prefs["port"])
+        )
+        self._router = router or CommandRouter(
+            service=self._service,
+            region=self._prefs["region"],
+            emit=self._emit_event,
+        )
+        if router is not None and hasattr(router, "set_emitter"):
+            router.set_emitter(self._emit_event)
         self._dev_url = (dev_url or os.environ.get("TRIPOMAX_WEB_URL") or "").strip()
         self._boot = uuid.uuid4().hex
         self._bound = 0
@@ -92,6 +135,9 @@ class WebPanel(QtWidgets.QDockWidget):
             "capabilitiesAck": False,
             "callbackThread": "",
             "lastAction": "",
+            "lastEvent": "",
+            "region": self._prefs["region"],
+            "studioPort": self._prefs["port"],
             "actions": self._router.actions,
             "stages": {},
             "errors": [],
@@ -213,6 +259,9 @@ class WebPanel(QtWidgets.QDockWidget):
         envelope = self._router.dispatch(action, payload)
         self._status["lastAction"] = self._router.last_action
         self._status["callbackThread"] = self._router.last_thread
+        if envelope.get("jobId"):
+            self._status["lastJobId"] = envelope["jobId"]
+            self._stage("job_queued", jobId=envelope["jobId"], action=self._router.last_action)
         if action == "app.capabilities" and envelope.get("ok"):
             self._status["capabilitiesAck"] = True
             self._stage("capabilities_ack", thread=self._router.last_thread)
@@ -224,6 +273,36 @@ class WebPanel(QtWidgets.QDockWidget):
             )
         self._flush()
         return envelope
+
+    # ---- 事件通道（M1）--------------------------------------------
+
+    def _emit_event(self, name: str, payload: Any) -> None:
+        """可从任意线程调用：只发信号，真正的 JS 推送在主线程做。"""
+        self._bus.event.emit(str(name), payload)
+
+    def _push_event(self, name: str, payload: Any) -> None:
+        if self._disposed:
+            return
+        try:
+            script = _EMIT_JS % (
+                json.dumps(name, ensure_ascii=True),
+                json.dumps(payload, ensure_ascii=True, default=str),
+            )
+            self.webview.eval_js(script)
+            self._status["lastEvent"] = name
+            if name in ("job.result", "job.error"):
+                job_id = (payload or {}).get("jobId") if isinstance(payload, dict) else None
+                self._jobs_done = getattr(self, "_jobs_done", 0) + 1
+                self._status["jobsDone"] = self._jobs_done
+                if job_id:
+                    try:
+                        self._status["lastJob"] = self._router.job_state(str(job_id))
+                    except BaseException:
+                        self._status["lastJob"] = {"jobId": str(job_id), "state": "unknown"}
+            self._stage("event_pushed", name=name)
+            self._flush()
+        except BaseException as exc:  # noqa: BLE001
+            self._error("event_push", exc)
 
     # ---- lifecycle ------------------------------------------------
 
@@ -241,8 +320,9 @@ class WebPanel(QtWidgets.QDockWidget):
 
     # ---- status file ----------------------------------------------
 
-    def _stage(self, name: str, fatal: bool = False, **data: Any) -> None:
-        self._status["stages"][name] = {
+    def _stage(self, stage_name: str, fatal: bool = False, **data: Any) -> None:
+        # 形参不能叫 name：调用方常带 name=... 的业务数据（事件名），会撞名。
+        self._status["stages"][stage_name] = {
             "at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
             "ok": not fatal,
             **data,

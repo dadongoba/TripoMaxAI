@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { NButton, NCard, NDivider, NSpace, NTag, useMessage } from 'naive-ui'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { NButton, NCard, NDivider, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui'
 import { invoke, isHostReady, onHostEvent, onHostReady } from './host/bridge'
+import AssetList from './AssetList.vue'
 
 interface Capabilities {
   version: string
@@ -9,6 +10,8 @@ interface Capabilities {
   region: string
   maxVersion: string | null
   actions: string[]
+  mutating: string[]
+  events: string[]
   features: Record<string, unknown>
 }
 
@@ -21,14 +24,42 @@ interface PingResult {
 
 const message = useMessage()
 const ready = ref(isHostReady())
+const degraded = ref(false)
 const loading = ref(false)
 const caps = ref<Capabilities | null>(null)
 const pingMs = ref<number | null>(null)
-const lastError = ref<string>('')
+const lastError = ref('')
 const events = ref<string[]>([])
 const disposers: Array<() => void> = []
+const activeTab = ref<'overview' | 'assets'>('assets')
 
-const version = ref('M0')
+const version = ref('M1')
+let degradeTimer: ReturnType<typeof setTimeout> | undefined
+
+// 握手超时（不是"还没好"，而是"不会好了"）：给一条自救路径而不是干等。
+const DEGRADE_MS = 8000
+
+const paidActionCount = computed(() => {
+  const value = caps.value?.features?.paidActions
+  return Array.isArray(value) ? value.length : 0
+})
+
+function reloadPanel() {
+  window.location.reload()
+}
+
+function markReady() {
+  ready.value = true
+  degraded.value = false
+  if (degradeTimer) clearTimeout(degradeTimer)
+}
+
+function describe(err: unknown): string {
+  const e = err as { code?: string; message?: string }
+  const code = e?.code ?? 'E_INTERNAL'
+  if (code === 'E_BRIDGE_MISSING') return 'E_BRIDGE_MISSING · 宿主桥未就绪，刷新面板重试'
+  return `${code} · ${e?.message ?? String(err)}`
+}
 
 async function loadCapabilities() {
   loading.value = true
@@ -38,7 +69,7 @@ async function loadCapabilities() {
     version.value = data.version
     lastError.value = ''
   } catch (err) {
-    lastError.value = err instanceof Error ? `${(err as any).code ?? 'E_INTERNAL'} · ${err.message}` : String(err)
+    lastError.value = describe(err)
   } finally {
     loading.value = false
   }
@@ -53,7 +84,7 @@ async function ping() {
     lastError.value = ''
     message.success(`pong · ${pingMs.value}ms · ${res.thread}`)
   } catch (err) {
-    lastError.value = err instanceof Error ? `${(err as any).code ?? 'E_INTERNAL'} · ${err.message}` : String(err)
+    lastError.value = describe(err)
   } finally {
     loading.value = false
   }
@@ -62,19 +93,42 @@ async function ping() {
 onMounted(() => {
   disposers.push(
     onHostReady(() => {
-      ready.value = true
+      markReady()
       void loadCapabilities()
     }),
   )
   disposers.push(
-    onHostEvent('host.notice', (payload) => {
+    onHostEvent('job.result', (payload) => {
+      const msg = payload as { action?: string; data?: { items?: unknown[] } }
+      if (msg?.action !== 'assets.list') return
+      events.value = [
+        `job.result · ${msg.action} · ${(msg.data?.items ?? []).length} 条`,
+        ...events.value,
+      ].slice(0, 8)
+    }),
+  )
+  disposers.push(
+    onHostEvent('job.error', (payload) => {
+      const msg = payload as { action?: string; error?: { code?: string } }
+      events.value = [`job.error · ${msg?.action} · ${msg?.error?.code}`, ...events.value].slice(0, 8)
+    }),
+  )
+  disposers.push(
+    onHostEvent('app.notice', (payload) => {
       events.value = [`notice · ${JSON.stringify(payload)}`, ...events.value].slice(0, 8)
     }),
   )
-  if (ready.value) void loadCapabilities()
+  if (ready.value) {
+    void loadCapabilities()
+  } else {
+    degradeTimer = setTimeout(() => {
+      if (!ready.value) degraded.value = true
+    }, DEGRADE_MS)
+  }
 })
 
 onUnmounted(() => {
+  if (degradeTimer) clearTimeout(degradeTimer)
   for (const dispose of disposers) dispose()
 })
 </script>
@@ -86,61 +140,84 @@ onUnmounted(() => {
         <span class="dot" :class="ready ? 'dot--ok' : 'dot--wait'" />
         <span class="panel__name">TripoMaxAI</span>
         <n-tag size="small" :bordered="false" :type="ready ? 'success' : 'warning'">
-          {{ ready ? '宿主已连接' : '等待握手' }}
+          {{ ready ? '宿主已连接' : degraded ? '握手失败' : '等待握手' }}
         </n-tag>
       </div>
       <n-tag size="small" :bordered="false">{{ version }}</n-tag>
     </header>
 
-    <n-card size="small" class="panel__card">
-      <div class="kv">
-        <span class="kv__k">后端</span>
-        <span class="kv__v">{{ caps?.backend ?? '—' }}</span>
-      </div>
-      <div class="kv">
-        <span class="kv__k">区域</span>
-        <span class="kv__v">{{ caps?.region ?? '—' }}</span>
-      </div>
-      <div class="kv">
-        <span class="kv__k">Max 版本</span>
-        <span class="kv__v">{{ caps?.maxVersion ?? '—' }}</span>
-      </div>
-      <div class="kv">
-        <span class="kv__k">往返</span>
-        <span class="kv__v">{{ pingMs === null ? '—' : `${pingMs} ms` }}</span>
-      </div>
-    </n-card>
-
-    <n-space :size="8" class="panel__actions">
-      <n-button size="small" type="primary" :loading="loading" :disabled="!ready" @click="ping">
-        Ping 宿主
-      </n-button>
-      <n-button size="small" :loading="loading" :disabled="!ready" @click="loadCapabilities">
-        刷新能力表
-      </n-button>
-    </n-space>
-
-    <p v-if="lastError" class="panel__error">{{ lastError }}</p>
-
-    <n-divider style="margin: 12px 0" />
-
-    <section class="panel__section">
-      <h3 class="panel__h3">可用 action</h3>
-      <n-space :size="4">
-        <n-tag v-for="action in caps?.actions ?? []" :key="action" size="small" :bordered="false">
-          {{ action }}
-        </n-tag>
-        <span v-if="!caps" class="panel__muted">握手后加载</span>
+    <div v-if="degraded" class="degrade">
+      <p class="degrade__title">宿主没有响应（8 秒内未完成握手）</p>
+      <p class="degrade__body">
+        通常是前端产物缺失、页面脚本报错，或面板被重复创建。先重载本页；仍失败则到「概览」看诊断信息。
+      </p>
+      <n-space :size="6">
+        <n-button size="tiny" type="primary" @click="reloadPanel">重载面板</n-button>
+        <n-button size="tiny" @click="activeTab = 'overview'">看诊断信息</n-button>
       </n-space>
-    </section>
+    </div>
 
-    <section v-if="events.length" class="panel__section">
-      <h3 class="panel__h3">事件</h3>
-      <pre class="panel__log">{{ events.join('\n') }}</pre>
-    </section>
+    <n-tabs v-model:value="activeTab" type="line" size="small" animated>
+      <n-tab-pane name="assets" tab="资产">
+        <asset-list />
+      </n-tab-pane>
+
+      <n-tab-pane name="overview" tab="概览">
+        <n-card size="small" class="panel__card">
+          <div class="kv">
+            <span class="kv__k">后端</span>
+            <span class="kv__v">{{ caps?.backend ?? '—' }}</span>
+          </div>
+          <div class="kv">
+            <span class="kv__k">区域</span>
+            <span class="kv__v">{{ caps?.region ?? '—' }}</span>
+          </div>
+          <div class="kv">
+            <span class="kv__k">Max 版本</span>
+            <span class="kv__v">{{ caps?.maxVersion ?? '—' }}</span>
+          </div>
+          <div class="kv">
+            <span class="kv__k">往返</span>
+            <span class="kv__v">{{ pingMs === null ? '—' : `${pingMs} ms` }}</span>
+          </div>
+          <div class="kv">
+            <span class="kv__k">付费 action</span>
+            <span class="kv__v">{{ paidActionCount }} 个</span>
+          </div>
+        </n-card>
+
+        <n-space :size="8" class="panel__actions">
+          <n-button size="small" type="primary" :loading="loading" :disabled="!ready" @click="ping">
+            Ping 宿主
+          </n-button>
+          <n-button size="small" :loading="loading" :disabled="!ready" @click="loadCapabilities">
+            刷新能力表
+          </n-button>
+        </n-space>
+
+        <p v-if="lastError" class="panel__error">{{ lastError }}</p>
+
+        <n-divider style="margin: 12px 0" />
+
+        <section class="panel__section">
+          <h3 class="panel__h3">可用 action</h3>
+          <n-space :size="4">
+            <n-tag v-for="action in caps?.actions ?? []" :key="action" size="small" :bordered="false">
+              {{ action }}
+            </n-tag>
+            <span v-if="!caps" class="panel__muted">握手后加载</span>
+          </n-space>
+        </section>
+
+        <section v-if="events.length" class="panel__section">
+          <h3 class="panel__h3">事件</h3>
+          <pre class="panel__log">{{ events.join('\n') }}</pre>
+        </section>
+      </n-tab-pane>
+    </n-tabs>
 
     <footer class="panel__foot">
-      M0 骨架 · 自建前端 / auroraview 容器 / Studio 数据层
+      M1 契约层 · M2 只读资产 · 自建前端 / auroraview 容器 / Studio 数据层
     </footer>
   </div>
 </template>
@@ -153,6 +230,8 @@ onUnmounted(() => {
   min-height: 100vh;
   box-sizing: border-box;
   background: #f7f8fa;
+  display: flex;
+  flex-direction: column;
 }
 
 .panel__head {
@@ -160,7 +239,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .panel__brand {
@@ -187,6 +266,28 @@ onUnmounted(() => {
 
 .dot--wait {
   background: #f0a020;
+}
+
+.degrade {
+  border: 1px solid #f0d8a8;
+  background: #fffaf0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.degrade__title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #8a5a00;
+}
+
+.degrade__body {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #7a5a1a;
 }
 
 .panel__card {

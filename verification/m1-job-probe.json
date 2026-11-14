@@ -1,0 +1,85 @@
+{
+  "probe": "M1_job_channel",
+  "checkedAt": "2026-11-14T16:31:19+0800",
+  "serviceDelaySec": 0.6,
+  "serviceCalls": 1,
+  "serviceThread": "TripoMaxAIJob",
+  "maxTimerGapMs": 78.0,
+  "timerTicks": 15,
+  "statusFile": "C:\\Users\\JDWuX\\AppData\\Local\\Temp\\tripomaxai_m1_uxjztbja\\status.json",
+  "status": {
+    "probe": "web_panel_m0",
+    "boot": "c4dc8c3562444afebe050d55a7ed4e67",
+    "createdAt": "2026-11-14T16:31:18+08:00",
+    "assetUrl": "http://127.0.0.1:1192",
+    "devUrl": "",
+    "distExists": true,
+    "readyHits": 1,
+    "bindCount": 1,
+    "hostReadySent": true,
+    "capabilitiesAck": true,
+    "callbackThread": "MainThread#48152",
+    "lastAction": "assets.list",
+    "lastEvent": "job.result",
+    "region": "cn",
+    "studioPort": 9223,
+    "actions": [
+      "app.capabilities",
+      "app.job",
+      "app.ping",
+      "assets.list"
+    ],
+    "stages": {
+      "asset_server": {
+        "at": "2026-11-14T16:31:18+08:00",
+        "ok": true,
+        "url": "http://127.0.0.1:1192",
+        "distExists": true
+      },
+      "webview": {
+        "at": "2026-11-14T16:31:18+08:00",
+        "ok": true,
+        "url": "http://127.0.0.1:1192/?boot=c4dc8c3562444afebe050d55a7ed4e67",
+        "udf": "C:\\Users\\JDWuX\\AppData\\Local\\TripoMaxAI\\WebView2\\dock-14376"
+      },
+      "bind_api": {
+        "at": "2026-11-14T16:31:19+08:00",
+        "ok": true,
+        "readyHits": 1,
+        "bindCount": 1,
+        "mode": "core:allow_rebind"
+      },
+      "host_ready_sent": {
+        "at": "2026-11-14T16:31:19+08:00",
+        "ok": true
+      },
+      "capabilities_ack": {
+        "at": "2026-11-14T16:31:19+08:00",
+        "ok": true,
+        "thread": "MainThread#48152"
+      },
+      "job_queued": {
+        "at": "2026-11-14T16:31:19+08:00",
+        "ok": true,
+        "jobId": "3e0d50874770",
+        "action": "assets.list"
+      },
+      "event_pushed": {
+        "at": "2026-11-14T16:31:19+08:00",
+        "ok": true,
+        "name": "job.result"
+      }
+    },
+    "errors": [],
+    "lastJobId": "3e0d50874770",
+    "jobsDone": 1,
+    "lastJob": {
+      "jobId": "3e0d50874770",
+      "action": "assets.list",
+      "state": "done",
+      "queuedAt": "2026-11-14T16:31:19+08:00",
+      "thread": "TripoMaxAIJob#19804",
+      "finishedAt": "2026-11-14T16:31:19+08:00"
+    }
+  }
+}

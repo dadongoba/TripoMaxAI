@@ -32,6 +32,12 @@ export class BridgeError extends Error {
 type EventListener = (payload: unknown) => void
 type ReadyListener = () => void
 
+// 慢动作（assets.list 等）的等待上限：CDP 往返正常在 1s 内，45s 足够兜住冷启动。
+const JOB_TIMEOUT_MS = 45000
+// 桥未就绪时的等待上限：页面 JS 会早于 bind_api 存活，直接抛错等于把
+// "还没好" 误判成 "坏了"（真机 E_BRIDGE_MISSING 就是这么来的）。
+const READY_WAIT_MS = 10000
+
 const eventListeners = new Map<string, Set<EventListener>>()
 const readyListeners = new Set<ReadyListener>()
 
@@ -55,6 +61,25 @@ export function onHostEvent(name: string, listener: EventListener): () => void {
   bucket.add(listener)
   eventListeners.set(name, bucket)
   return () => bucket.delete(listener)
+}
+
+/** 等 hostReady（Python 侧 bind_api 成功后才推），超时则明确报错。 */
+export function waitForHostReady(timeoutMs = READY_WAIT_MS): Promise<void> {
+  if (hostReadyFlag) return Promise.resolve()
+  return new Promise<void>((resolve, reject) => {
+    let off = () => undefined as void
+    const timer = setTimeout(() => {
+      off()
+      reject(
+        new BridgeError('E_BRIDGE_TIMEOUT', `${timeoutMs}ms 内未收到 hostReady`, true),
+      )
+    }, timeoutMs)
+    off = onHostReady(() => {
+      clearTimeout(timer)
+      off()
+      resolve()
+    })
+  })
 }
 
 /**
@@ -92,7 +117,12 @@ export async function invoke<T = unknown>(
   action: string,
   payload: Record<string, unknown> = {},
 ): Promise<T> {
-  const api = window.auroraview?.api
+  let api = window.auroraview?.api
+  if (!api || typeof api.invoke !== 'function') {
+    // 页面脚本早于 bind_api 存活是常态（刷新后必经），等一会儿而不是直接失败。
+    await waitForHostReady()
+    api = window.auroraview?.api
+  }
   if (!api || typeof api.invoke !== 'function') {
     throw new BridgeError('E_BRIDGE_MISSING', '宿主桥未就绪：auroraview.api.invoke 不存在')
   }
@@ -108,7 +138,47 @@ export async function invoke<T = unknown>(
       Boolean(err?.retryable),
     )
   }
+  // 慢动作（M1 起）：宿主立即受理并返回 jobId，结果经事件通道回推。
+  // 这样 CDP 往返不会卡住 Qt 主线程，Max 界面不冻结。
+  if (res.jobId) {
+    return await waitForJob<T>(res.jobId)
+  }
   return res.data as T
+}
+
+function waitForJob<T>(jobId: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false
+    const stop = () => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      offResult()
+      offError()
+    }
+    const timer = setTimeout(() => {
+      stop()
+      reject(new BridgeError('E_TIMEOUT', `job ${jobId} 超过 ${JOB_TIMEOUT_MS}ms 未返回`, true))
+    }, JOB_TIMEOUT_MS)
+    const offResult = onHostEvent('job.result', (payload) => {
+      const msg = payload as { jobId?: string; data?: T }
+      if (msg?.jobId !== jobId) return
+      stop()
+      resolve(msg.data as T)
+    })
+    const offError = onHostEvent('job.error', (payload) => {
+      const msg = payload as { jobId?: string; error?: HostError }
+      if (msg?.jobId !== jobId) return
+      stop()
+      reject(
+        new BridgeError(
+          msg.error?.code ?? 'E_INTERNAL',
+          msg.error?.message ?? '任务失败',
+          Boolean(msg.error?.retryable),
+        ),
+      )
+    })
+  })
 }
 
 /**

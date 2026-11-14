@@ -1,13 +1,20 @@
-"""命令契约：信封、错误码与载荷校验。
+"""命令契约：信封、错误码、载荷校验与事件形状。
 
 对应 docs/UI-INTEGRATION.md 第 7 节。UI 与数据层之间只传这一种结构，
 避免各处自己拼 dict 导致契约漂移。
+
+M1 起新增两件东西，都在这层定死：
+1. **job 信封**：慢动作（CDP 往返、生成任务）不阻塞 Qt 主线程，
+   dispatch 立即返回 ``jobId``，结果经事件通道 ``job.result`` / ``job.error`` 回推。
+2. **事件形状**：``{"name", "payload", "at"}``，由 panel 转成
+   ``window.__tripo.emit(name, payload)`` 推进前端。
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Dict
+from typing import Any, Dict, Iterable, Optional
 
+# 错误码是全链路的公共词汇表：前端据此决定文案与是否给重试按钮。
 ERROR_CODES: Dict[str, str] = {
     "E_BAD_ACTION": "action 不在白名单",
     "E_BAD_PAYLOAD": "payload 字段缺失或越界",
@@ -19,15 +26,28 @@ ERROR_CODES: Dict[str, str] = {
     "E_INTERNAL": "未分类异常",
 }
 
+# 这几个码允许前端直接给「重试」按钮；其余重试也没意义（参数错了就是错了）。
+RETRYABLE_CODES = frozenset({"E_TIMEOUT", "E_STUDIO_UNAVAILABLE", "E_HOST_BUSY"})
+
+# 事件名白名单：新增事件必须同时出现在这里，避免前端监听拼写漂移。
+EVENT_NAMES = frozenset({"job.result", "job.error", "app.notice", "host.ready"})
+
 
 class CommandError(Exception):
     """可预期的业务错误；不需要打 traceback。"""
 
-    def __init__(self, code: str, message: str, retryable: bool = False) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        retryable: Optional[bool] = None,
+    ) -> None:
+        if code not in ERROR_CODES:
+            code, message = "E_INTERNAL", "未登记的错误码 %r：%s" % (code, message)
         super().__init__("%s: %s" % (code, message))
         self.code = code
         self.message = message
-        self.retryable = retryable
+        self.retryable = code in RETRYABLE_CODES if retryable is None else bool(retryable)
 
     def to_envelope(self) -> Dict[str, Any]:
         return {
@@ -50,8 +70,24 @@ def envelope_ok(data: Any = None, **extra: Any) -> Dict[str, Any]:
     return envelope
 
 
-def envelope_error(code: str, message: str, retryable: bool = False) -> Dict[str, Any]:
+def envelope_job(job_id: str, **extra: Any) -> Dict[str, Any]:
+    """慢动作的受理回执：data 为空，结果走事件通道。"""
+    envelope: Dict[str, Any] = {"ok": True, "data": None, "jobId": job_id}
+    envelope.update(extra)
+    return envelope
+
+
+def envelope_error(code: str, message: str, retryable: Optional[bool] = None) -> Dict[str, Any]:
     return CommandError(code, message, retryable).to_envelope()
+
+
+def event(name: str, payload: Any = None) -> Dict[str, Any]:
+    if name not in EVENT_NAMES:
+        raise CommandError("E_INTERNAL", "未登记的事件名 %r" % name)
+    return {"name": name, "payload": payload, "at": now_iso()}
+
+
+# ---- 校验小工具 ----------------------------------------------------
 
 
 def ensure_payload(payload: Any) -> Dict[str, Any]:
@@ -62,7 +98,57 @@ def ensure_payload(payload: Any) -> Dict[str, Any]:
     return payload
 
 
-def reject_unknown(payload: Dict[str, Any], allowed) -> None:
+def reject_unknown(payload: Dict[str, Any], allowed: Iterable[str]) -> None:
     unknown = sorted(set(payload) - set(allowed))
     if unknown:
         raise CommandError("E_BAD_PAYLOAD", "未知字段: %s" % ", ".join(unknown))
+
+
+def pick_int(
+    payload: Dict[str, Any],
+    key: str,
+    low: int,
+    high: int,
+    default: Optional[int] = None,
+) -> int:
+    """取整数并夹在 [low, high]。布尔不算整数（Python 里 bool 是 int 子类）。"""
+    if key not in payload:
+        if default is None:
+            raise CommandError("E_BAD_PAYLOAD", "缺少字段: %s" % key)
+        return default
+    value = payload[key]
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise CommandError("E_BAD_PAYLOAD", "%s 必须是整数" % key)
+    if value < low or value > high:
+        raise CommandError(
+            "E_BAD_PAYLOAD", "%s 必须在 %d..%d 之间（收到 %d）" % (key, low, high, value)
+        )
+    return value
+
+
+def pick_enum(
+    payload: Dict[str, Any],
+    key: str,
+    allowed: Iterable[str],
+    default: Optional[str] = None,
+) -> str:
+    options = tuple(allowed)
+    if key not in payload:
+        if default is None:
+            raise CommandError("E_BAD_PAYLOAD", "缺少字段: %s" % key)
+        return default
+    value = payload[key]
+    if not isinstance(value, str) or value not in options:
+        raise CommandError(
+            "E_BAD_PAYLOAD", "%s 只接受 %s（收到 %r）" % (key, "/".join(options), value)
+        )
+    return value
+
+
+def require_str(payload: Dict[str, Any], key: str, max_len: int = 128) -> str:
+    value = payload.get(key)
+    if not isinstance(value, str) or not value:
+        raise CommandError("E_BAD_PAYLOAD", "缺少字段: %s" % key)
+    if len(value) > max_len:
+        raise CommandError("E_BAD_PAYLOAD", "%s 超长" % key)
+    return value

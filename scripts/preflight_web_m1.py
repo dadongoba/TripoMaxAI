@@ -1,0 +1,178 @@
+"""M1 契约层 + M2 只读资产链路预检（Max 外，无需 Qt / CDP / 登录）。
+
+在 M0 预检的基础上追加：
+- 单测 24 项（tests/test_web_protocol.py）
+- job 通道：慢动作立即返回 jobId，结果经 job.result 事件回推
+- 零付费保证：mutating 集合为空、paidActions 为空
+- 资产归一化：分页、短 ID、旗标、hasMore
+
+跑法：
+  python -X utf8 scripts/preflight_web_m1.py
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+DIST = ROOT / "src" / "tripo_max_ai" / "ui" / "web" / "dist"
+BUDGET_GZIP = 300 * 1024
+
+results = []
+
+
+def check(label: str, passed: bool, detail: str = "") -> None:
+    results.append((label, passed, detail))
+
+
+def gzip_total(folder: Path) -> int:
+    return sum(len(gzip.compress(p.read_bytes(), 9)) for p in folder.rglob("*") if p.is_file())
+
+
+class FakeService:
+    def __init__(self):
+        self.calls = []
+
+    def list_assets(self, offset, size, asset_type, asset_filter):
+        self.calls.append((offset, size, asset_type, asset_filter))
+        return {
+            "items": [
+                {
+                    "projectId": "abcdef123456",
+                    "shortId": "abcdef12",
+                    "name": "预检资产",
+                    "isOwner": True,
+                    "status": "success",
+                    "type": "model",
+                    "rigType": "",
+                    "flags": {"rigged": True, "segmented": False, "textured": True, "smartMesh": False},
+                }
+            ],
+            "offset": offset,
+            "size": size,
+            "total": 30,
+            "hasMore": True,
+            "maxAssets": 100,
+            "source": "studio-session",
+            "readOnly": True,
+        }
+
+
+def run_unit_tests() -> None:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    loader = unittest.TestLoader()
+    suite = loader.loadTestsFromName("tests.test_web_protocol")
+    stream = open(__import__("os").devnull, "w")
+    runner = unittest.TextTestRunner(stream=stream, verbosity=0)
+    outcome = runner.run(suite)
+    check(
+        "协议单测全过（tests/test_web_protocol.py）",
+        outcome.wasSuccessful(),
+        "%d 项，失败 %d，错误 %d"
+        % (outcome.testsRun, len(outcome.failures), len(outcome.errors)),
+    )
+
+
+def main() -> int:
+    # 先跑 M0 的既有检查，避免里程碑回退
+    import preflight_web_m0  # noqa: PLC0415
+
+    probe_results = preflight_web_m0.results
+    m0_rc = preflight_web_m0.main()
+    m0_total = len(probe_results)
+    m0_failed = sum(1 for _, ok, _ in probe_results if not ok)
+    check("M0 预检无回退", m0_rc == 0, "%d 项，失败 %d" % (m0_total, m0_failed))
+
+    run_unit_tests()
+
+    from tripo_max_ai.ui.web.commands import CommandRouter
+
+    events = []
+    service = FakeService()
+    router = CommandRouter(
+        service=service,
+        region="cn",
+        emit=lambda name, payload: events.append((name, payload)),
+        runner=lambda task: task(),
+    )
+
+    caps = router.dispatch("app.capabilities", {}).get("data") or {}
+    check("能力表含 assets.list", "assets.list" in caps.get("actions", []), ",".join(caps.get("actions", [])))
+    check("mutating 为空（零付费）", caps.get("mutating") == [], str(caps.get("mutating")))
+    check(
+        "features.paidActions 为空",
+        (caps.get("features") or {}).get("paidActions") == [],
+        str((caps.get("features") or {}).get("paidActions")),
+    )
+    check("事件白名单已暴露", "job.result" in caps.get("events", []), ",".join(caps.get("events", [])))
+    check("版本号进入 M1", str(caps.get("version", "")).endswith("-m1"), str(caps.get("version")))
+
+    envelope = router.dispatch("assets.list", {"offset": 0, "size": 12})
+    check("assets.list 立即返回 jobId", bool(envelope.get("jobId")), json.dumps(envelope, ensure_ascii=False))
+    pushed = dict(events)
+    check("job.result 事件已发出", "job.result" in pushed, ",".join(dict(events).keys()))
+    data = (pushed.get("job.result") or {}).get("data") or {}
+    check("资产条数与分页字段齐备", len(data.get("items", [])) == 1 and data.get("hasMore") is True,
+          json.dumps({k: data.get(k) for k in ("offset", "size", "total", "hasMore")}, ensure_ascii=False))
+    check("短 ID 已计算", (data.get("items") or [{}])[0].get("shortId") == "abcdef12", "")
+
+    bad = router.dispatch("assets.list", {"size": 99})
+    check("越界 size 被拒", bad.get("ok") is True and "job.error" in dict(events),
+          (dict(events).get("job.error") or {}).get("error", {}).get("code", ""))
+
+    unknown = router.dispatch("assets.nope", {})
+    check(
+        "未知 action 仍是同步 E_BAD_ACTION",
+        (unknown.get("error") or {}).get("code") == "E_BAD_ACTION",
+        json.dumps(unknown.get("error"), ensure_ascii=False),
+    )
+
+    if (DIST / "index.html").is_file():
+        size = gzip_total(DIST)
+        check("dist gzip 总体积 <= 300KB", size <= BUDGET_GZIP, "%.1f KB" % (size / 1024))
+        import prune_web_dist  # noqa: PLC0415
+
+        stale = prune_web_dist.stale_files(DIST)
+        check(
+            "dist 无未引用的旧产物",
+            not stale,
+            "残留 %d 个：%s" % (len(stale), ", ".join(p.name for p in stale)),
+        )
+    else:
+        check("dist/index.html 存在", False, str(DIST))
+
+    failures = [r for r in results if not r[1]]
+    for label, passed, detail in results:
+        print(("  OK   " if passed else "  FAIL ") + label + ((" -> " + detail) if detail else ""))
+    print("\nM1/M2: %d/%d passed" % (len(results) - len(failures), len(results)))
+
+    import json as _json
+    import time as _time
+
+    record = {
+        "probe": "web_m1_m2_preflight",
+        "label": "M1 契约层 + M2 只读资产链路（Max 外，无 Qt / 无 CDP）",
+        "checkedAt": _time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "result": "pass" if not failures else "fail",
+        "score": "%d/%d" % (len(results) - len(failures), len(results)),
+        "checks": [
+            {"label": label, "pass": passed, "detail": detail} for label, passed, detail in results
+        ],
+        "notes": "真机部分（真实账号资产、分页、失败态）需 Studio 已登录 + CDP 9223，见 docs/UI-INTEGRATION.md M2 段。",
+    }
+    out = ROOT / "verification" / "web-m1-m2-preflight.json"
+    out.write_text(_json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("证据 -> %s" % out)
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

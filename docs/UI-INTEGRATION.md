@@ -199,7 +199,7 @@ const res = await window.auroraview.api.invoke({ action, payload });
 // res = { ok: true, data, jobId? } | { ok: false, error: { code, message, retryable } }
 ```
 
-Python 侧统一入口 `commands.invoke(request: dict) -> dict`。
+Python 侧统一入口 `CommandRouter.dispatch(action, payload) -> dict`（M1 落地；`commands.py`）。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -207,7 +207,9 @@ Python 侧统一入口 `commands.invoke(request: dict) -> dict`。
 | `payload` | object | 按 action 校验，未知字段拒绝（防契约漂移） |
 | `jobId` | string? | 异步 action 返回，用于取消与事件关联 |
 
-**同步 vs 异步**：handler 必须 50ms 内返回。耗时动作用「受理即返回」——立即回 `{ok: true, jobId}`，后续通过事件推送进度与结果。
+**同步 vs 异步**：handler 必须 50ms 内返回。耗时动作用「受理即返回」——立即回 `{ok: true, jobId}`，后续通过事件推送进度与结果。M1 实测：假服务故意阻塞 600ms，Qt 主线程心跳最大间隔 **78ms**，Max 不会卡（`verification/m1-job-summary.json`）。
+
+**前端不需要自己拼**：`bridge.invoke()` 见到 `jobId` 会自动挂 `job.result` / `job.error` 监听并 resolve 成同一个 Promise，调用方写法与同步 action 完全一致。桥未就绪时先等 `hostReady`（最多 10s）而不是立刻抛 `E_BRIDGE_MISSING`——页面 JS 早于 `bind_api` 存活是刷新后的常态。
 
 ### 7.2 事件推送
 
@@ -217,14 +219,18 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 
 - Python 侧先 `json.dumps` 再嵌入字符串字面量，**不做手工拼接**（防注入与引号破坏）。
 - 事件只推「状态变化」，不推全量列表；前端收到后按需调 `assets.list` 增量刷新。
+- **线程约束（M1 实证）**：job 在 `TripoMaxAIJob` 线程里产生，`eval_js` 只能在主线程调。通道是 `_EventBus(QtCore.Signal)` + `QueuedConnection`，worker 只发信号，主线程槽函数再推 JS。直接在工作线程 `eval_js` 会崩。
 
-| 事件 | 载荷 |
-|---|---|
-| `job.progress` | `{jobId, percent, stage, etaSec?}` |
-| `job.done` | `{jobId, result}` |
-| `job.failed` | `{jobId, error}` |
-| `session.changed` | `{loggedIn, region, accountName?}` |
-| `host.notice` | `{level, message}` |
+| 事件 | 载荷 | 状态 |
+|---|---|---|
+| `job.result` | `{jobId, action, data}` | M1 已实现 |
+| `job.error` | `{jobId, action, error:{code,message,retryable}}` | M1 已实现 |
+| `app.notice` | `{level, message}` | M1 已实现（暂无生产者） |
+| `host.ready` | `{}` | 保留（当前用 `window.__tripo.hostReady()` 直调） |
+| `job.progress` | `{jobId, percent, stage, etaSec?}` | M3 生成任务时启用 |
+| `session.changed` | `{loggedIn, region, accountName?}` | M3 需要时启用 |
+
+事件名在 `protocol.EVENT_NAMES` 白名单里定死，未登记的名字 `event()` 直接抛错，避免前后端拼写漂移。
 
 ### 7.3 action 清单
 
@@ -232,11 +238,12 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 
 | action | 本期 | 说明 |
 |---|---|---|
-| `app.capabilities` | M0 | 返回版本、region、可用 action、功能开关 |
-| `app.ping` | M0 | 连通性自检 |
-| `session.status` | M1 | 登录态（不触发登录） |
-| `session.open` | M1 | 打开/唤醒 Studio 标签页（用户主动） |
-| `assets.list` | M2 | 只读资产列表（零风险首条真实链路） |
+| `app.capabilities` | M0 ✅ | 返回版本、region、可用 action、`mutating`/`paidActions` |
+| `app.ping` | M0 ✅ | 连通性自检 |
+| `app.job` | M1 ✅ | 按 jobId 查状态（刷新后丢了事件也能对账） |
+| `session.status` | M3 | 登录态（不触发登录） |
+| `session.open` | M3 | 打开/唤醒 Studio 标签页（用户主动） |
+| `assets.list` | M2 ✅ | 只读资产列表（零风险首条真实链路） |
 | `model.generate` | M3 | 文生/图生模型提交 → 返回 jobId |
 | `task.get` | M3 | 单任务进度查询（事件断线兜底） |
 | `asset.download` | M3 | 下载产物到本地 artifacts |
@@ -262,6 +269,14 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 | `E_CANCELLED` | 用户取消 | 静默 |
 | `E_HOST_BUSY` | 场景写事务进行中 | 提示稍后 |
 | `E_INTERNAL` | 未分类异常 | 提示 + 摘要（不含 URL/凭据） |
+
+前端本地错误码（不经过 Python，只用于前端自诊断）：
+
+| 码 | 含义 | 触发点 |
+|---|---|---|
+| `E_BRIDGE_MISSING` | `auroraview.api.invoke` 不存在 | 等 10s 仍未 `hostReady` |
+| `E_BRIDGE_TIMEOUT` | 等 `hostReady` 超时 | 同上 |
+| `E_BAD_ENVELOPE` | 宿主返回非信封结构 | 契约被改坏 |
 
 ---
 
@@ -335,8 +350,8 @@ P3 里 handler 直接调 pymxs 建盒成功，但**没有证明回调发生在�
 | 阶段 | 交付物 | 通过标准 |
 |---|---|---|
 | **M0 骨架** | `web/` Vite 工程 + `asset_server.py` + `panel_web.py` + `protocol.py` + `app.ping` / `app.capabilities` | Max 内停靠成功、8px 手感正常、握手日志齐全、刷新后仍可调用 |
-| **M1 契约层** | `commands.py` 路由 + 错误码 + 事件通道 + 降级页 | 未知 action 返回 `E_BAD_ACTION`；协议单测（Max 外）全过 |
-| **M2 首条真实链路** | `assets.list` 只读接入 + 资产列表视图 | 真机列出当前账号资产；分页与失败态正常；零付费动作 |
+| **M1 契约层** | `commands.py` 路由 + 错误码 + 事件通道 + 降级页 | 未知 action 返回 `E_BAD_ACTION`；协议单测（Max 外）全过 —— **已完成（15/15, 7/7）** |
+| **M2 首条真实链路** | `assets.list` 只读接入 + 资产列表视图 | 真机列出当前账号资产；分页与失败态正常；零付费动作 —— **实现完成，待真机数据验证** |
 | **M3 生成链路** | `model.generate` / `task.get` / `asset.download` / `asset.import_to_max` | 提交一次最小任务 → 进度事件 → 下载 → 60630 导入 Max；取消与重试可用 |
 | **M4 工作流迁移** | 展UV / 贴图 / 动画 / 拆补 / 重拓扑视图 | 与原生面板功能对齐，逐项真机过 |
 | **M5 切换与收尾** | 原生面板降为兜底开关、打包集成、P5 全过 | `dist` 进包；离线安装可用；P5 检查表全绿 |
@@ -381,6 +396,30 @@ Max 外证据（系统 Python 3.12 与 **Max 自带 Python 3.10.8** 均 16/16 �
 仍未覆盖（M1 补齐）：8px 拖拽手感的逐像素确认、页面刷新后的重绑行为、中文 IME 候选框位置。
 
 状态文件 `%LOCALAPPDATA%\TripoMaxAI\web-panel-status.json`。
+
+### M1 实施记录（2026-11-14，契约层）
+
+| 文件 | 变更 |
+|---|---|
+| `protocol.py` | 8 错误码 + `RETRYABLE_CODES` 自动推导；`EVENT_NAMES` 白名单；`envelope_job`；`pick_int` / `pick_enum` / `reject_unknown`（bool 不算 int） |
+| `commands.py` | `ActionSpec` 注册表（白名单即权限）；job 通道（uuid12，保留最近 40 条）；`AssetsService` 包 Studio 只读通道；错误映射（会话类 → `E_NOT_LOGGED_IN`，结构变化 → `E_STUDIO_UNAVAILABLE` 可重试） |
+| `panel_web.py` | `_EventBus(QtCore.Signal)` + `QueuedConnection` 跨线程推事件；Studio 偏好复用原生 QSettings（region / port）；状态文件记录 `lastEvent` / `lastJob` / `jobsDone` |
+| `web/src/host/bridge.ts` | `invoke` 遇 `jobId` 自动等事件；桥未就绪先等 `hostReady`（10s） |
+| `tests/test_web_protocol.py` | 24 项离线单测（信封 / 校验 / 路由 / job / 归一化 / 错误映射） |
+
+证据：
+
+- `scripts/preflight_web_m1.py` → **15/15**（含 M0 的 16 项回归、24 项单测、job 通道、零付费断言、gzip 102.2KB、dist 无残留）
+- `scripts/probe_m1_job.py` → **7/7**（真 Qt + 真 WebView2 + 真前端产物）：假服务阻塞 600ms，`serviceThread=TripoMaxAIJob`，Qt 主线程心跳最大间隔 **78ms**，`job.result` 抵达前端，`lastJob.state=done`。证据 `verification/m1-job-summary.json`
+- `scripts/prune_web_dist.py`：`emptyOutDir:false` 导致的旧 bundle 堆积（288KB→102KB gzip），用 `SHFileOperationW` 送回收站
+
+### M2 实施记录（2026-11-14，首条只读链路）
+
+- 前端 `web/src/AssetList.vue`：筛选（全部/已绑骨/已贴图/智能网格）、分页（12/页）、加载/空/错误三态、错误码文案映射（`E_NOT_LOGGED_IN` 直接引导去登录）。
+- `Panel.vue` 改为「资产 / 概览」双页签，默认落在资产；握手 8s 未完成显示降级卡（重载面板 + 看诊断）。
+- 数据来源：`create_readonly_studio_channel(port, region)` → `assets.list` → `/v2/studio/assets/v2`（GET，只读）。**零付费**：`mutating` 与 `paidActions` 均为空，`app.capabilities` 每次握手回传。
+- 待真机确认：真实账号资产是否列出（需 Studio 已登录 + CDP 9223），分页翻页与失败态。这一步必须用你的会话，探针替不了。
+
 
 ---
 

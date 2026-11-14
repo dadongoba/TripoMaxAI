@@ -1,0 +1,30 @@
+{
+  "probe": "M1_job_channel_summary",
+  "checkedAt": "2026-11-14T16:31:19+0800",
+  "result": "pass",
+  "score": "7/7",
+  "checks": {
+    "桥与页面就绪": true,
+    "job 由后台线程执行": true,
+    "job.result 已推给前端": true,
+    "job 状态为 done": true,
+    "action 记录正确": true,
+    "主线程未被阻塞": true,
+    "无异常": true
+  },
+  "evidence": {
+    "serviceCalls": 1,
+    "serviceThread": "TripoMaxAIJob",
+    "maxTimerGapMs": 78.0,
+    "timerTicks": 15,
+    "lastJob": {
+      "jobId": "3e0d50874770",
+      "action": "assets.list",
+      "state": "done",
+      "queuedAt": "2026-11-14T16:31:19+08:00",
+      "thread": "TripoMaxAIJob#19804",
+      "finishedAt": "2026-11-14T16:31:19+08:00"
+    },
+    "jobsDone": 1
+  }
+}

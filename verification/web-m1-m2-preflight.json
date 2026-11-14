@@ -1,0 +1,85 @@
+{
+  "probe": "web_m1_m2_preflight",
+  "label": "M1 契约层 + M2 只读资产链路（Max 外，无 Qt / 无 CDP）",
+  "checkedAt": "2026-11-14T16:33:11+0800",
+  "result": "pass",
+  "score": "15/15",
+  "checks": [
+    {
+      "label": "M0 预检无回退",
+      "pass": true,
+      "detail": "16 项，失败 0"
+    },
+    {
+      "label": "协议单测全过（tests/test_web_protocol.py）",
+      "pass": true,
+      "detail": "24 项，失败 0，错误 0"
+    },
+    {
+      "label": "能力表含 assets.list",
+      "pass": true,
+      "detail": "app.capabilities,app.job,app.ping,assets.list"
+    },
+    {
+      "label": "mutating 为空（零付费）",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "label": "features.paidActions 为空",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "label": "事件白名单已暴露",
+      "pass": true,
+      "detail": "app.notice,host.ready,job.error,job.result"
+    },
+    {
+      "label": "版本号进入 M1",
+      "pass": true,
+      "detail": "0.6.2-m1"
+    },
+    {
+      "label": "assets.list 立即返回 jobId",
+      "pass": true,
+      "detail": "{\"ok\": true, \"data\": null, \"jobId\": \"04ecac9e4d4c\", \"action\": \"assets.list\"}"
+    },
+    {
+      "label": "job.result 事件已发出",
+      "pass": true,
+      "detail": "job.result"
+    },
+    {
+      "label": "资产条数与分页字段齐备",
+      "pass": true,
+      "detail": "{\"offset\": 0, \"size\": 12, \"total\": 30, \"hasMore\": true}"
+    },
+    {
+      "label": "短 ID 已计算",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "越界 size 被拒",
+      "pass": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "label": "未知 action 仍是同步 E_BAD_ACTION",
+      "pass": true,
+      "detail": "{\"code\": \"E_BAD_ACTION\", \"message\": \"不支持的 action: 'assets.nope'\", \"retryable\": false}"
+    },
+    {
+      "label": "dist gzip 总体积 <= 300KB",
+      "pass": true,
+      "detail": "102.2 KB"
+    },
+    {
+      "label": "dist 无未引用的旧产物",
+      "pass": true,
+      "detail": "残留 0 个："
+    }
+  ],
+  "notes": "真机部分（真实账号资产、分页、失败态）需 Studio 已登录 + CDP 9223，见 docs/UI-INTEGRATION.md M2 段。"
+}
