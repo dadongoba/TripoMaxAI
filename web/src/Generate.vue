@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, onMounted, onUnmounted, ref } from 'vue'
+import { computed, h, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   NButton,
   NEmpty,
@@ -116,6 +116,47 @@ const qualityOptions = [
   { label: '精细（更慢）', value: 'detailed' },
 ]
 
+/**
+ * 积分预估：来自 Studio 前端常量价格表（2026-11-14 bundle 考察）。
+ * GenerateBase 15 / GenerateBaseNexus(P1) 35 / GenerateBaseNexusV2(P2) 100，
+ * 附加项：Quad +5、几何精细 +15、带贴图 +10。官方按钮价格是前端组合算的，
+ * 后端最终计费为准——所以这里只叫「预计」，不承诺精确值。
+ */
+const BASE_PRICE: Record<string, number> = {
+  'v3.1-20260211': 15,
+  'v3.0-20250812': 15,
+  'Nexus-v2.0-20260801': 100,
+  'Nexus-v1.0-20260214': 35,
+}
+const ADDON_QUAD = 5
+const ADDON_DETAILED_GEOMETRY = 15
+const ADDON_TEXTURE = 10
+
+const VERSION_HINT: Record<string, string> = {
+  'v3.1-20260211': '最高质量，预计等待更久',
+  'v3.0-20250812': '快速且均衡',
+  'Nexus-v2.0-20260801': '智能网格 P2.0：四边面 + 可编辑',
+  'Nexus-v1.0-20260214': '智能网格 P1.0：快速，不支持四边面',
+}
+
+const creditEstimate = computed(() => {
+  let total = BASE_PRICE[version.value] ?? 15
+  if (quad.value) total += ADDON_QUAD
+  if (version.value === 'v3.1-20260211' && quality.value === 'detailed')
+    total += ADDON_DETAILED_GEOMETRY
+  if (texture.value) total += ADDON_TEXTURE
+  return total
+})
+
+const versionHint = computed(() => VERSION_HINT[version.value] ?? '')
+
+// 借鉴 SketchUp 桥接的 5 万面闸门：不拦截，只提醒（Max 里高面数导出导入都慢）。
+const faceHint = computed(() =>
+  !autoFace.value && faceLimit.value > 50000
+    ? '面数超过 5 万时导出与导入会明显变慢；非必要建议控制在 5 万以内'
+    : '',
+)
+
 const stageLabel = computed(() => STAGE_LABEL[active.value?.stage ?? ''] ?? active.value?.stage ?? '')
 const isDone = computed(() => active.value?.stage === 'success')
 const isBlocked = computed(() => BLOCKED.has(active.value?.stage ?? ''))
@@ -205,7 +246,10 @@ function schedulePoll(jobId: string) {
           message.success('生成完成，可以导出并导入 3ds Max')
           void loadJobs()
         } else {
-          message.error(`生成未成功：${data.errorCode || data.stage}`, { duration: 8000 })
+          // banned = 内容安全策略拒绝，官方不提供免费重试，提示要说清楚原因。
+          const hint =
+            data.stage === 'banned' ? '：提示词可能触发内容安全策略，此类任务不可重试' : ''
+          message.error(`生成未成功：${data.errorCode || data.stage}${hint}`, { duration: 8000 })
           void loadJobs()
         }
         return
@@ -246,7 +290,7 @@ function confirmGenerate() {
           { style: 'margin:0 0 6px' },
           `版本 ${versions.value.labels[body.modelVersion] ?? body.modelVersion}，目标面数 ${
             body.faceLimit ? body.faceLimit.toLocaleString() : '自动'
-          }。`,
+          }，预计消耗 ≈${creditEstimate.value} 积分（以官方计费为准）。`,
         ),
         h(
           'p',
@@ -383,7 +427,56 @@ function reset() {
   tracked.value = true
 }
 
+// —— 设置自动记忆（对齐 Studio「我们会自动保存您的设置以便下次使用」）——
+const SETTINGS_KEY = 'tripo.gen.settings.v1'
+
+function saveSettings() {
+  try {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: version.value,
+        autoFace: autoFace.value,
+        faceLimit: faceLimit.value,
+        texture: texture.value,
+        quad: quad.value,
+        quality: quality.value,
+      }),
+    )
+  } catch {
+    // localStorage 不可用（嵌入环境限制）就退化为不记忆，不影响功能。
+  }
+}
+
+function restoreSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY)
+    if (!raw) return
+    const s = JSON.parse(raw) as Partial<{
+      version: string
+      autoFace: boolean
+      faceLimit: number
+      texture: boolean
+      quad: boolean
+      quality: string
+    }>
+    if (typeof s.version === 'string' && versions.value.versions.includes(s.version))
+      version.value = s.version
+    if (typeof s.autoFace === 'boolean') autoFace.value = s.autoFace
+    if (typeof s.faceLimit === 'number' && s.faceLimit >= 48 && s.faceLimit <= 150000)
+      faceLimit.value = Math.round(s.faceLimit)
+    if (typeof s.texture === 'boolean') texture.value = s.texture
+    if (typeof s.quad === 'boolean') quad.value = s.quad
+    if (s.quality === 'standard' || s.quality === 'detailed') quality.value = s.quality
+  } catch {
+    // 坏数据直接丢弃，用默认值。
+  }
+}
+
+watch([version, autoFace, faceLimit, texture, quad, quality], saveSettings)
+
 onMounted(() => {
+  restoreSettings()
   void loadVersions()
   void loadJobs()
 })
@@ -425,6 +518,9 @@ onUnmounted(stopPolling)
         style="width: 110px"
       />
     </div>
+    <p v-if="versionHint" class="gen__muted">
+      {{ versionHint }} · 预计消耗 ≈ {{ creditEstimate }} 积分（以官方计费为准）
+    </p>
 
     <div class="gen__row gen__row--opts">
       <label class="gen__opt">
@@ -449,6 +545,7 @@ onUnmounted(stopPolling)
         <span>四边面</span>
       </label>
     </div>
+    <p v-if="faceHint" class="gen__warn">{{ faceHint }}</p>
 
     <n-button
       size="small"
@@ -458,7 +555,7 @@ onUnmounted(stopPolling)
       :disabled="!canSubmit"
       @click="confirmGenerate"
     >
-      {{ submitting ? '提交中…' : '生成模型' }}
+      {{ submitting ? '提交中…' : `生成模型 ≈${creditEstimate} 积分` }}
     </n-button>
 
     <!-- 正在跟踪的任务：进度 + 结果。停止跟踪只停前端轮询，任务照跑。 -->
@@ -488,7 +585,8 @@ onUnmounted(stopPolling)
       <p v-if="elapsedLabel" class="gen__muted">{{ elapsedLabel }}</p>
 
       <p v-if="isBlocked" class="gen__err">
-        任务未成功：{{ active.errorCode || active.stage }}
+        任务未成功：{{ active.errorCode || active.stage
+        }}{{ active.stage === 'banned' ? '（提示词可能触发内容安全策略，不可重试）' : '' }}
       </p>
 
       <div class="gen__job-actions">
@@ -604,6 +702,13 @@ onUnmounted(stopPolling)
   color: #9aa1ab;
   font-size: 11px;
   margin: 0;
+}
+
+.gen__warn {
+  color: #b7791f;
+  font-size: 11px;
+  margin: 0;
+  line-height: 1.5;
 }
 
 .gen__job {
