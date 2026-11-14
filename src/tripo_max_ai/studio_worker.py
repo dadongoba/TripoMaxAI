@@ -50,11 +50,12 @@ def focus_workspace(page,port,path=None,region='cn',bring_to_front=True):
             if msg.get('id')==identifier:return msg
     try:
         if path:
-            # Use the site's router so its own navigation guards remain in effect.
-            expression="(async()=>{if(location.hostname!=="+json.dumps(STUDIO_HOSTS[region])+")return false;try{const app=window.useNuxtApp?.();if(typeof app?.$router?.push!=='function')return false;await app.$router.push("+json.dumps(path)+");return location.pathname==="+json.dumps(path)+";}catch{return false}})()"
-            reply=call(1,'Runtime.evaluate',{'expression':expression,'returnByValue':True,'awaitPromise':True,'timeout':30000})
-            if reply.get('error') or reply.get('result',{}).get('result',{}).get('value') is not True:
-                return {'ok':False,'error':'workspace_navigation_failed'}
+            # 必须用 Page.navigate，不能用页内 router.push：活动页/游戏页上
+            # push 的 Promise 可能永远不 resolve（整页卸载时 evaluate 响应直接
+            # 丢失），WS 只能干等到超时。Page.navigate 在提交前就应答，
+            # 不依赖页面 JS 是否活着。登录态由站点自己的路由守卫处理。
+            reply=call(1,'Page.navigate',{'url':'https://'+STUDIO_HOSTS[region]+path})
+            if reply.get('error'):return {'ok':False,'error':'workspace_navigation_failed'}
         if bring_to_front:
             reply=call(2,'Page.bringToFront')
             if reply.get('error'):return {'ok':False,'error':'workspace_focus_failed'}

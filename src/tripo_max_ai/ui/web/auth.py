@@ -23,7 +23,8 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 from .protocol import now_iso
 
@@ -40,6 +41,8 @@ VERIFY_POLL_SECONDS = 0.8
 # 刚启动的浏览器还在加载工作台：这段时间 assets 接口会报 session_unavailable，
 # 表现为 status="unknown"。必须等，绝不能当成"登录页结构异常"去弹窗。
 BOOT_WAIT_SECONDS = 15.0
+# 导航回工作台后等登录态判定的上限。比 BOOT 短：页面是现成的，只差路由切换。
+RECOVER_WAIT_SECONDS = 9.0
 
 # 登录失败的用户可读原因。站点原始错误码不直接抛给用户（看不懂），
 # 但会放在 detail.reason 里，方便真机排查时对日志。
@@ -274,6 +277,34 @@ class AuthService:
             return False, _human_reason(code, "无法打开官网登录框"), code
         return self._probe_structure()
 
+    def _on_workspace(self, pages: Optional[List[Any]] = None) -> bool:
+        """当前打开的 Studio 标签页是否停在工作台路由下。
+
+        活动页（/event/...）等路由上 assets 接口根本没有判据，登录态探测
+        只能返回 unknown——这不是登录问题，是路由问题，处理方式完全不同。
+        """
+        for page in (self._pages_now() if pages is None else pages):
+            path = urlsplit(str((page or {}).get("url") or "")).path
+            if path.startswith("/workspace/"):
+                return True
+        return False
+
+    def _recover_workspace(self) -> bool:
+        """把停在活动页等其它路由的标签页送回工作台（后台导航，不弹窗）。
+
+        返回 True 表示已导航、值得再判一次登录态；False 表示页面本来就在
+        工作台（unknown 另有原因）或导航失败。
+        """
+        if self._on_workspace():
+            return False
+        try:
+            reply = self._call(
+                "session.workspace", {"module": "generate", "reveal": False}
+            )
+        except BaseException:  # noqa: BLE001 - 导航失败按"没法恢复"处理
+            return False
+        return bool(reply.get("ok"))
+
     # ---- 结果组装 --------------------------------------------------
 
     def _payload(
@@ -330,13 +361,16 @@ class AuthService:
             return self._payload(
                 region, STAGE_NEED_PHONE, {"browserReady": True, "pageOpen": True}
             )
+        message = str(extra.get("reason") or "Studio 页面尚未就绪")
+        if not self._on_workspace(pages):
+            message = "当前 Studio 标签页不在工作台：点「我已登录，重新检测」会自动回到工作台"
         return self._payload(
             region,
             STAGE_MANUAL,
             {
                 "browserReady": bool(pages),
                 "pageOpen": True,
-                "message": extra.get("reason") or "Studio 页面尚未就绪",
+                "message": message,
             },
         )
 
@@ -361,11 +395,18 @@ class AuthService:
                 region = self._region_now() or target
             status, extra = self._detect_login()
             if status == "unknown":
-                # 页面还在加载（首屏 Nuxt 渲染 + 资产接口预热）。等它稳定再判，
-                # 否则第一次使用的用户会先被弹一次窗口，观感完全是"插件坏了"。
-                status, extra = self._wait_login(
-                    timeout=BOOT_WAIT_SECONDS, stop_on_out=True
-                )
+                if self._recover_workspace():
+                    # 标签页停在活动页等路由：assets 探口不存在，等再久也白等。
+                    # 先导航回工作台，再等它稳定。
+                    status, extra = self._wait_login(
+                        timeout=RECOVER_WAIT_SECONDS, stop_on_out=True
+                    )
+                else:
+                    # 页面在工作台上：unknown 只可能是首屏还在渲染。等它稳定再判，
+                    # 否则第一次使用的用户会先被弹一次窗口，观感完全是"插件坏了"。
+                    status, extra = self._wait_login(
+                        timeout=BOOT_WAIT_SECONDS, stop_on_out=True
+                    )
             if status == "in":
                 return self._payload(region, STAGE_LOGGED_IN, extra)
             if status != "out":

@@ -114,7 +114,7 @@ async function check() {
 async function begin() {
   busy.value = true
   errorText.value = ''
-  hint.value = '正在后台启动 Studio 会话（首次约需几秒）…'
+  hint.value = '正在连接 Studio 会话（必要时会在后台启动浏览器）…'
   try {
     applyState(await invoke<AuthState>('auth.begin', {}, { jobTimeoutMs: 60000 }))
   } catch (err) {
@@ -164,7 +164,7 @@ async function openWindow() {
     const res = await invoke<{ revealed: boolean }>('auth.reveal', {})
     hint.value = res?.revealed
       ? '已把 Studio 窗口切到前台，登录完成后点「我已登录，重新检测」'
-      : '没找到插件启动的窗口：请从 Studio 模式打开官网登录页'
+      : '没有插件自己启动的窗口可显示：点「我已登录，重新检测」，插件会回到工作台自动检测'
   } catch (err) {
     errorText.value = explain(err)
   }
@@ -251,7 +251,7 @@ onUnmounted(() => {
           </p>
           <n-space :size="6" class="gate__row">
             <n-button size="small" type="primary" @click="openWindow">打开官方窗口</n-button>
-            <n-button size="small" @click="check">我已登录，重新检测</n-button>
+            <n-button size="small" @click="begin">我已登录，重新检测</n-button>
           </n-space>
         </template>
 

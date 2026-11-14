@@ -111,6 +111,18 @@ class AuthStateTests(unittest.TestCase):
         self.assertEqual(data["stage"], auth.STAGE_MANUAL)
         self.assertTrue(data["message"])
 
+    def test_event_page_manual_message_points_to_workspace(self):
+        # 真机故障的另一半：manual 卡只说"页面尚未就绪"，用户不知道下一步。
+        # 必须告诉他：标签页不在工作台，重新检测会自动回去。
+        link = FakeLink({"assets.list": {"ok": False, "error": "session_unavailable"}})
+        event_pages = [{"host": "studio.tripo3d.com",
+                        "url": "https://studio.tripo3d.com/event/three-body-warship"}]
+        service, _, _ = make_service(link=link, pages=event_pages)
+        data = service.state()
+        self.assertEqual(data["stage"], auth.STAGE_MANUAL)
+        self.assertIn("不在工作台", data["message"])
+        self.assertIn("重新检测", data["message"])
+
     def test_international_region_is_not_auto(self):
         service, _, _ = make_service(region="ov")
         data = service.state()
@@ -209,6 +221,68 @@ class AuthBeginTests(unittest.TestCase):
         self.assertTrue(data["revealed"])
         self.assertEqual(calls["reveal"], 1, "结构不符必须把窗口显示出来")
         self.assertEqual(data["reason"], "dom_changed")
+
+    def test_event_page_is_navigated_back_to_workspace(self):
+        # 真机复现的故障：标签页停在活动页（/event/...），assets 探口不存在，
+        # 登录态只能判 unknown，旧逻辑直接转人工——用户对着"没找到窗口"发呆。
+        # 正确做法：插件自己把标签页导航回工作台，再判一次。
+        seen = {"n": 0}
+
+        def probe():
+            seen["n"] += 1
+            if seen["n"] == 1:
+                return "unknown", {"reason": "Studio 页面尚未就绪"}
+            return "out", {}
+
+        link = FakeLink({
+            "session.workspace": {"ok": True, "data": {"browserState": "workspace_opened"}},
+            "session.login_probe": {"ok": True, "data": {"state": "structure_ok"}},
+        })
+        event_pages = [{"host": "studio.tripo3d.com",
+                        "url": "https://studio.tripo3d.com/event/three-body-warship"}]
+        service, _, calls = make_service(link=link, pages=event_pages, probe_login=probe)
+        data = service.begin()
+        self.assertIn(("session.workspace", {"module": "generate", "reveal": False}),
+                      link.calls, "必须导航回工作台，且不许弹窗")
+        self.assertEqual(data["stage"], auth.STAGE_NEED_PHONE)
+        self.assertEqual(calls["reveal"], 0)
+
+    def test_workspace_page_does_not_trigger_navigation(self):
+        # 页面明明在工作台上、只是首屏没加载完：不许乱导航（会打断正常加载）。
+        seen = {"n": 0}
+
+        def probe():
+            seen["n"] += 1
+            if seen["n"] == 1:
+                return "unknown", {"reason": "Studio 页面尚未就绪"}
+            return "out", {}
+
+        link = FakeLink({
+            "session.login_probe": {"ok": True, "data": {"state": "structure_ok"}},
+        })
+        workspace_pages = [{"host": "studio.tripo3d.com",
+                            "url": "https://studio.tripo3d.com/workspace/generate"}]
+        service, _, _ = make_service(link=link, pages=workspace_pages, probe_login=probe)
+        data = service.begin()
+        self.assertNotIn("session.workspace", link.actions())
+        self.assertEqual(data["stage"], auth.STAGE_NEED_PHONE)
+        self.assertGreaterEqual(seen["n"], 2, "在工作台上必须等首屏，而不是导航")
+
+    def test_navigation_failure_still_falls_back_to_manual(self):
+        saved = (auth.RECOVER_WAIT_SECONDS, auth.BOOT_WAIT_SECONDS)
+        auth.RECOVER_WAIT_SECONDS = auth.BOOT_WAIT_SECONDS = 0.05
+        try:
+            link = FakeLink({
+                "session.workspace": {"ok": False, "error": "workspace_navigation_failed"},
+            })
+            service, _, _ = make_service(
+                link=link, probe_login=lambda: ("unknown", {"reason": "x"})
+            )
+            data = service.begin()
+        finally:
+            auth.RECOVER_WAIT_SECONDS, auth.BOOT_WAIT_SECONDS = saved
+        self.assertEqual(data["stage"], auth.STAGE_MANUAL)
+        self.assertTrue(data["fallback"])
 
 
 class AuthSendCodeTests(unittest.TestCase):
