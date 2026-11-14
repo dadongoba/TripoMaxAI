@@ -1,7 +1,7 @@
 # 国内 / 国际双区登录方案（0.6.2 实验分支）
 
 > 状态：**代码已同步到 3ds Max 2024 现场（2026-11-14 14:30）；宿主侧预检 9 通过 / 0 失败 / 3 跳过；
-> 3ds Max 进程内的 GUI 验收待用户运行一键脚本。** 详见文末「现场同步与验收」。
+> 3ds Max 进程内的 GUI 验收由用户本人独立执行并判定，助手不参与、不回读证据、不代写结论。** 详见文末「现场同步与验收」。
 > 分支 `feature/plugin-login`，`main` 基线不含本实验代码，主线 zip / manifest 未改动。
 > 证据：[国内三阶段探针](../verification/login-page-probe-0.6.2.json)、
 > [国际四阶段探针](../verification/login-page-probe-intl-0.6.2.json)、
@@ -119,11 +119,12 @@
 `3dsmaxbatch.exe` 启动后等待 1 分 54 秒，返回 `License Error: user canceled authorization` /
 `ADLSDK_STATUS_LICENSE_NOT_CHECKED_OUT` / `License Startup Error` —— 本会话无法取得
 3ds Max 许可，**不是代码问题**。真机判定必须由用户自己已登录的 GUI Max 会话完成。
+用户已明确表示真机验收自行完成、无需助手介入：本仓库因此不设置「等待助手回读证据 / 补写文档状态」的后续步骤；`verification/real-max-acceptance-0.6.2.json` 是否生成、结论如何，均由用户本人掌握。
 
 首轮宿主预检曾误把 `launcher.py` 当普通模块 import（它在模块层执行 `main()`），短暂启动了
 60630 服务；进程退出后端口已释放，现场配置无变化。验收脚本已改为只读文本、不 import。
 
-### 用户侧三步
+### 附：参考操作顺序（用户自行执行，助手不介入）
 
 1. 打开 3ds Max 2024（自己的许可会话）。
 2. `Scripting > Run Script` →

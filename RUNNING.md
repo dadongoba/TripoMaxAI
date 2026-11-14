@@ -196,4 +196,5 @@ Studio 资产页的「下载模型」「发送到 Max」已接入，不再是禁
 校验、137 文件哈希一致，见 [现场同步证据](verification/max-site-sync-0.6.2.json)），
 宿主侧预检 9 通过 / 0 失败（见 [预检记录](verification/max-site-precheck-0.6.2.json)）。
 **3ds Max 进程内的 GUI 真机验收仍未完成**：本会话启动 `3dsmaxbatch.exe` 被许可授权拦截，
-需用户在自己的 GUI Max 会话里运行 `tools/acceptance_real_max.ms`。主线 `0.6.2` zip / manifest 未改动。
+验收由用户本人在自己的 GUI Max 会话里独立执行与判定（`tools/acceptance_real_max.ms`），
+助手不参与、不回读证据、不代写结论。主线 `0.6.2` zip / manifest 未改动。
