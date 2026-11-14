@@ -36,12 +36,20 @@ interface AssetPage {
 const emit = defineEmits<{ (e: 'region', value: string): void; (e: 'need-login'): void }>()
 
 const PAGE_SIZE = 12
+// 顺序与文案对齐官网资产页的筛选 chips（源码里 Tn 枚举：
+// all / smart_mesh / textured / untextured / rigged）。
 const FILTERS = [
   { label: '全部', value: 'all' },
-  { label: '已绑骨', value: 'rigged' },
-  { label: '已贴图', value: 'textured' },
-  { label: '无贴图', value: 'untextured' },
   { label: '智能网格', value: 'smart_mesh' },
+  { label: '存在贴图', value: 'textured' },
+  { label: '无贴图', value: 'untextured' },
+  { label: '已骨骼绑定', value: 'rigged' },
+] as const
+// 官网资产页还有「我的资产 / 已收藏」两个归属页签；后端 assetFilter 早就支持，
+// 之前前端写死 mine，这次接上线。
+const OWNERS = [
+  { label: '我的资产', value: 'mine' },
+  { label: '已收藏', value: 'collected' },
 ] as const
 
 const items = ref<AssetItem[]>([])
@@ -49,6 +57,7 @@ const offset = ref(0)
 const total = ref<number | null>(null)
 const hasMore = ref<boolean | null>(null)
 const assetType = ref<string>('all')
+const assetOwner = ref<string>('mine')
 const loading = ref(false)
 const loadedOnce = ref(false)
 const error = ref<{ code: string; message: string; retryable: boolean } | null>(null)
@@ -223,7 +232,7 @@ async function load(next = offset.value) {
       offset: next,
       size: PAGE_SIZE,
       assetType: assetType.value,
-      assetFilter: 'mine',
+      assetFilter: assetOwner.value,
     })
     items.value = page.items
     offset.value = page.offset
@@ -253,6 +262,12 @@ function changeFilter(value: string) {
   void load(0)
 }
 
+function changeOwner(value: string) {
+  if (value === assetOwner.value || loading.value) return
+  assetOwner.value = value
+  void load(0)
+}
+
 onMounted(() => {
   void load(0)
 })
@@ -262,6 +277,19 @@ defineExpose({ reload: () => load(offset.value) })
 
 <template>
   <section class="assets">
+    <div class="assets__owners">
+      <button
+        v-for="o in OWNERS"
+        :key="o.value"
+        class="tab"
+        :class="{ 'tab--on': assetOwner === o.value }"
+        type="button"
+        :disabled="loading"
+        @click="changeOwner(o.value)"
+      >
+        {{ o.label }}
+      </button>
+    </div>
     <div class="assets__bar">
       <div class="assets__filters">
         <button
@@ -370,6 +398,34 @@ defineExpose({ reload: () => load(offset.value) })
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.assets__owners {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #e5e8ee;
+  padding-bottom: 5px;
+}
+
+.tab {
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 1px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tab--on {
+  background: #eef3fe;
+  color: #2f6feb;
+}
+
+.tab:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .assets__bar {

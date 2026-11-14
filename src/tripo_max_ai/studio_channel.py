@@ -4,7 +4,7 @@ from typing import Any, Mapping, Protocol
 
 ACTIONS = frozenset({
     "session.status", "session.login", "history.list", "task.get", "asset.download",
-    "assets.list", "project.history", "asset.export_limits",
+    "assets.list", "project.history", "asset.export_limits", "prompt.enhance",
     "input.upload", "image.generate", "model.generate", "parts.segment",
     "parts.complete", "mesh.retopology", "mesh.uv", "texture.generate",
     "texture.repaint", "texture.upscale", "texture.pbr", "rig.generate",
@@ -12,7 +12,7 @@ ACTIONS = frozenset({
 })
 # Mutations are not retried by this layer. A timeout must be reconciled by task ID.
 MUTATIONS = ACTIONS - {"session.status", "history.list", "task.get", "asset.download",
-    "assets.list", "project.history", "asset.export_limits"}
+    "assets.list", "project.history", "asset.export_limits", "prompt.enhance"}
 
 class StudioUnavailable(RuntimeError):
     pass

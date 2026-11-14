@@ -66,6 +66,10 @@ const VERSION_FALLBACK: Versions = {
 }
 
 const prompt = ref('')
+// 增强按钮：官方免费 GET。真机该服务当前返回 400/2005，所以设计成「失败不覆盖原文」，
+// 并保留一键撤销——不能让用户因为点了一个辅助按钮丢掉自己写的提示词。
+const enhancing = ref(false)
+const undoPrompt = ref<string | null>(null)
 const version = ref(VERSION_FALLBACK.defaultVersion)
 const autoFace = ref(true)
 const faceLimit = ref(30000)
@@ -528,6 +532,48 @@ onMounted(() => {
   void loadJobs()
 })
 
+const canEnhance = computed(
+  () =>
+    prompt.value.trim().length > 0 &&
+    !enhancing.value &&
+    !submitting.value &&
+    !exporting.value,
+)
+
+async function enhancePrompt() {
+  if (!canEnhance.value) return
+  const original = prompt.value
+  enhancing.value = true
+  try {
+    const result = await invoke<{ prompt: string }>(
+      'prompt.enhance',
+      { prompt: prompt.value.trim() },
+      { jobTimeoutMs: 60000 },
+    )
+    const enhanced = result?.prompt?.trim()
+    if (!enhanced) {
+      message.warning('官方未返回增强结果，原文保持不变')
+      return
+    }
+    undoPrompt.value = original
+    prompt.value = enhanced.slice(0, 1024)
+    message.success('已用官方增强改写（免费，不消耗积分）')
+  } catch (err) {
+    const e = err as { code?: string; message?: string }
+    // 不吞真实原因：后端已把官方 2005 翻成可读文案。原文一个字都不动。
+    message.warning(e?.message ?? '官方提示词增强暂不可用，原文未改动', { duration: 8000 })
+  } finally {
+    enhancing.value = false
+  }
+}
+
+function undoEnhance() {
+  if (undoPrompt.value === null) return
+  prompt.value = undoPrompt.value
+  undoPrompt.value = null
+  message.info('已还原原始描述')
+}
+
 onUnmounted(() => {
   stopPolling()
   stopExportFeedback()
@@ -539,7 +585,21 @@ onUnmounted(() => {
     <div class="gen__field">
       <div class="gen__label">
         <span>模型描述</span>
-        <span class="gen__muted">{{ prompt.trim().length }} / 1024</span>
+        <span class="gen__label-actions">
+          <span class="gen__muted">{{ prompt.trim().length }} / 1024</span>
+          <n-button
+            size="tiny"
+            quaternary
+            :loading="enhancing"
+            :disabled="!canEnhance"
+            @click="enhancePrompt"
+          >
+            增强
+          </n-button>
+          <n-button v-if="undoPrompt !== null" size="tiny" quaternary @click="undoEnhance">
+            撤销
+          </n-button>
+        </span>
       </div>
       <n-input
         v-model:value="prompt"
@@ -549,6 +609,9 @@ onUnmounted(() => {
         :maxlength="1024"
         placeholder="例如：一把带靠背的木椅，四条腿，简洁北欧风格"
       />
+      <p class="gen__muted gen__hint">
+        「增强」调用官方免费能力，不消耗积分；服务不可用时原文不变。
+      </p>
     </div>
 
     <div class="gen__row">
@@ -763,6 +826,16 @@ onUnmounted(() => {
   border-radius: 4px;
   background: rgba(128, 140, 160, 0.12);
   margin: 2px 0;
+}
+
+.gen__label-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gen__hint {
+  margin-top: 3px;
 }
 
 .gen__muted {

@@ -206,6 +206,21 @@ def main() -> int:
     version = str(caps.get("version", ""))
     check("版本号进入 M3", version.rsplit("-", 1)[-1].startswith("m3"), version)
 
+    # ---- 提示词增强：官方免费 GET，绝不能被标成付费或写操作 ----
+    # 误标 paid 会让前端弹二次确认、甚至把提示词当成付费提交；误标 mutating 会
+    # 触发「写操作确认」。真机该服务返回 400/2005，前端保留原文，所以这个动作
+    # 永远不该出现在任何付费/写面里。
+    check(
+        "prompt.enhance 已注册且免费只读",
+        "prompt.enhance" in caps.get("actions", [])
+        and "prompt.enhance" not in caps.get("mutating", [])
+        and "prompt.enhance" not in (caps.get("features") or {}).get("paidActions", []),
+        json.dumps({
+            "mutating": caps.get("mutating"),
+            "paidActions": (caps.get("features") or {}).get("paidActions"),
+        }, ensure_ascii=False),
+    )
+
     # ---- 分发守卫：依赖必须自带 ----
     # Max 内嵌 Python 不能 pip install，用户机器也不能假设装过 Python 包。
     # 原版 Bridge 把 websockets 整个塞进 lib/；我们把 websocket-client 放进
@@ -273,6 +288,28 @@ def main() -> int:
         "未知 action 仍是同步 E_BAD_ACTION",
         (unknown.get("error") or {}).get("code") == "E_BAD_ACTION",
         json.dumps(unknown.get("error"), ensure_ascii=False),
+    )
+
+    # ---- 前端接线护栏：源码改了但按钮没接上，构建产物会悄悄退回旧体验 ----
+    # 这些是稳定的代码标识符（不是会随文案改动的中文字符串），钉住「action 调用 /
+    # 禁用条件 / 一键撤销」与「官方筛选枚举 / 归属切换」是否还在源码里。
+    web_src = ROOT / "web" / "src"
+    gen_src = (web_src / "Generate.vue").read_text(encoding="utf-8")
+    asset_src = (web_src / "AssetList.vue").read_text(encoding="utf-8")
+    check(
+        "生成页提示词增强接线完整（含撤销与失败不覆盖）",
+        all(k in gen_src for k in (
+            "'prompt.enhance'", "enhancePrompt", "canEnhance", "undoEnhance", "undoPrompt",
+        )),
+        "检查 Generate.vue 的 action / 禁用条件 / 撤销状态",
+    )
+    check(
+        "资产页筛选 chips 与归属页签接线完整",
+        all(k in asset_src for k in (
+            "smart_mesh", "textured", "untextured", "rigged",
+            "collected", "changeOwner", "assetFilter",
+        )),
+        "检查 AssetList.vue 的官方枚举与归属切换",
     )
 
     if (DIST / "index.html").is_file():

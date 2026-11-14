@@ -198,6 +198,14 @@ def _map_reply_error(reply: Dict[str, Any]) -> CommandError:
         return CommandError(
             "E_STUDIO_UNAVAILABLE", "Studio 返回结构变化，需更新数据层脚本", retryable=True
         )
+    # 官方提示词增强真机返回 400 / code=2005「提示词生成失败」。给用户一句能懂的
+    # 话，而不是笼统的「Studio 调用失败」；前端据此保留原文不覆盖。
+    if code == "request_failed" and reply.get("businessCode") == 2005:
+        return CommandError(
+            "E_STUDIO_UNAVAILABLE",
+            "官方提示词增强服务暂不可用（提示词生成失败，错误 2005），原文未改动",
+            retryable=True,
+        )
     return CommandError("E_STUDIO_UNAVAILABLE", "Studio 调用失败：%s" % code, retryable=True)
 
 
@@ -311,6 +319,18 @@ def _validate_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
     return body
 
 
+def _validate_prompt_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """提示词增强走 job 通道，参数必须在 dispatch 时同步挡掉。"""
+    reject_unknown(payload, ("prompt",))
+    prompt = payload.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise CommandError("E_BAD_PAYLOAD", "请先输入模型描述")
+    clean = prompt.strip()
+    if len(clean) > 1024:
+        raise CommandError("E_BAD_PAYLOAD", "模型描述不能超过 1024 字")
+    return {"prompt": clean}
+
+
 def _validate_phone_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     """手机号必须在这里挡住：慢动作晚两秒报格式错，用户会以为短信已经发出去了。"""
     reject_unknown(payload, ("phone",))
@@ -370,6 +390,9 @@ class CommandRouter:
         self._register("app.capabilities", self._app_capabilities)
         self._register("app.job", self._app_job)
         self._register("assets.list", self._assets_list, slow=True)
+        # 官方免费 GET；服务端当前可能不可用（真机 400/2005），失败时前端保留原文。
+        self._register("prompt.enhance", self._prompt_enhance, slow=True,
+                       validate=_validate_prompt_payload)
         # M3a：导出 → 下载 → 导入 Max。导出是唯一会花钱的动作（Studio 侧建真实导出任务）。
         self._register("asset.export", self._asset_export, slow=True, mutating=True,
                        paid=True, validate=_validate_project_id)
@@ -630,6 +653,29 @@ class CommandRouter:
             raise CommandError("E_INTERNAL", "资产服务返回了非对象结果")
         result.setdefault("requestedAt", now_iso())
         return result
+
+    def _prompt_enhance(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """调用官方免费提示词增强。失败一律上抛，前端不覆盖原文。"""
+        channel = self._require_service().channel()
+        try:
+            reply = channel.call("prompt.enhance", {"prompt": payload["prompt"]})
+        except CommandError:
+            raise
+        except BaseException as exc:  # noqa: BLE001 - 数据层异常统一折成契约错误
+            raise CommandError(
+                "E_STUDIO_UNAVAILABLE", _brief(exc),
+                retryable=bool(getattr(exc, "retryable", True)),
+            ) from None
+        reply = reply if isinstance(reply, dict) else {}
+        if not reply.get("ok"):
+            raise _map_reply_error(reply)
+        data = reply.get("data")
+        text = data.get("prompt") if isinstance(data, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            raise CommandError(
+                "E_STUDIO_UNAVAILABLE", "提示词增强未返回文本，原文未改动", retryable=True
+            )
+        return {"prompt": text.strip()[:1024]}
 
     # ---- M3a：导出 → 下载 → 导入 Max ------------------------------
 

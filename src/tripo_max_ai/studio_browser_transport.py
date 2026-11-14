@@ -12,7 +12,8 @@ from .login_scripts import (LOGIN_PROBE_JS, LOGIN_ACTIONS, LOGIN_OPEN_JS,
 from . import login_scripts_intl
 
 ASSET_FILTERS = {"all", "rigged", "smart_mesh", "textured", "untextured"}
-READ_ACTIONS = {"session.status", "assets.list", "project.history", "task.get", "asset.export_limits"}
+READ_ACTIONS = {"session.status", "assets.list", "project.history", "task.get", "asset.export_limits",
+                "prompt.enhance"}
 
 # Fixed, parameter-free UI script for the official DCC Bridge toggle.
 # It only clicks the site's own "3ds Max" switch; the site creates its own
@@ -79,7 +80,9 @@ const specs = {
  'assets.list': ['/v2/studio/assets/v2',{method:'GET',query:p}],
  'project.history': ['/v2/studio/project/history/'+encodeURIComponent(p.project_id),{method:'GET'}],
  'task.get': ['/v2/studio/progress',{method:'POST',body:{ids:p.ids}}],
- 'asset.export_limits': ['/v2/studio/marketing/export-limit',{method:'GET'}]
+ 'asset.export_limits': ['/v2/studio/marketing/export-limit',{method:'GET'}],
+ // 官方免费 GET：在页面自身的 $request 会话里调用，不带任何凭据出页面。
+ 'prompt.enhance': ['/v2/studio/task/prompt/crazy',{method:'GET',query:{prompt:p.prompt}}]
 };
 const spec = specs[command.action];
 if (!spec) return {ok:false,error:'action_not_allowed'};
@@ -91,6 +94,19 @@ try {
  const number = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
  const flag = v => typeof v === 'boolean' ? v : null;
  const op = x => ({operator_id:text(x?.operator_id),status:text(x?.status),type:text(x?.type),model_version:text(x?.model_version)});
+ if (command.action === 'prompt.enhance') {
+  // 官方返回字段未经采样（真机目前返回 400/2005），这里宽松归一化：
+  // 字符串本体或常见的几个文本字段都认，认不出就明确报错而不是塞空串给前端。
+  const str = v => typeof v === 'string' ? v.trim() : '';
+  let enhanced = str(data);
+  if (!enhanced && data && typeof data === 'object') {
+   for (const k of ['prompt','crazy_prompt','enhanced_prompt','result','text','content','data']) {
+    enhanced = str(data[k]); if (enhanced) break;
+   }
+  }
+  if (!enhanced) return {ok:false,error:'response_schema_changed'};
+  return {ok:true,data:{prompt:enhanced.slice(0,1024)}};
+ }
  if (command.action === 'assets.list') {
   if (!data || !Array.isArray(data.projects)) return {ok:false,error:'response_schema_changed'};
   return {ok:true,data:{total:number(data.total),max_assets:number(data.max_assets),projects:data.projects.map(x=>({
@@ -136,6 +152,12 @@ def _id(value):
 
 def _payload(action, payload):
     p=dict(payload or {})
+    if action=="prompt.enhance":
+        if set(p)!={'prompt'}: raise ValueError("prompt required")
+        v=p['prompt']
+        if not isinstance(v,str) or not v.strip() or len(v.strip())>1024:
+            raise ValueError("Invalid prompt")
+        return {"prompt":v.strip()}
     if action=="assets.list":
         if set(p)-{"type","asset_type","offset","size"}: raise ValueError("Unknown asset-list field")
         p={"type":p.get("type","all"),"asset_type":p.get("asset_type","mine"),
