@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { NButton, NCard, NDivider, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui'
 import { invoke, isHostReady, onHostEvent, onHostReady } from './host/bridge'
 import AssetList from './AssetList.vue'
+import Generate from './Generate.vue'
 import LoginGate from './LoginGate.vue'
 
 interface Capabilities {
@@ -34,7 +35,7 @@ const lastError = ref('')
 const liveRegion = ref('')
 const events = ref<string[]>([])
 const disposers: Array<() => void> = []
-const activeTab = ref<'overview' | 'assets'>('assets')
+const activeTab = ref<'assets' | 'generate' | 'overview'>('assets')
 // M3c：面板先过登录门。authReady 之前不挂资产页——否则用户先看到一堆
 // E_STUDIO_UNAVAILABLE，再去猜要登录。
 const authReady = ref(false)
@@ -210,6 +211,19 @@ onUnmounted(() => {
         </p>
       </n-tab-pane>
 
+      <n-tab-pane name="generate" tab="生成">
+        <!-- 生成与资产共用登录态：未登录先过登录门，别让人填完提示词才发现没登录。 -->
+        <login-gate v-if="ready && !authReady" @ready="onLoggedIn" />
+        <generate
+          v-else-if="authReady"
+          @region="liveRegion = $event"
+          @need-login="onNeedLogin"
+        />
+        <p v-else class="panel__muted">
+          {{ authChecking ? '正在检查登录状态…' : '等待宿主握手…' }}
+        </p>
+      </n-tab-pane>
+
       <n-tab-pane name="overview" tab="概览">
         <n-card size="small" class="panel__card">
           <div class="kv">
@@ -265,7 +279,7 @@ onUnmounted(() => {
     </n-tabs>
 
     <footer class="panel__foot">
-      M3 面板内登录 · 资产 / 导出 / 导入 · auroraview 容器 + Studio 数据层
+      M3 登录 / 资产导出 / 文生模型 · auroraview 容器 + Studio 数据层
     </footer>
   </div>
 </template>

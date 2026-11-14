@@ -28,7 +28,10 @@ ERROR_CODES: Dict[str, str] = {
     "E_EXPORT_FAILED": "Studio 导出任务未成功",
     "E_EXPORT_UNKNOWN": "导出提交结果未知（可能已提交，禁止重发）",
     "E_IMPORT_FAILED": "导入 3ds Max 失败",
-    "E_QUOTA": "导出额度不足",
+    "E_QUOTA": "额度不足（生成或导出）",
+    # ---- M3b 生成链路新增 ----
+    "E_GENERATE_FAILED": "Studio 生成任务未成功",
+    "E_GENERATE_UNKNOWN": "生成提交结果未知（可能已提交，禁止重发）",
     # ---- M3c 面板内登录新增 ----
     "E_LOGIN_FAILED": "官网登录未完成（已转人工窗口）",
     "E_BROWSER_UNAVAILABLE": "浏览器会话无法启动",

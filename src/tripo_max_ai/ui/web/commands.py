@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import re
 import sys
 import threading
 import time
@@ -23,7 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
 from ... import __version__
-from . import asset_export, max_link
+from . import asset_export, max_link, model_gen
 from .protocol import (
     EVENT_NAMES,
     CommandError,
@@ -45,6 +46,8 @@ ASSET_TYPES = ("all", "rigged", "smart_mesh", "textured", "untextured")
 ASSET_FILTERS = ("mine", "collected")
 MAX_PAGE_SIZE = 20
 JOB_HISTORY = 40
+# 本地任务 ID 与 runtime/studio_tasks/<id>.json 的文件名同源。
+_LOCAL_JOB_RE = re.compile(r"[0-9a-f]{32}")
 
 # job handler 需要知道自己的 jobId 才能推进度；payload 是业务参数，不能塞进去。
 _current_job = threading.local()
@@ -262,6 +265,52 @@ def _validate_no_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {}
 
 
+def _validate_local_job(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """本地任务 ID 是 32 位十六进制（与磁盘上的任务文件名一致）。"""
+    reject_unknown(payload, ("localJobId",))
+    job_id = payload.get("localJobId")
+    if not isinstance(job_id, str) or not _LOCAL_JOB_RE.fullmatch(job_id.strip()):
+        raise CommandError("E_BAD_PAYLOAD", "缺少有效的本地任务 ID")
+    return {"localJobId": job_id.strip()}
+
+
+def _validate_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """把前端的 camelCase 翻成数据层的 snake_case body。
+
+    这些校验必须在 dispatch 阶段同步跑：慢动作晚几秒才报「提示词为空」，
+    用户会以为任务已经提交出去了。
+    """
+    reject_unknown(
+        payload, ("prompt", "modelVersion", "faceLimit", "texture", "quad", "geometryQuality")
+    )
+    prompt = payload.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise CommandError("E_BAD_PAYLOAD", "请先输入模型描述")
+    prompt = prompt.strip()
+    if len(prompt) > 1024:
+        raise CommandError("E_BAD_PAYLOAD", "模型描述不能超过 1024 字（当前 %d）" % len(prompt))
+    version = pick_enum(
+        payload, "modelVersion", model_gen.MODEL_VERSIONS, model_gen.DEFAULT_MODEL_VERSION
+    )
+    body: Dict[str, Any] = {
+        "prompt": prompt,
+        "model_version": version,
+        "face_limit": pick_int(payload, "faceLimit", 0, 1_500_000, 0),
+    }
+    for key in ("texture", "quad"):
+        if key in payload:
+            if not isinstance(payload[key], bool):
+                raise CommandError("E_BAD_PAYLOAD", "%s 必须是布尔值" % key)
+            body[key] = payload[key]
+    if version.startswith("Nexus-v1") and body.get("quad"):
+        raise CommandError("E_BAD_PAYLOAD", "P1 不支持四边面（quad）")
+    if version == "v3.1-20260211" and "geometryQuality" in payload:
+        body["geometry_quality"] = pick_enum(
+            payload, "geometryQuality", ("standard", "detailed"), "standard"
+        )
+    return body
+
+
 def _validate_phone_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     """手机号必须在这里挡住：慢动作晚两秒报格式错，用户会以为短信已经发出去了。"""
     reject_unknown(payload, ("phone",))
@@ -328,6 +377,18 @@ class CommandRouter:
                        paid=True, validate=_validate_studio_job)
         # 导入必须同步：pymxs 只能在主线程碰场景，丢进 job 线程会随机崩 Max。
         self._register("asset.import", self._asset_import, slow=False, mutating=True)
+        # M3b：文生模型。提交与等待刻意拆开——生成要几分钟，让一个 job 挂着等
+        # 会把「面板关了任务就丢了」写进架构。前端轮询 model.status，任务记录在
+        # Studio 侧落盘，重开面板用 model.jobs 找回来。
+        self._register("model.generate", self._model_generate, slow=True, mutating=True,
+                       paid=True, validate=_validate_generate)
+        self._register("model.status", self._model_status, slow=True,
+                       validate=_validate_local_job)
+        self._register("model.jobs", self._model_jobs, slow=True,
+                       validate=_validate_no_payload)
+        # 生成成功的模型还要再导出一次，那是第二个付费动作，必须单独确认。
+        self._register("model.export", self._model_export, slow=True, mutating=True,
+                       paid=True, validate=_validate_local_job)
         # M3c：面板内登录。全部走 job 通道——ensure 可能拉起浏览器（最长 12s），
         # verify 要等登录态落地（最长 9s），都不能占 Qt 主线程。
         # 登录动作不算 mutating：它不写资产、不碰场景，只是改变会话状态。
@@ -497,7 +558,7 @@ class CommandRouter:
 
     def _app_capabilities(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         return {
-            "version": __version__ + "-m3c",
+            "version": __version__ + "-m3b",
             "backend": self._backend,
             "region": self._region,
             "maxVersion": self._max_version(),
@@ -524,6 +585,23 @@ class CommandRouter:
                     "autoRegions": ["cn"],
                     "identity": {"cn": "phone", "ov": "email"},
                     "background": True,
+                },
+                # 生成：提交与等待分离（生成要几分钟，且任务在 Studio 侧落盘）。
+                # 前端每隔 pollSeconds 调一次 model.status，关面板不会丢任务。
+                "generation": {
+                    "actions": [
+                        "model.generate", "model.status", "model.jobs", "model.export",
+                    ],
+                    "submitAction": "model.generate",
+                    "statusAction": "model.status",
+                    "exportAction": "model.export",
+                    "importAction": "asset.import",
+                    "versions": list(model_gen.MODEL_VERSIONS),
+                    "labels": dict(model_gen.MODEL_VERSION_LABELS),
+                    "defaultVersion": model_gen.DEFAULT_MODEL_VERSION,
+                    "pollSeconds": 3,
+                    "durableJobs": True,
+                    "regions": ["cn"],
                 },
             },
         }
@@ -655,6 +733,46 @@ class CommandRouter:
     def _auth_reveal(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         reject_unknown(payload, ())
         return self._auth_call("reveal")
+
+    # ---- M3b：文生模型 --------------------------------------------
+
+    def _model_call(self, method: str, *args: Any, **kwargs: Any) -> Any:
+        """统一把 GenerateError 折成契约错误。
+
+        **不设 retryable**：生成/导出都是付费动作，重试等于第二次提交。传输层
+        暂时不可用（E_STUDIO_UNAVAILABLE）是例外，它发生在提交之前，重试安全。
+        """
+        channel = self._require_service().channel()
+        try:
+            return getattr(model_gen, method)(channel, *args, **kwargs)
+        except model_gen.GenerateError as exc:
+            raise CommandError(
+                exc.code, str(exc), retryable=exc.retryable,
+                detail=model_gen.local_job_detail(exc),
+            ) from None
+        except BaseException as exc:  # noqa: BLE001
+            raise CommandError(
+                "E_STUDIO_UNAVAILABLE",
+                _brief(exc),
+                retryable=bool(getattr(exc, "retryable", True)),
+            ) from None
+
+    def _model_generate(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """提交一次生成。**前端必须先拿到用户确认才能调用。**"""
+        return self._model_call("submit", payload, on_progress=self._job_progress)
+
+    def _model_status(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        return self._model_call("status", payload["localJobId"])
+
+    def _model_jobs(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        jobs = self._model_call("list_jobs", 20)
+        return {"jobs": jobs, "versions": list(model_gen.MODEL_VERSIONS)}
+
+    def _model_export(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """生成成功后导出并下载。**第二个付费动作，同样要单独确认。**"""
+        return self._model_call(
+            "export_model", payload["localJobId"], on_progress=self._job_progress
+        )
 
     def _max_version(self):
         try:

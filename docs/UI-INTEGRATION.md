@@ -252,9 +252,10 @@ webview.eval_js("window.__tripo.emit(%s, %s)" % (json.dumps(name), json.dumps(pa
 | `asset.export` | M3a ✅ | **付费**：提交一次 Studio FBX 导出 → 轮询 → 下载（job 通道，最长 240s） |
 | `asset.resume` | M3a ✅ | 接回已提交的导出继续下载，**不会重新提交**（超时/关面板后救场） |
 | `asset.import` | M3a ✅ | 解包 ZIP + 导入当前场景（**同步执行**，pymxs 只能主线程） |
-| `model.generate` | M3b | 文生/图生模型提交 → 返回 jobId |
-| `task.get` | M3b | 单任务进度查询（事件断线兜底） |
-| `job.cancel` | M3b | 取消（能力取决于上游，失败如实报） |
+| `model.generate` | M3b ✅ | **付费**：提交一次文生任务，**几秒返回 localJobId**（不在这里等生成） |
+| `model.status` | M3b ✅ | 查询本地任务 → Studio 任务状态与进度（只读，前端每 3s 轮询） |
+| `model.jobs` | M3b ✅ | 最近任务列表（任务记录落盘，关面板/重启 Max 后仍可接回） |
+| `model.export` | M3b ✅ | **付费**：把已生成成功的模型导出 → 轮询 → 下载（走 `text.*`，不是 `asset.export`） |
 | `parts.segment` / `parts.complete` / `mesh.retopology` | M4 | 四项工作流迁移 |
 | `texture.generate` / `texture.repaint` / `texture.upscale` / `texture.pbr` | M4 | 同上 |
 | `rig.generate` / `animation.generate` | M4 | 同上 |
@@ -372,7 +373,7 @@ P3 里 handler 直接调 pymxs 建盒成功，但**没有证明回调发生在�
 | **M2 首条真实链路** | `assets.list` 只读接入 + 资产列表视图 | 真机列出当前账号资产；分页与失败态正常；零付费动作 —— **真机验收通过 10/10（2026-11-14，证据 `verification/web-m2-real-max.json`）** |
 | **M3a 导出 → 导入** | `asset.export` / `asset.resume` / `asset.import` + 付费确认 + 进度事件 | 真机选一条资产 → 确认 → 导出 → 下载 → 场景里出现模型；**零费用部分已验 13/13，真机导出待做**（`verification/m3a-export-ready.json`） |
 | **M3c 面板内登录** | `auth.*` 五个 action + `LoginGate.vue` | 面板里输手机号/验证码即完成登录，浏览器全程隐藏；结构不符自动弹窗转人工 —— **离线探针 9/9 + 单测 23 项已过，真机登录待验**（`verification/m3c-login-probe.json`） |
-| **M3b 生成链路** | `model.generate` / `task.get` / `job.cancel` | 复用 M3a 的付费确认与 job 通道；提交一次最小任务 → 进度 → 下载 → 导入 |
+| **M3b 生成链路** | `model.generate` / `model.status` / `model.jobs` / `model.export` + `Generate.vue` | 复用 M3a 的付费确认；提交 → 轮询进度 → 导出 → 导入 —— **零费用探针 20/20，真机生成待验（会消耗一次生成额度）**（`verification/m3b-generate-ready.json`） |
 | **M4 工作流迁移** | 展UV / 贴图 / 动画 / 拆补 / 重拓扑视图 | 与原生面板功能对齐，逐项真机过 |
 | **M5 切换与收尾** | 原生面板降为兜底开关、打包集成、P5 全过 | `dist` 进包；离线安装可用；P5 检查表全绿 |
 

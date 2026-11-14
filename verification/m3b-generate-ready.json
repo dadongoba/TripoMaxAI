@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-11-14T22:42:53",
+  "port": 9223,
+  "submittedGeneration": false,
+  "checks": [
+    {
+      "name": "版本号进入 M3b",
+      "passed": true,
+      "detail": "0.6.2-m3b"
+    },
+    {
+      "name": "生成与导出都在付费清单里",
+      "passed": true,
+      "detail": "['asset.export', 'asset.resume', 'model.export', 'model.generate']"
+    },
+    {
+      "name": "能力表声明了生成链路",
+      "passed": true,
+      "detail": "{\"actions\": [\"model.generate\", \"model.status\", \"model.jobs\", \"model.export\"], \"submitAction\": \"model.generate\", \"statusAction\": \"model.status\", \"exportAction\": \"model.export\", \"importAction\": \"asset.i"
+    },
+    {
+      "name": "声明任务可持久化（关面板不丢）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "空提示词 -> E_BAD_PAYLOAD",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "未知字段 -> E_BAD_PAYLOAD",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "面数类型错 -> E_BAD_PAYLOAD",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "未知版本 -> E_BAD_PAYLOAD",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "P1 配四边面 -> E_BAD_PAYLOAD",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "非法参数一次都没触达数据层",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "拒绝 '<空>'",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "拒绝 'zzzzzzzzzzzz'",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "拒绝 '../studio_ta'",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "拒绝 'bbbbbbbbbbbb'",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD"
+    },
+    {
+      "name": "text.jobs 可读",
+      "passed": true,
+      "detail": "2 条"
+    },
+    {
+      "name": "任务摘要形状正确",
+      "passed": true,
+      "detail": "stage=success kind=export"
+    },
+    {
+      "name": "任务带 prompt 字段（列表能认人）",
+      "passed": true,
+      "detail": "''"
+    },
+    {
+      "name": "model.status 返回可渲染摘要",
+      "passed": true,
+      "detail": "stage=success percent=100"
+    },
+    {
+      "name": "未知任务被拒绝",
+      "passed": true,
+      "detail": "E_BAD_PAYLOAD: 本地任务不存在：ffffffff"
+    },
+    {
+      "name": "任务数量未增加",
+      "passed": true,
+      "detail": "before=2 after=2"
+    }
+  ],
+  "passed": 20,
+  "total": 20,
+  "realJobs": [
+    {
+      "localJobId": "03b33b962f2c4f03946124f08e57a5aa",
+      "kind": "export",
+      "stage": "success"
+    },
+    {
+      "localJobId": "e5372f37a6fa4799beac175d1ca6d702",
+      "kind": "export",
+      "stage": "success"
+    }
+  ]
+}

@@ -101,8 +101,14 @@ def wait_for_export(
     on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
     poll: float = DEFAULT_POLL_SEC,
     timeout: float = DEFAULT_TIMEOUT_SEC,
+    query_action: str = "asset.query",
 ) -> Dict[str, Any]:
-    """把已经提交的导出任务推到终态。可被 ``asset.export`` 与 ``asset.resume`` 共用。"""
+    """把已经提交的导出任务推到终态。可被 ``asset.export`` 与 ``asset.resume`` 共用。
+
+    ``query_action`` 让 M3b 的生成链路复用同一套轮询：文生任务的导出走
+    ``text.export`` / ``text.query``，但任务记录、状态机、超时语义完全一致。
+    两处各写一套轮询只会让「超时能不能接回」这种规则慢慢漂开。
+    """
     deadline = time.monotonic() + timeout
     while True:
         stage = str(job.get("stage") or "")
@@ -124,16 +130,17 @@ def wait_for_export(
                 job,
             )
         time.sleep(max(0.01, poll))
-        job = _job_of(bridge.call("asset.query", {"job_id": job["id"]}))
+        job = _job_of(bridge.call(query_action, {"job_id": job["id"]}))
 
 
 def download_export(
     bridge: Any,
     job: Dict[str, Any],
     on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
+    download_action: str = "asset.download",
 ) -> Dict[str, Any]:
     _emit(on_progress, phase="downloading", stage=str(job.get("stage") or ""))
-    job = _job_of(bridge.call("asset.download", {"job_id": job["id"]}))
+    job = _job_of(bridge.call(download_action, {"job_id": job["id"]}))
     local_file = job.get("local_file")
     if not isinstance(local_file, str) or not Path(local_file).is_file():
         raise ExportError("E_EXPORT_FAILED", "下载完成但本地文件不存在", True, job)

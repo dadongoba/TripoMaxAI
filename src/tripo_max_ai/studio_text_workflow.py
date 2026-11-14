@@ -143,7 +143,8 @@ class StudioTextWorkflow:
         if not ready.get('ok'):return ready
         job={'id':uuid.uuid4().hex,'kind':kind,'stage':'submitting','region':'cn','created_at':time.time(),
             'request_hash':fingerprint,'project_id':project_id,'operations':[],'source_job':source_job,
-            'model_version':body.get('model_version'),'local_file':None}
+            'model_version':body.get('model_version'),'prompt':body.get('prompt') if kind=='model' else None,
+            'local_file':None}
         self._save(job)  # Durable intent exists before the first cloud POST.
         try:reply=self._rpc('/v2/studio/operation/'+('text_to_model' if kind=='model' else 'export'),body)
         except StudioUnavailable:

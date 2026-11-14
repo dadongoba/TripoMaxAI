@@ -113,6 +113,25 @@ def run_arch_checks() -> None:
         "max_link 不能退化成任意文件导入接口",
     )
 
+    # ---- M3b：生成链路的防回归断言 ----
+    gen_src = _code_only(web / "model_gen.py")
+    check(
+        "生成只在 model_gen.submit 里提交一次",
+        gen_src.count('"text.submit"') == 1,
+        "text.submit 字面量应只出现 1 次；多一处就意味着某个失败分支会重新提交，"
+        "而生成是提交即计费",
+    )
+    check(
+        "生成补参数错在 dispatch 阶段拦截",
+        "def _validate_generate" in _code_only(web / "commands.py"),
+        "慢动作晚几秒报参数错，用户会以为任务已提交",
+    )
+    check(
+        "生成链路不直连 CDP（仍走外部 worker）",
+        "websocket" not in gen_src and "build_opener" not in gen_src,
+        "Max 内嵌解释器没有 websocket-client",
+    )
+
 
 def run_unit_tests() -> None:
     if str(ROOT) not in sys.path:
@@ -120,13 +139,14 @@ def run_unit_tests() -> None:
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
     for module in ("tests.test_web_protocol", "tests.test_web_studio_link",
-                   "tests.test_web_export", "tests.test_web_auth"):
+                   "tests.test_web_export", "tests.test_web_auth",
+                   "tests.test_web_generate"):
         suite.addTests(loader.loadTestsFromName(module))
     stream = open(__import__("os").devnull, "w")
     runner = unittest.TextTestRunner(stream=stream, verbosity=0)
     outcome = runner.run(suite)
     check(
-        "契约/数据层/导出/登录单测全过（protocol + studio_link + export + auth）",
+        "契约/数据层/导出/登录/生成单测全过（protocol + studio_link + export + auth + generate）",
         outcome.wasSuccessful(),
         "%d 项，失败 %d，错误 %d"
         % (outcome.testsRun, len(outcome.failures), len(outcome.errors)),
@@ -160,15 +180,26 @@ def main() -> int:
     caps = router.dispatch("app.capabilities", {}).get("data") or {}
     check("能力表含 assets.list", "assets.list" in caps.get("actions", []), ",".join(caps.get("actions", [])))
     # M3a 起付费面不再为空：导出会真实消耗额度，必须能被前端点名。
+    # M3b 追加生成与生成后导出；排序是字典序，改注册表时这里会立刻报出来。
     check(
-        "写操作已登记（导出/导入/接回）",
-        caps.get("mutating") == ["asset.export", "asset.import", "asset.resume"],
+        "写操作已登记（导出/导入/接回/生成/生成导出）",
+        caps.get("mutating") == [
+            "asset.export", "asset.import", "asset.resume",
+            "model.export", "model.generate",
+        ],
         str(caps.get("mutating")),
     )
     check(
         "paidActions 只含会花钱的动作",
-        (caps.get("features") or {}).get("paidActions") == ["asset.export", "asset.resume"],
+        (caps.get("features") or {}).get("paidActions") == [
+            "asset.export", "asset.resume", "model.export", "model.generate",
+        ],
         str((caps.get("features") or {}).get("paidActions")),
+    )
+    check(
+        "生成链路声明完整",
+        (caps.get("features") or {}).get("generation", {}).get("submitAction") == "model.generate",
+        str((caps.get("features") or {}).get("generation")),
     )
     check("事件白名单已暴露", "job.result" in caps.get("events", []), ",".join(caps.get("events", [])))
     check("进度事件已登记", "job.progress" in caps.get("events", []), ",".join(caps.get("events", [])))
@@ -261,7 +292,7 @@ def main() -> int:
     failures = [r for r in results if not r[1]]
     for label, passed, detail in results:
         print(("  OK   " if passed else "  FAIL ") + label + ((" -> " + detail) if detail else ""))
-    print("\nM1~M3c: %d/%d passed" % (len(results) - len(failures), len(results)))
+    print("\nM1~M3b: %d/%d passed" % (len(results) - len(failures), len(results)))
 
     import json as _json
     import time as _time

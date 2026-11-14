@@ -141,12 +141,20 @@ class RouterTests(unittest.TestCase):
         caps = router.dispatch("app.capabilities", {})["data"]
         self.assertIn("assets.list", caps["actions"])
         self.assertIn("app.job", caps["actions"])
-        # M3a 起不再是空集合：导出/导入都是写操作，导出还会计费。
-        # 这两条断言就是「付费面」的护栏——加写动作必须同时改这里，逼着人想清楚。
+        # M3a 起不再是空集合：导出/导入都是写操作，导出还会计费；M3b 追加生成与
+        # 生成后导出。这两条断言就是「付费面」的护栏——加写动作必须同时改这里，
+        # 逼着人想清楚「这个动作会不会花用户的钱」。
         self.assertEqual(
-            caps["mutating"], ["asset.export", "asset.import", "asset.resume"]
+            caps["mutating"],
+            [
+                "asset.export", "asset.import", "asset.resume",
+                "model.export", "model.generate",
+            ],
         )
-        self.assertEqual(caps["features"]["paidActions"], ["asset.export", "asset.resume"])
+        self.assertEqual(
+            caps["features"]["paidActions"],
+            ["asset.export", "asset.resume", "model.export", "model.generate"],
+        )
         self.assertIn("job.result", caps["events"])
         self.assertIn("job.progress", caps["events"])
 
