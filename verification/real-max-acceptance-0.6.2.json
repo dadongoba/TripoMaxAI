@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "branch": "feature/plugin-login",
+  "kind": "no-account-acceptance",
+  "host": "3dsmax-2024",
+  "time": "2026-11-14T15:45:54",
+  "python": "3.10.8 (remotes/origin/adsk-contrib/3dsmax/cpython-3.10.8:8b3c94c2bc4, Nov 22 2022, 16:4) [MSC v.1929 64 bit (AMD64)]",
+  "checks": [
+    {
+      "name": "runtime",
+      "status": "pass",
+      "detail": {
+        "maxVersion": [
+          26000,
+          64,
+          0,
+          26,
+          2,
+          0,
+          22013,
+          2024,
+          0
+        ],
+        "userScripts": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts",
+        "python": "3.10.8",
+        "sysPathReady": true
+      }
+    },
+    {
+      "name": "site_imports_core",
+      "status": "pass",
+      "detail": {
+        "modules": 6,
+        "loadedFromSite": 6,
+        "foreign": {},
+        "sample": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\tripo_max_ai\\login_regions.py"
+      }
+    },
+    {
+      "name": "site_imports_ui",
+      "status": "pass",
+      "detail": {
+        "modules": 2,
+        "loadedFromSite": 2,
+        "foreign": {},
+        "sample": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\tripo_max_ai\\ui\\account_page.py"
+      }
+    },
+    {
+      "name": "supporting_sources",
+      "status": "pass",
+      "detail": {
+        "staticOnly": true,
+        "files": {
+          "launcher.py": {
+            "exists": true,
+            "bytes": 3278,
+            "markers": {
+              "_resolve_scripts": true,
+              "tripo_max_ai.register": true
+            }
+          },
+          "menu_persistence.py": {
+            "exists": true,
+            "bytes": 15165,
+            "markers": {
+              "getMenuFile": true,
+              "saveMenuFile": true
+            }
+          },
+          "bridge_autoconnect.py": {
+            "exists": true,
+            "bytes": 7554,
+            "markers": {
+              "login_ready": true
+            }
+          }
+        },
+        "note": "Read as text, never imported: importing launcher.py would start the Bridge."
+      }
+    },
+    {
+      "name": "capability_matrix",
+      "status": "pass",
+      "detail": {
+        "assertions": {
+          "cnIdentityPhone": true,
+          "ovIdentityEmail": true,
+          "cnPasswordBlocked": true,
+          "ovPasswordVerified": true,
+          "cnCodeVerified": true,
+          "ovCodeFirstStep": true,
+          "bridgeCnOnly": true,
+          "ttl": true,
+          "ovPasswordAutomatic": true,
+          "cnPasswordNotAutomatic": true,
+          "oauthNeverAutomatic": true,
+          "hosts": true
+        },
+        "failed": []
+      }
+    },
+    {
+      "name": "relay_password_flow",
+      "status": "pass",
+      "detail": {
+        "states": [
+          "probing",
+          "need_password",
+          "submitting",
+          "manual",
+          "manual"
+        ],
+        "actions": [
+          "request_probe",
+          "none",
+          "request_password",
+          "reveal",
+          "none"
+        ],
+        "noAutoRetry": true
+      }
+    },
+    {
+      "name": "relay_fail_closed",
+      "status": "pass",
+      "detail": {
+        "unknownProbe": {
+          "state": "manual",
+          "action": "reveal",
+          "message": "官网登录页结构自检返回未知结果，已转人工登录窗口。",
+          "allowRetry": false
+        },
+        "afterManualAction": "none",
+        "sendState": "code_sent",
+        "lastSendAt": 0.0,
+        "expiredAt0": false,
+        "expiredAt601": true,
+        "note": "now=0.0 must be treated as a real timestamp (regression guard)"
+      }
+    },
+    {
+      "name": "relay_cn",
+      "status": "pass",
+      "detail": {
+        "startState": "probing",
+        "afterProbe": "need_phone",
+        "cnPasswordAvailable": false,
+        "noAutoRetry": true
+      }
+    },
+    {
+      "name": "qt_account_pages",
+      "status": "pass",
+      "detail": {
+        "qApplication": "QCoreApplication",
+        "cnIndex": 0,
+        "ovIndex": 1,
+        "backIndex": 0,
+        "intlLineEdits": 3,
+        "passwordFields": 1,
+        "cnPasswordFields": 0,
+        "intlRelayStateAfterSwitch": "idle"
+      }
+    },
+    {
+      "name": "menu_persistence",
+      "status": "pass",
+      "detail": {
+        "verified": true,
+        "menuPresent": true,
+        "legacyPresent": false,
+        "activeMenuFile": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\en-US\\UI\\Workspaces\\usersave\\Workspace1__usersave__.mnux",
+        "diskMenuPresent": true,
+        "diskLegacyPresent": false,
+        "macroFilePresent": true,
+        "startupBridgePresent": true,
+        "launcherPresent": true,
+        "errors": []
+      }
+    },
+    {
+      "name": "startup_bridge",
+      "status": "pass",
+      "detail": {
+        "startupMs": true,
+        "loaderPy": true,
+        "executeFile": true,
+        "loaderMarker": true
+      }
+    },
+    {
+      "name": "idle_ports",
+      "status": "pass",
+      "detail": {
+        "bridge60630Listening": true,
+        "cdp9223Listening": true,
+        "note": "Read-only probe. This acceptance never starts or attaches to either service."
+      }
+    }
+  ],
+  "batchBlocker": {
+    "observed": "2026-11-14 14:32-14:34 GMT+8",
+    "command": "3dsmaxbatch.exe tools/_max_smoke.py -v 3",
+    "error": "License Error: user canceled authorization; ADLSDK_STATUS_LICENSE_NOT_CHECKED_OUT; License Startup Error",
+    "impact": "The agent cannot start a licensed 3ds Max process. A GUI Max session opened by the user must run tools/acceptance_real_max.ms."
+  },
+  "incident": {
+    "observed": "2026-11-14 GMT+8, first host-side precheck run",
+    "what": "Importing tripo_max_ai.launcher (a python.ExecuteFile script whose main() runs at import) registered the plugin and briefly started the 60630 Bridge service.",
+    "impact": "The short-lived Python process exited and port 60630 was verified free afterwards. No scene, account, setting or data was changed.",
+    "fix": "launcher.py is now read as text, never imported; core imports are limited to side-effect-free modules."
+  },
+  "boundaries": {
+    "loginAttempted": false,
+    "codeSent": false,
+    "cdp9223Attached": false,
+    "bridge60630Started": false,
+    "proxyStarted": false,
+    "sceneModified": false,
+    "settingsWritten": false
+  },
+  "summary": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0
+  },
+  "result": "pass",
+  "evidencePath": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\verification\\real-max-acceptance-0.6.2.json"
+}

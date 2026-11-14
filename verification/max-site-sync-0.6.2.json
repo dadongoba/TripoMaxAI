@@ -1,88 +1,27 @@
 {
   "schemaVersion": 1,
-  "stamp": "20261114-143047-750688",
-  "time": "2026-11-14T14:30:47",
+  "stamp": "20261114-154023-776881",
+  "time": "2026-11-14T15:40:23",
   "bundle": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\releases\\TripoMaxAI-0.6.2-plugin-login-experiment.zip",
   "site": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts",
   "errors": [],
   "maxProcessRunning": false,
-  "zipSha256": "b815e666a36b55ede28905083b3fe9de0545c00592cccaaa011a6baa669a5806",
-  "zipBytes": 22948851,
-  "manifestFiles": 190,
-  "zipFiles": 190,
+  "zipSha256": "a9d05ce5e80ce833451b5704677657dcfcdd0ab71a6e20b9c25cb674d15b47f1",
+  "zipBytes": 22959128,
+  "manifestFiles": 194,
+  "zipFiles": 194,
   "manifestMissing": [],
   "manifestMismatched": [],
-  "backupDir": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\TripoMaxAI_backups\\20261114-143047-750688",
+  "backupDir": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\TripoMaxAI_backups\\20261114-154023-776881",
   "backupConfigFiles": 14,
   "unpackedTo": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\releases\\TripoMaxAI-0.6.2-experiment-install\\TripoMaxAI",
   "sync": {
-    "new": 7,
-    "changed": 4,
-    "unchanged": 126,
+    "new": 0,
+    "changed": 0,
+    "unchanged": 137,
     "skipped": []
   },
-  "changedFiles": [
-    {
-      "path": "login_regions.py",
-      "before": null,
-      "after": "1efbd1a8db173a4320f2d612ce6f80aa3d5241e6451684730c6af9fd9f33c70c"
-    },
-    {
-      "path": "login_relay.py",
-      "before": null,
-      "after": "9591cca3332147237df1ef552288e252e4ff4587be8c5eee71be89c7aa870259"
-    },
-    {
-      "path": "login_relay_intl.py",
-      "before": null,
-      "after": "623e2ecf2464a7a732902c3caef2c88eaae62006fbc44af570cde2f46cb8aa34"
-    },
-    {
-      "path": "login_scripts.py",
-      "before": null,
-      "after": "c2ad82d685dfe2b65bb9ab94558d2cced540c8e8181d4816fad7c385f5ecd39e"
-    },
-    {
-      "path": "login_scripts_intl.py",
-      "before": null,
-      "after": "5f2d5f2e1cb881f4c8f1efd6621ed1410696db723e9fc4e4de45ddd358a93ba0"
-    },
-    {
-      "path": "studio_browser_transport.py",
-      "before": "537c4a543a4581570942ff4da1b45675a873910d7be6d21fee9620f89f41f762",
-      "after": "dfb5ffc3a361856b4d67fc546d47cc5a80dc4b423f9372d2ba8efc2e93aa4122"
-    },
-    {
-      "path": "studio_worker.py",
-      "before": "1a8ff8385912c0f982806ef2924421f6ea702cc86f9bb16fdda6e33ec66c1d6b",
-      "after": "e3cd0f376af8f730bc478436a86345c918275e07b224758bf426c7ea42915cf9"
-    },
-    {
-      "path": "ui/account_page.py",
-      "before": null,
-      "after": "b7a602be9f3e0761a6b81ae541179482e97c007334326ed8492b9a165aa2432d"
-    },
-    {
-      "path": "ui/account_page_intl.py",
-      "before": null,
-      "after": "d651d8d2831094fa03b59c1b69547b4bc9cd651e66e665a5911770387a3c4fa0"
-    },
-    {
-      "path": "ui/panel.py",
-      "before": "3a5ab91345910acd69268cc0ca3f7cf4987647eff4cba099fe04e838263cea3d",
-      "after": "43e4bdeb811340ab8fe2fd59e34811a46c1dc7f5caa3071fef70e75493076f93"
-    },
-    {
-      "path": "ui/studio_session.py",
-      "before": "70870af9509db37d0edfad41bca2a77e34df78e7e80ca739e5f3ce5d2aeb9c90",
-      "after": "571a2374ee401b44d2e4530aac7ef966d1997426df51a9f033ddf5fb0a895c24"
-    }
-  ],
+  "changedFiles": [],
   "siteFilesVerified": 137,
-  "siteFilesMismatched": [],
-  "maxProcessCheck": {
-    "method": "tasklist /FI \"IMAGENAME eq 3dsmax.exe\"",
-    "time": "2026-11-14T14:31:50",
-    "note": "Re-checked after the sync; the first attempt used UTF-8 decoding and failed on the localized console output, so the field was corrected with an ANSI-safe decode."
-  }
+  "siteFilesMismatched": []
 }

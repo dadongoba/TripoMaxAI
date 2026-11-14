@@ -217,7 +217,7 @@
     "paidTasksSubmitted": false
   },
   "uiBranchRoutes": {
-    "stage": "probe_validated_not_integrated",
+    "stage": "probe_validated_integration_design_ready_not_implemented",
     "hardRequirement": "self_built_diy_ui_no_studio_page_shell",
     "uiCandidates": {
       "R1": "auroraview_QtWebView_docked_probe_first",
@@ -275,6 +275,54 @@
     },
     "design": "docs/BRANCH-ROUTES.md",
     "runtimeValidated": true
+  },
+  "uiIntegration": {
+    "stage": "m0_implemented_pending_real_max",
+    "design": "docs/UI-INTEGRATION.md",
+    "layers": {
+      "frontend": "vue3_typescript_vite_naive_ui_decided_2026_11_14",
+      "container": "auroraview_QtWebView_docked_8px_container",
+      "dataLayer": "studio_headless_session_r5_only"
+    },
+    "handshake": {
+      "readyProbe": "page_fetch_/ready_counted_by_asset_server",
+      "bindTiming": "after_ready_count_increment_never_on_loadFinished_signal",
+      "rebindOnRenavigation": true,
+      "timeoutMs": 8000
+    },
+    "commandContract": {
+      "transport": "auroraview.api.invoke",
+      "syncHandlerBudgetMs": 50,
+      "asyncPattern": "accept_then_job_events",
+      "actionAllowlist": true,
+      "genericExecutionActions": "forbidden"
+    },
+    "ports": {
+      "assetServer": "127.0.0.1:ephemeral",
+      "viteDev": 5173,
+      "bridge": 60630,
+      "studioCdp": 9223
+    },
+    "runtimeValidated": false,
+    "p5Validated": false,
+    "m0": {
+      "status": "offline_preflight_passed_real_max_pending",
+      "frontend": "web/ (vue3 + naive-ui + vite), dist 85.4 KB gzip",
+      "modules": [
+        "src/tripo_max_ai/ui/web/protocol.py",
+        "src/tripo_max_ai/ui/web/commands.py",
+        "src/tripo_max_ai/ui/web/asset_server.py",
+        "src/tripo_max_ai/ui/web/panel_web.py"
+      ],
+      "entry": ["scripts/run_web_panel.ms", "scripts/run_web_panel.py"],
+      "preflight": "scripts/preflight_web_m0.py",
+      "preflightChecks": "16/16 passed on Python 3.12 and Max Python 3.10.8",
+      "statusFile": "%LOCALAPPDATA%/TripoMaxAI/web-panel-status.json",
+      "actions": ["app.ping", "app.capabilities"],
+      "pendingRealMax": ["dock_and_8px_feel", "bind_callback_thread", "rebind_on_reload", "chinese_rendering"]
+    },
+    "milestones": ["M0_skeleton", "M1_contract", "M2_assets_list", "M3_generation_chain", "M4_workflows", "M5_cutover_p5"],
+    "backendSwitch": "TRIPOMAX_UI_BACKEND=web|native"
   },
   "studioChannel": {
     "architecture": "custom_frontend_with_separate_session_adapter",

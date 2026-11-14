@@ -58,3 +58,4 @@ src/tripo_max_ai/bin/
 
 # 验收弹窗指针（每次真机运行刷新，不入库）
 verification/.last-acceptance.*
+verification/.last-acceptance*

@@ -28,7 +28,14 @@ def verify(root):
     for path in markdown_files:
         parts = path.relative_to(root).parts
         # Generated / extracted release bundles are build outputs, not sources.
-        if "upstream" in parts or "backups" in parts or "releases" in parts:
+        # node_modules / dist 是前端依赖与构建产物，第三方 README 的相对链接不代表本项目契约。
+        if (
+            "upstream" in parts
+            or "backups" in parts
+            or "releases" in parts
+            or "node_modules" in parts
+            or "dist" in parts
+        ):
             continue
         content = path.read_text(encoding="utf-8-sig")
         rel = path.relative_to(root).as_posix()

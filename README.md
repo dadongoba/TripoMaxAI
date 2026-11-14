@@ -26,6 +26,7 @@
 | [来源记录](references/README.md) | 原项目参考、Bridge 快照和哈希 |
 | [UI 分支路线与探针计划](docs/BRANCH-ROUTES.md) | 自建 UI 的候选容器（R1–R3）与数据层（R4/R5）、探针与决策闸口 |
 | [官方 API v3 功能面对照表](docs/API-V3-COVERAGE.md) | R4 数据层调研：v3 端点清单与项目功能覆盖缺口 |
+| [三层集成设计](docs/UI-INTEGRATION.md) | 自建前端 / auroraview 容器 / Studio 数据层的目录、握手协议、命令契约、端口与分期 |
 
 ## 本地目录
 

@@ -1,0 +1,115 @@
+{
+  "probe": "web_m0_real_max",
+  "label": "M0 骨架真机验收（Max 2024 + WebView2 停靠）",
+  "recorded": "2026-11-14T16:00:41+08:00",
+  "result": "pass",
+  "score": "8/8",
+  "env": {
+    "host": "3ds Max 2024",
+    "engine": "WebView2 (wry via auroraview.QtWebView)",
+    "frontend": "Vue 3 + TS + Naive UI"
+  },
+  "checks": [
+    {
+      "id": "asset_server",
+      "desc": "本机静态服务可访问，dist 存在",
+      "pass": true,
+      "detail": "http://127.0.0.1:4918"
+    },
+    {
+      "id": "webview",
+      "desc": "WebView2 在 Max 内创建并加载页面",
+      "pass": true,
+      "detail": "C:\\Users\\JDWuX\\AppData\\Local\\TripoMaxAI\\WebView2\\dock-39600"
+    },
+    {
+      "id": "handshake",
+      "desc": "/ready 握手命中且 bind_api 成功一次",
+      "pass": true,
+      "detail": "readyHits=1 bindCount=1"
+    },
+    {
+      "id": "host_ready",
+      "desc": "Python → JS 单向推送 hostReady 送达",
+      "pass": true,
+      "detail": "eval_js 推送"
+    },
+    {
+      "id": "capabilities_ack",
+      "desc": "JS → Python 首次调用 app.capabilities 成功返回",
+      "pass": true,
+      "detail": "thread=MainThread#27032"
+    },
+    {
+      "id": "callback_thread",
+      "desc": "API 回调落在 Qt 主线程（可安全调用 Max）",
+      "pass": true,
+      "detail": "MainThread#27032"
+    },
+    {
+      "id": "ping_roundtrip",
+      "desc": "用户点击 Ping 宿主，往返成功",
+      "pass": true,
+      "detail": "lastAction=app.ping actions=['app.capabilities', 'app.ping']"
+    },
+    {
+      "id": "no_errors",
+      "desc": "整条链路无异常记录",
+      "pass": true,
+      "detail": "errors=[]"
+    }
+  ],
+  "rawStatus": {
+    "probe": "web_panel_m0",
+    "boot": "29d1dba01d2e455ba877340c102a059d",
+    "createdAt": "2026-11-14T15:59:17+08:00",
+    "assetUrl": "http://127.0.0.1:4918",
+    "devUrl": "",
+    "distExists": true,
+    "readyHits": 1,
+    "bindCount": 1,
+    "hostReadySent": true,
+    "capabilitiesAck": true,
+    "callbackThread": "MainThread#27032",
+    "lastAction": "app.ping",
+    "actions": [
+      "app.capabilities",
+      "app.ping"
+    ],
+    "stages": {
+      "asset_server": {
+        "at": "2026-11-14T15:59:17+08:00",
+        "ok": true,
+        "url": "http://127.0.0.1:4918",
+        "distExists": true
+      },
+      "webview": {
+        "at": "2026-11-14T15:59:17+08:00",
+        "ok": true,
+        "url": "http://127.0.0.1:4918/?boot=29d1dba01d2e455ba877340c102a059d",
+        "udf": "C:\\Users\\JDWuX\\AppData\\Local\\TripoMaxAI\\WebView2\\dock-39600"
+      },
+      "bind_api": {
+        "at": "2026-11-14T15:59:18+08:00",
+        "ok": true,
+        "readyHits": 1,
+        "bindCount": 1
+      },
+      "host_ready_sent": {
+        "at": "2026-11-14T15:59:18+08:00",
+        "ok": true
+      },
+      "capabilities_ack": {
+        "at": "2026-11-14T15:59:58+08:00",
+        "ok": true,
+        "thread": "MainThread#27032"
+      }
+    },
+    "errors": []
+  },
+  "pendingManual": [
+    "8px 边距拖拽手感（需人工确认，代码侧已按 B 方案 setContentsMargins(8,8,8,8)）",
+    "中文渲染（面板标题/文案是否正常）",
+    "页面刷新后重绑（F5 / 右键刷新后 Ping 是否仍可用）"
+  ]
+}

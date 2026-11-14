@@ -84,6 +84,7 @@ UI 层（自建前端装进什么容器）与数据层（Studio 会话 / 官方 
   | D 浮动 | `setFloating(True)` | 拖拽缩放最顺，但不占 dock 位，不符合停靠诉求 |
 
   证据：`verification/p6-dock-ergonomics.json`；探针 `scripts/probe_p6_dock_ergonomics.py`。
+- **正式集成设计已出**：[三层集成设计](UI-INTEGRATION.md)——自建前端 / auroraview 容器 / Studio 数据层的目录、`/ready` 握手、命令契约、端口分配与 M0–M5 分期。P5 随 M5 验收。
 
 ## 4. R2：C++ gup + WebView2（备胎）
 
