@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   NButton,
   NEmpty,
@@ -14,6 +14,7 @@ import {
   useMessage,
 } from 'naive-ui'
 import { invoke, type JobProgress } from './host/bridge'
+import { MODEL_TABS, MODEL_INPUTS } from './studio/catalog'
 
 /**
  * M3b 文生模型。
@@ -323,7 +324,7 @@ function confirmGenerate() {
   dialog.warning({
     title: '确认提交生成任务',
     content: () =>
-      h('div', { style: 'line-height:1.75;font-size:13px;color:#3b4252' }, [
+      h('div', { style: 'line-height:1.75;font-size:13px;color:#f2f2f2' }, [
         h('p', { style: 'margin:0 0 6px;font-weight:500' }, body.prompt.slice(0, 60)),
         h(
           'p',
@@ -339,7 +340,7 @@ function confirmGenerate() {
         ),
         h(
           'p',
-          { style: 'margin:0;color:#8b8178;font-size:12px' },
+          { style: 'margin:0;color:#999999;font-size:12px' },
           '生成成功后若要把模型导进 3ds Max，导出会再单独确认一次。',
         ),
       ]),
@@ -389,7 +390,7 @@ function confirmExport() {
   dialog.warning({
     title: '确认导出到 3ds Max',
     content: () =>
-      h('div', { style: 'line-height:1.75;font-size:13px;color:#3b4252' }, [
+      h('div', { style: 'line-height:1.75;font-size:13px;color:#f2f2f2' }, [
         h('p', { style: 'margin:0 0 6px;font-weight:500' }, job.prompt.slice(0, 60) || job.localJobId),
         h(
           'p',
@@ -398,7 +399,7 @@ function confirmExport() {
         ),
         h(
           'p',
-          { style: 'margin:0;color:#8b8178;font-size:12px' },
+          { style: 'margin:0;color:#999999;font-size:12px' },
           '导出失败不会自动重试，避免重复扣费；下载完成后自动导入当前场景。',
         ),
       ]),
@@ -574,6 +575,31 @@ function undoEnhance() {
   message.info('已还原原始描述')
 }
 
+// —— 工作台 1:1 复刻的纯 UI 状态：不进入任何 action payload ——
+const modelTab = ref(0)       // 0 高精度模型(50) / 1 智能网格 P2.0(100)
+const inputMode = ref(3)      // 0 单图 / 1 多视图 / 2 多图 / 3 文本（仅文本已接线）
+const advancedOpen = ref(false)
+const privacy = ref('public')
+const subParts = ref(false)
+const sub8k = ref(false)
+const textureSize = ref('2K')
+const staticSwitches = reactive({ hd: false, autofix: false, delight: false, pbr: false })
+
+/** 官网有、R1 未接线的控件：点得到，但明确说明不会提交任何任务。 */
+function showStaticHint(label: string) {
+  message.info(`${label}：官网参数，R1 当前未接入该动作`, { duration: 3000 })
+}
+
+function selectInput(index: number) {
+  inputMode.value = index
+  if (index !== 3) showStaticHint(MODEL_INPUTS[index].label)
+}
+
+function selectTab(index: number) {
+  modelTab.value = index
+  if (index === 1) showStaticHint('智能网格 P2.0（Nexus 独立模型线）')
+}
+
 onUnmounted(() => {
   stopPolling()
   stopExportFeedback()
@@ -581,380 +607,212 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="gen">
-    <div class="gen__field">
-      <div class="gen__label">
-        <span>模型描述</span>
-        <span class="gen__label-actions">
-          <span class="gen__muted">{{ prompt.trim().length }} / 1024</span>
-          <n-button
-            size="tiny"
-            quaternary
-            :loading="enhancing"
-            :disabled="!canEnhance"
-            @click="enhancePrompt"
-          >
-            增强
-          </n-button>
-          <n-button v-if="undoPrompt !== null" size="tiny" quaternary @click="undoEnhance">
-            撤销
-          </n-button>
+  <!-- 官网「模型」任务面板 1:1 结构：双页签 → 输入方式 → 通用设置 → 订阅专享 → AI 模型 → 主按钮 -->
+  <div class="gm">
+    <div class="ws-tabs" style="position: relative">
+      <div class="ws-tabs__thumb" :style="{ transform: `translateX(${modelTab * 100}%)` }" />
+      <button
+        v-for="(tab, i) in MODEL_TABS" :key="tab.label" type="button"
+        class="ws-tabs__btn" :class="{ 'ws-tabs__btn--on': modelTab === i }"
+        @click="selectTab(i)"
+      >
+        {{ tab.label }} <span class="ws-tabs__price">⓿{{ tab.credits }}</span>
+      </button>
+    </div>
+
+    <!-- 4 种输入方式（官网复用同一套图标横排） -->
+    <div class="ws-inputs" style="position: relative; margin-bottom: 12px">
+      <div class="ws-inputs__thumb" :style="{ transform: `translateX(${inputMode * 100}%)` }" />
+      <button
+        v-for="(mode, i) in MODEL_INPUTS" :key="mode.key" type="button"
+        class="ws-inputs__btn" :class="{ 'ws-inputs__btn--on': inputMode === i }"
+        :title="mode.label" @click="selectInput(i)"
+      >
+        <i class="i" :class="`i--${mode.icon}`" style="font-size: 16px" />
+      </button>
+    </div>
+
+    <!-- 文本输入（唯一已接线的输入方式） -->
+    <template v-if="inputMode === 3">
+      <div class="ws-row" style="margin-bottom: 6px">
+        <span class="ws-row__label">模型描述</span>
+        <span class="ws-inline-actions" style="margin: 0; gap: 4px">
+          <button type="button" class="ws-chip" :disabled="!canEnhance || enhancing" @click="enhancePrompt">
+            {{ enhancing ? '增强中…' : '增强' }}
+          </button>
+          <button v-if="undoPrompt !== null" type="button" class="ws-chip" @click="undoEnhance">撤销</button>
+          <span class="ws-row__value">{{ prompt.trim().length }} / 1024</span>
         </span>
       </div>
-      <n-input
-        v-model:value="prompt"
-        type="textarea"
-        size="small"
-        :autosize="{ minRows: 2, maxRows: 4 }"
-        :maxlength="1024"
+      <textarea
+        v-model="prompt" class="ws-textarea" rows="3" maxlength="1024"
         placeholder="例如：一把带靠背的木椅，四条腿，简洁北欧风格"
       />
-      <p class="gen__muted gen__hint">
-        「增强」调用官方免费能力，不消耗积分；服务不可用时原文不变。
-      </p>
+      <p class="ws-note">「T-套资 / 提示词增强」是官网同款辅助能力；官方免费 GET 当前返回 400/2005，失败时原文一字不改。</p>
+    </template>
+    <!-- 其余三种保留官网上传卡形态，明确未接线 -->
+    <button v-else type="button" class="ws-upload" @click="showStaticHint(MODEL_INPUTS[inputMode].label)">
+      <i class="i i--images" />
+      <span class="ws-upload__title">上传</span>
+      <span class="ws-upload__hint">JPG,PNG,WEBP<br />图片大小 ≤ 20MB</span>
+    </button>
+
+    <!-- 通用设置 → 弹出面板（官网是弹出层，不是内嵌展开） -->
+    <div class="ws-section">
+      <p class="ws-section__title">通用设置</p>
+      <button type="button" class="ws-panel-link" :class="{ 'ws-panel-link--open': advancedOpen }" @click="advancedOpen = !advancedOpen">
+        <span>几何与贴图</span><i class="i i--angle" />
+      </button>
+      <div v-if="advancedOpen" class="ws-advanced">
+        <div class="ws-row">
+          <span class="ws-row__label">超清几何精度</span>
+          <button type="button" class="ws-switch" :class="{ 'ws-switch--on': staticSwitches.hd }" @click="staticSwitches.hd = !staticSwitches.hd; showStaticHint('超清几何精度')"><span class="ws-switch__dot" /></button>
+        </div>
+        <div class="ws-row">
+          <span class="ws-row__label">AI补全 &amp; 3D增强</span>
+          <button type="button" class="ws-switch" :class="{ 'ws-switch--on': staticSwitches.autofix }" @click="staticSwitches.autofix = !staticSwitches.autofix; showStaticHint('AI补全&3D增强')"><span class="ws-switch__dot" /></button>
+        </div>
+        <div class="ws-row">
+          <span class="ws-row__label">贴图生成</span>
+          <button type="button" class="ws-switch" :class="{ 'ws-switch--on': texture }" @click="texture = !texture"><span class="ws-switch__dot" /></button>
+        </div>
+        <div class="ws-row">
+          <span class="ws-row__label">贴图质量</span>
+          <select class="ws-select" v-model="textureSize" @change="showStaticHint('贴图质量')">
+            <option>2K</option><option>4K</option><option>8K</option>
+          </select>
+        </div>
+        <div class="ws-row">
+          <span class="ws-row__label">去光处理</span>
+          <button type="button" class="ws-switch" :class="{ 'ws-switch--on': staticSwitches.delight }" @click="staticSwitches.delight = !staticSwitches.delight; showStaticHint('去光处理')"><span class="ws-switch__dot" /></button>
+        </div>
+        <div class="ws-row">
+          <span class="ws-row__label">PBR</span>
+          <button type="button" class="ws-switch" :class="{ 'ws-switch--on': staticSwitches.pbr }" @click="staticSwitches.pbr = !staticSwitches.pbr; showStaticHint('PBR')"><span class="ws-switch__dot" /></button>
+        </div>
+        <div class="ws-row"><span class="ws-row__label">拓扑</span>
+          <span class="ws-inline-actions" style="margin: 0">
+            <button type="button" class="ws-chip" :class="{ 'ws-chip--on': quad }" @click="quad = true">四边面</button>
+            <button type="button" class="ws-chip" :class="{ 'ws-chip--on': !quad }" @click="quad = false">三角面</button>
+          </span>
+        </div>
+        <div>
+          <div class="ws-row">
+            <span class="ws-row__label">面数控制</span>
+            <span class="ws-row__value">{{ autoFace ? '自动' : Math.round(faceLimit).toLocaleString() }}</span>
+          </div>
+          <button type="button" class="ws-chip" style="margin: 6px 0" @click="autoFace = !autoFace">{{ autoFace ? '自动面数：开' : '自动面数：关' }}</button>
+          <input v-if="!autoFace" v-model.number="faceLimit" class="ws-range" type="number" min="48" max="150000" step="5000" />
+        </div>
+        <p class="ws-advanced__note">我们会自动保存您的设置以便下次使用。R1 实际提交的参数以当前会话为准，官方最终计费为准。</p>
+      </div>
     </div>
 
-    <div class="gen__row">
-      <n-select
-        v-model:value="version"
-        size="small"
-        :options="versionOptions"
-        :disabled="submitting"
-        style="flex: 1"
-      />
-      <n-select
-        v-if="version === 'v3.1-20260211'"
-        v-model:value="quality"
-        size="small"
-        :options="qualityOptions"
-        :disabled="submitting"
-        style="width: 110px"
-      />
+    <!-- 订阅专享（锁形分组） -->
+    <div class="ws-section">
+      <p class="ws-section__title"><i class="i i--subscribe" />订阅专享</p>
+      <div class="ws-advanced" style="margin-top: 0">
+        <div class="ws-row"><span class="ws-row__label">分部件生成 <span class="ws-badge">New</span></span>
+          <button type="button" class="ws-switch" :class="{ 'ws-switch--on': subParts }" @click="subParts = !subParts; showStaticHint('分部件生成')"><span class="ws-switch__dot" /></button>
+        </div>
+        <div class="ws-row"><span class="ws-row__label">8K 贴图 <span class="ws-badge">New</span></span>
+          <button type="button" class="ws-switch" :class="{ 'ws-switch--on': sub8k }" @click="sub8k = !sub8k; showStaticHint('8K 贴图')"><span class="ws-switch__dot" /></button>
+        </div>
+        <div class="ws-row"><span class="ws-row__label">模型私密性</span>
+          <select class="ws-select" v-model="privacy" @change="showStaticHint('模型私密性')">
+            <option value="public">公开</option><option value="sharing-only">仅分享</option><option value="private">私密</option>
+          </select>
+        </div>
+      </div>
     </div>
-    <p v-if="versionHint" class="gen__muted">
-      {{ versionHint }} · 预计消耗 ≈ {{ creditEstimate }} 积分（以官方计费为准）
-    </p>
 
-    <div class="gen__row gen__row--opts">
-      <label class="gen__opt">
-        <n-switch v-model:value="autoFace" size="small" :disabled="submitting" />
-        <span>自动面数</span>
-      </label>
-      <n-input-number
-        v-if="!autoFace"
-        v-model:value="faceLimit"
-        size="small"
-        :min="48"
-        :max="150000"
-        :step="5000"
-        style="width: 110px"
-      />
-      <label class="gen__opt">
-        <n-switch v-model:value="texture" size="small" :disabled="submitting" />
-        <span>贴图</span>
-      </label>
-      <label class="gen__opt">
-        <n-switch v-model:value="quad" size="small" :disabled="submitting" />
-        <span>四边面</span>
-      </label>
+    <!-- AI 模型 -->
+    <div class="ws-section">
+      <p class="ws-section__title">AI 模型</p>
+      <select class="ws-select" style="width: 100%" v-model="version" :disabled="submitting">
+        <option v-for="opt in versionOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+      </select>
+      <p class="ws-note">{{ versionHint || '默认高质量模型' }} · 预计消耗 ≈{{ creditEstimate }} 积分（以官方计费为准）</p>
+      <p v-if="faceHint" class="ws-warn">{{ faceHint }}</p>
     </div>
-    <p v-if="faceHint" class="gen__warn">{{ faceHint }}</p>
 
-    <n-button
-      size="small"
-      type="primary"
-      block
-      :loading="submitting"
-      :disabled="!canSubmit"
+    <!-- 主按钮：官网固定在面板底部，这里 sticky 等价 -->
+    <button
+      type="button" class="ws-btn gm__submit"
+      :disabled="!canSubmit || inputMode !== 3 || submitting"
       @click="confirmGenerate"
     >
-      {{ submitting ? '提交中…' : `生成模型 ≈${creditEstimate} 积分` }}
-    </n-button>
+      <i class="i i--speed-bolt" />
+      {{ submitting ? '提交中…' : `生成模型 ⓿${modelTab === 0 ? 50 : 100}` }}
+    </button>
 
-    <!-- 正在跟踪的任务：进度 + 结果。停止跟踪只停前端轮询，任务照跑。 -->
-    <div v-if="active" class="gen__job">
-      <div class="gen__job-head">
-        <span class="gen__job-prompt" :title="active.prompt">
+    <!-- 任务卡：阶段 / 进度 / 秒表 / 导出二次确认 / 失败可接回 -->
+    <div v-if="active" class="gm__job">
+      <div class="ws-row">
+        <span class="ws-row__label" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap" :title="active.prompt">
           {{ active.prompt || active.localJobId.slice(0, 8) }}
         </span>
-        <n-tag
-          size="tiny"
-          :bordered="false"
-          :type="isDone ? 'success' : isBlocked ? 'error' : 'info'"
-        >
-          {{ stageLabel }}
-        </n-tag>
+        <span class="ws-chip" style="cursor: default">{{ stageLabel }}</span>
       </div>
-
-      <n-progress
-        v-if="!TERMINAL.has(active.stage)"
-        type="line"
-        :percentage="percent"
-        :height="6"
-        :show-indicator="false"
-        :status="percent > 0 ? 'info' : 'default'"
-      />
-      <p v-if="emptyProgressHint" class="gen__muted">{{ emptyProgressHint }}</p>
-      <p v-if="elapsedLabel" class="gen__muted">{{ elapsedLabel }}</p>
-
-      <p v-if="isBlocked" class="gen__err">
-        任务未成功：{{ active.errorCode || active.stage
-        }}{{ active.stage === 'banned' ? '（提示词可能触发内容安全策略，不可重试）' : '' }}
+      <div v-if="!TERMINAL.has(active.stage)" class="gm__progress"><div :style="{ width: `${percent}%` }" /></div>
+      <p v-if="emptyProgressHint" class="ws-note">{{ emptyProgressHint }}</p>
+      <p v-if="elapsedLabel" class="ws-note">{{ elapsedLabel }}</p>
+      <p v-if="isBlocked" class="ws-warn">
+        任务未成功：{{ active.errorCode || active.stage }}{{ active.stage === 'banned' ? '（内容安全策略，不可重试）' : '' }}
       </p>
-
-      <div v-if="exporting" class="gen__export-progress">
-        <span>{{ exportPhase || '处理中' }}</span>
-        <span class="gen__muted">已等待 {{ exportElapsed }}s</span>
-      </div>
-
-      <div class="gen__job-actions">
-        <n-button
-          v-if="isDone"
-          size="small"
-          type="primary"
-          :loading="exporting"
-          @click="confirmExport"
-        >
+      <div v-if="exporting" class="ws-row"><span class="ws-row__value">{{ exportPhase || '处理中' }}</span><span class="ws-row__value">已等待 {{ exportElapsed }}s</span></div>
+      <div class="ws-inline-actions">
+        <button v-if="isDone" type="button" class="ws-btn ws-btn--purple" style="width: auto" :disabled="exporting" @click="confirmExport">
           {{ exporting ? '导出中…' : '导出并导入 Max' }}
-        </n-button>
-        <n-button
-          v-if="!TERMINAL.has(active.stage)"
-          size="tiny"
-          quaternary
-          @click="stopTracking"
-        >
-          停止跟踪
-        </n-button>
-        <n-button v-else size="tiny" quaternary @click="reset">收起</n-button>
+        </button>
+        <button v-if="!TERMINAL.has(active.stage)" type="button" class="ws-chip" @click="stopTracking">停止跟踪</button>
+        <button v-else type="button" class="ws-chip" @click="reset">收起</button>
       </div>
     </div>
 
-    <div v-if="error" class="gen__error">
-      <p class="gen__err-title">{{ error.code }}</p>
-      <p class="gen__err-msg">{{ failMessage(error) }}</p>
-      <n-button v-if="error.code === 'E_NOT_LOGGED_IN'" size="tiny" type="primary" @click="emit('need-login')">
-        去登录
-      </n-button>
-      <n-button
-        v-else-if="error.code === 'E_GENERATE_UNKNOWN'"
-        size="tiny"
-        @click="loadJobs"
-      >
-        刷新最近任务
-      </n-button>
+    <div v-if="error" class="ws-error">
+      <p class="ws-error__code">{{ error.code }}</p>
+      <p class="ws-error__msg">{{ failMessage(error) }}</p>
+      <div class="ws-inline-actions">
+        <button v-if="error.code === 'E_NOT_LOGGED_IN'" type="button" class="ws-chip" @click="emit('need-login')">去登录</button>
+        <button v-else-if="error.code === 'E_GENERATE_UNKNOWN'" type="button" class="ws-chip" @click="loadJobs">刷新最近任务</button>
+      </div>
     </div>
 
-    <div class="gen__list-head">
-      <span class="gen__label">最近任务</span>
-      <n-button size="tiny" quaternary :loading="jobListLoading" @click="loadJobs">刷新</n-button>
-    </div>
-
-    <div v-if="jobListLoading && !jobs.length" class="gen__state">
-      <n-spin size="small" />
-      <span class="gen__muted">读取任务记录…</span>
-    </div>
-    <n-empty v-else-if="!jobs.length" description="还没有生成任务" size="small" />
-    <ul v-else class="gen__jobs">
-      <li v-for="job in jobs" :key="job.localJobId" class="gen__job-row">
-        <div class="gen__job-main">
-          <span class="gen__job-prompt" :title="job.prompt">
-            {{ job.prompt || job.localJobId.slice(0, 8) }}
-          </span>
-          <span class="gen__muted">{{ job.localJobId.slice(0, 8) }}</span>
+    <div class="ws-section">
+      <div class="ws-row"><p class="ws-section__title" style="margin: 0">最近任务</p>
+        <button type="button" class="ws-chip" :disabled="jobListLoading" @click="loadJobs">刷新</button>
+      </div>
+      <p v-if="jobListLoading && !jobs.length" class="ws-note">读取任务记录…</p>
+      <p v-else-if="!jobs.length" class="ws-note">还没有生成任务</p>
+      <div v-else style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px">
+        <div v-for="job in jobs" :key="job.localJobId" class="ws-dcc">
+          <div style="flex: 1; min-width: 0">
+            <div class="ws-row__label" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ job.prompt || job.localJobId.slice(0, 8) }}</div>
+            <div class="ws-row__value">{{ job.localJobId.slice(0, 8) }}</div>
+          </div>
+          <span class="ws-chip" style="cursor: default">{{ STAGE_LABEL[job.stage] ?? job.stage }}</span>
+          <button type="button" class="ws-chip" @click="resume(job)">查看</button>
         </div>
-        <div class="gen__job-side">
-          <n-tag
-            size="tiny"
-            :bordered="false"
-            :type="job.stage === 'success' ? 'success' : BLOCKED.has(job.stage) ? 'error' : 'info'"
-          >
-            {{ STAGE_LABEL[job.stage] ?? job.stage }}
-          </n-tag>
-          <n-button size="tiny" quaternary @click="resume(job)">查看</n-button>
-        </div>
-      </li>
-    </ul>
-  </section>
+      </div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.gen {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.gm { display: flex; flex-direction: column; padding-bottom: 52px; }
+.gm__submit {
+  order: 99;                 /* 官网主按钮固定在任务面板底部，排在任务列表之后 */
+  position: sticky; bottom: 0; z-index: 3;
+  margin-top: 16px; box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
 }
-
-.gen__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.gm__job {
+  margin-top: 12px; padding: 10px; border-radius: var(--ws-r-control);
+  background: var(--ws-white-5); border: 1px solid var(--ws-white-10);
+  display: flex; flex-direction: column; gap: 8px;
 }
-
-.gen__label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.gen__row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.gen__row--opts {
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.gen__opt {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.gen__export-progress {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  padding: 5px 8px;
-  border-radius: 4px;
-  background: rgba(128, 140, 160, 0.12);
-  margin: 2px 0;
-}
-
-.gen__label-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.gen__hint {
-  margin-top: 3px;
-}
-
-.gen__muted {
-  color: #9aa1ab;
-  font-size: 11px;
-  margin: 0;
-}
-
-.gen__warn {
-  color: #b7791f;
-  font-size: 11px;
-  margin: 0;
-  line-height: 1.5;
-}
-
-.gen__job {
-  border: 1px solid #e8ebf0;
-  background: #fff;
-  border-radius: 6px;
-  padding: 8px 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.gen__job-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.gen__job-prompt {
-  font-size: 12px;
-  color: #1f2329;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gen__job-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.gen__error {
-  border: 1px solid #f5c2c0;
-  background: #fff5f4;
-  border-radius: 6px;
-  padding: 8px 10px;
-}
-
-.gen__err-title {
-  margin: 0 0 2px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #c0392b;
-}
-
-.gen__err-msg {
-  margin: 0 0 6px;
-  font-size: 12px;
-  color: #7a3a33;
-  line-height: 1.6;
-  word-break: break-word;
-}
-
-.gen__err {
-  margin: 0;
-  font-size: 12px;
-  color: #c0392b;
-}
-
-.gen__list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 2px;
-}
-
-.gen__state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-}
-
-.gen__jobs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.gen__job-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border: 1px solid #eef0f4;
-  background: #fff;
-  border-radius: 6px;
-  padding: 5px 8px;
-}
-
-.gen__job-main {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.gen__job-side {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-}
+.gm__progress { height: 4px; border-radius: 999px; background: var(--ws-white-10); overflow: hidden; }
+.gm__progress > div { height: 100%; background: var(--ws-yellow); transition: width .3s ease-out; }
+.gm .ws-note { margin-top: 4px; }
+.gm .ws-section { margin-top: 12px; }
 </style>

@@ -324,6 +324,25 @@
     "milestones": ["M0_skeleton", "M1_contract", "M2_assets_list", "M3_generation_chain", "M4_workflows", "M5_cutover_p5"],
     "backendSwitch": "TRIPOMAX_UI_BACKEND=web|native"
   },
+  "r1WorkbenchReplica": {
+    "stage": "implemented_offline_verified_real_max_pending",
+    "scope": "studio_workspace_ui_and_function_layout_only",
+    "design": "docs/R1-UI-REPLICA.md",
+    "sourceEvidence": [
+      ".workbuddy/tmp/studio-dom-tree.txt",
+      ".workbuddy/tmp/studio-uno-rules.txt",
+      ".workbuddy/tmp/studio-theme-vars.txt",
+      ".workbuddy/tmp/studio-bundle/entry.B8Hu86-b.css"
+    ],
+    "layout": "topbar_60px + rail_54px + task_248px + viewer_flex + right_248px",
+    "tokens": "official_colors_radii_fonts_spacing_and_165_i-tripo_icon_masks",
+    "panels": "6_domains_10_entries_model_wired_others_ui_only_disabled",
+    "dockedAdaptation": "right_panel_drawer_below_900px_viewer_hidden_below_700px",
+    "visualQa": "playwright_wide_1280_narrow_420_leaf_and_dcc_states",
+    "verification": "typecheck_ok_vite_build_ok_preflight_16_16_tests_219_passed_dist_gzip_185_5KB",
+    "runtimeValidated": false,
+    "paidTasksSubmitted": false
+  },
   "studioChannel": {
     "architecture": "custom_frontend_with_separate_session_adapter",
     "stage": "native_text_generation_and_asset_export_code_unverified",

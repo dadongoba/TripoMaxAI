@@ -394,207 +394,61 @@ defineExpose({ reload: () => load(offset.value) })
 </template>
 
 <style scoped>
-.assets {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.assets__owners {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid #e5e8ee;
-  padding-bottom: 5px;
-}
-
+/* 官网右面板资产页：size-26.5 = 106px 卡片网格 + 圆角 12px + 半透明层。
+   script / template 一行未改，业务链路保持真机验收时的样子。 */
+.assets { display: flex; flex-direction: column; gap: 10px; color: var(--ws-text); }
+.assets__owners { display: flex; gap: 6px; }
 .tab {
-  border: 0;
-  background: transparent;
-  color: #6b7280;
-  font-size: 12px;
-  line-height: 20px;
-  padding: 1px 9px;
-  border-radius: 6px;
-  cursor: pointer;
+  border: 0; background: var(--ws-white-5); color: var(--ws-text-3);
+  font-size: var(--ws-fs-xs); line-height: 20px; padding: 2px 10px;
+  border-radius: 999px; cursor: pointer;
 }
-
-.tab--on {
-  background: #eef3fe;
-  color: #2f6feb;
-}
-
-.tab:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.assets__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.assets__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
+.tab--on { background: var(--ws-text); color: #000; }
+.tab:disabled { opacity: .6; }
+.assets__bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.assets__filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
-  border: 1px solid #e5e8ee;
-  background: #fff;
-  color: #4b5563;
-  border-radius: 11px;
-  padding: 2px 9px;
-  font-size: 12px;
-  line-height: 18px;
-  cursor: pointer;
+  border: 1px solid var(--ws-white-10); background: var(--ws-white-5);
+  color: var(--ws-text-2); border-radius: 999px; padding: 3px 9px;
+  font-size: var(--ws-fs-xs); line-height: 18px; cursor: pointer;
 }
-
-.chip--on {
-  border-color: #2f6feb;
-  color: #2f6feb;
-  background: #eef3fe;
-}
-
-.assets__state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 0;
-}
-
-.assets__state--empty {
-  justify-content: center;
-}
-
-.assets__muted {
-  color: #9aa1ab;
-  font-size: 12px;
-}
-
-.assets__error {
-  border: 1px solid #f5c2c0;
-  background: #fff5f4;
-  border-radius: 6px;
-  padding: 8px 10px;
-}
-
-.assets__err-title {
-  margin: 0 0 2px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #c0392b;
-}
-
-.assets__err-msg {
-  margin: 0 0 6px;
-  font-size: 12px;
-  color: #7a3a33;
-  line-height: 1.6;
-  word-break: break-word;
-}
-
-.assets__err-hint {
-  margin: 0 0 8px;
-  font-size: 11px;
-  color: #9a8b88;
-  line-height: 1.5;
-}
-
-.assets__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.asset {
-  border: 1px solid #e8ebf0;
-  background: #fff;
-  border-radius: 6px;
-  padding: 7px 9px;
-}
-
-.asset__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.asset__name {
-  font-size: 13px;
-  color: #1f2329;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.asset__id {
-  flex: none;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
-  color: #9aa1ab;
-}
-
-.asset__row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.asset__tags {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 0;
-}
-
+.chip--on { background: var(--ws-text); color: #000; border-color: var(--ws-text); }
 .assets__resume {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border: 1px solid #f2d09a;
-  background: #fffaf0;
-  border-radius: 6px;
-  padding: 6px 9px;
+  padding: 8px; border-radius: var(--ws-r-control);
+  background: rgba(249, 207, 0, .1); border: 1px solid rgba(249, 207, 0, .35);
 }
-
-.assets__resume-text {
-  font-size: 11px;
-  line-height: 1.55;
-  color: #8a6321;
+.assets__resume-text { font-size: var(--ws-fs-xs); color: var(--ws-text-2); line-height: 1.6; }
+.assets__resume-actions { display: flex; gap: 6px; margin-top: 6px; }
+.assets__state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px 0; }
+.assets__state--empty { min-height: 106px; }
+.assets__muted { color: var(--ws-text-3); font-size: var(--ws-fs-xs); }
+.assets__error {
+  padding: 8px; border-radius: var(--ws-r-control);
+  background: rgba(255, 62, 62, .12); border: 1px solid rgba(255, 62, 62, .35);
 }
-
-.assets__resume-actions {
-  display: flex;
-  flex: none;
-  gap: 4px;
+.assets__err-title { margin: 0 0 4px; font-size: var(--ws-fs-xs); color: var(--ws-red); font-weight: 700; }
+.assets__err-msg { margin: 0; font-size: var(--ws-fs-xs); color: var(--ws-text-2); word-break: break-all; }
+.assets__err-hint { margin: 4px 0 0; font-size: var(--ws-fs-xs); color: var(--ws-text-3); }
+.assets__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  align-content: start;
 }
-
-.assets__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.asset {
+  height: 106px; border-radius: var(--ws-r-card);
+  border: 1px solid var(--ws-white-10); background: var(--ws-gray-2);
+  padding: 8px; display: flex; flex-direction: column; gap: 4px; overflow: hidden;
 }
-
-.assets__range {
-  font-size: 11px;
-  color: #9aa1ab;
-  font-variant-numeric: tabular-nums;
+.asset__head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; min-width: 0; }
+.asset__name {
+  font-size: var(--ws-fs-xs); color: var(--ws-text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
-.assets__pager {
-  display: flex;
-  gap: 6px;
-}
+.asset__id { font-size: var(--ws-fs-xs); color: var(--ws-text-4); flex: none; }
+.asset__row { margin-top: auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.asset__tags { display: flex; flex-wrap: wrap; gap: 2px; max-height: 20px; overflow: hidden; }
+.asset__row .n-button { font-size: var(--ws-fs-xs); }
+.assets__foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.assets__range { font-size: var(--ws-fs-xs); color: var(--ws-text-3); }
+.assets__pager { display: flex; gap: 4px; }
 </style>
