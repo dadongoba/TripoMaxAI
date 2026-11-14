@@ -11,9 +11,9 @@ from __future__ import annotations
 import time
 
 try:
-    from PySide6 import QtCore, QtWidgets
+    from PySide6 import QtCore, QtGui, QtWidgets
 except ImportError:
-    from PySide2 import QtCore, QtWidgets
+    from PySide2 import QtCore, QtGui, QtWidgets
 
 from ..login_relay_intl import (LoginRelayIntl, MODE_CODE, MODE_PASSWORD,
                                 RESEND_COOLDOWN_SECONDS, CODE_TTL_SECONDS)
@@ -78,7 +78,8 @@ class AccountPageIntl(QtWidgets.QWidget):
         self.code = QtWidgets.QLineEdit()
         self.code.setPlaceholderText("6 位邮箱验证码")
         self.code.setMaxLength(6)
-        self.code.setValidator(QtWidgets.QIntValidator(0, 999999, self.code))
+        self.code.setValidator(QtGui.QRegularExpressionValidator(
+            QtCore.QRegularExpression(r"^[0-9]{0,6}$"), self.code))
         self.code_label = QtWidgets.QLabel("验证码")
         form.addRow(self.code_label, self.code)
         self.password = QtWidgets.QLineEdit()

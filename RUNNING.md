@@ -198,3 +198,14 @@ Studio 资产页的「下载模型」「发送到 Max」已接入，不再是禁
 **3ds Max 进程内的 GUI 真机验收仍未完成**：本会话启动 `3dsmaxbatch.exe` 被许可授权拦截，
 验收由用户本人在自己的 GUI Max 会话里独立执行与判定（`tools/acceptance_real_max.ms`），
 助手不参与、不回读证据、不代写结论。主线 `0.6.2` zip / manifest 未改动。
+
+**启动崩溃已修复（15:07）**：用户真机报 `PySide2.QtWidgets has no attribute 'QIntValidator'`。
+两个账号页 3 处 validator 归属写错（应为 `QtGui`），且手机号上限超出 32 位 int；改为
+`QtGui.QRegularExpressionValidator`。旧检查把 Qt 构造判 skip，从未构造 widget，
+故 9 pass / 0 fail 未能发现。新增 `scripts/verify_qt_api_usage.py`（AST 归属扫描 +
+offscreen 真实构造），PySide6 与真机同款 PySide2/Qt 5.15.1 各 12/12 通过；
+双区自检 115/0、项目静态 499/0、78 单测全绿。详见
+[双区方案「启动崩溃修复」](docs/DUAL-REGION-LOGIN.md) 与
+[现场热修证据](verification/hotfix-qt-validators-0.6.2.json)。
+实验包重建为 194 条目（哈希以 `releases/manifest-plugin-login.json` 为准），主线包哈希未变；现场 2 个 `.py` 已备份并覆盖，
+**需用户本人重启 Max 才生效**（助手未启动/操作/重启 Max）。

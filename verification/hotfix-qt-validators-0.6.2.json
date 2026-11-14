@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "qt-validator-startup-crash-hotfix",
+  "time": "2026-11-14T15:33:12",
+  "stamp": "20261114-153312-503744",
+  "bundle": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\releases\\TripoMaxAI-0.6.2-plugin-login-experiment.zip",
+  "maxProcessPids": [
+    "3508"
+  ],
+  "maxProcessTouched": false,
+  "requiresUserRestart": true,
+  "targets": [
+    "src/tripo_max_ai/ui/account_page.py",
+    "src/tripo_max_ai/ui/account_page_intl.py"
+  ],
+  "errors": [],
+  "manifestFiles": 194,
+  "bundleSha256": "a9d05ce5e80ce833451b5704677657dcfcdd0ab71a6e20b9c25cb674d15b47f1",
+  "bundleBytes": 22959128,
+  "bundleVerified": true,
+  "unpacked": [
+    {
+      "path": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\releases\\TripoMaxAI-0.6.2-experiment-install\\TripoMaxAI\\src\\tripo_max_ai\\ui\\account_page.py",
+      "sha256": "7b0bbefb2aec5283ea8eafe0ebd0c66e718100df1241b2c550c6960011a56f6d"
+    },
+    {
+      "path": "E:\\AIPJ\\Tripo3dsMaxAI\\TripoMaxAI\\releases\\TripoMaxAI-0.6.2-experiment-install\\TripoMaxAI\\src\\tripo_max_ai\\ui\\account_page_intl.py",
+      "sha256": "eec1d7a7a432c1b2207774ce485a22a922985458963526b641cf62536bbadc7e"
+    }
+  ],
+  "installMsSafeToRun": true,
+  "backupDir": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\TripoMaxAI_data\\hotfix_backups\\20261114-153312-503744",
+  "backedUp": [
+    {
+      "path": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\tripo_max_ai\\ui\\account_page.py",
+      "sha256Before": "7b0bbefb2aec5283ea8eafe0ebd0c66e718100df1241b2c550c6960011a56f6d",
+      "backup": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\TripoMaxAI_data\\hotfix_backups\\20261114-153312-503744\\account_page.py"
+    },
+    {
+      "path": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\tripo_max_ai\\ui\\account_page_intl.py",
+      "sha256Before": "eec1d7a7a432c1b2207774ce485a22a922985458963526b641cf62536bbadc7e",
+      "backup": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\TripoMaxAI_data\\hotfix_backups\\20261114-153312-503744\\account_page_intl.py"
+    }
+  ],
+  "changed": [
+    {
+      "path": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\tripo_max_ai\\ui\\account_page.py",
+      "action": "already-fixed"
+    },
+    {
+      "path": "C:\\Users\\JDWuX\\AppData\\Local\\Autodesk\\3dsMax\\2024 - 64bit\\ENU\\scripts\\tripo_max_ai\\ui\\account_page_intl.py",
+      "action": "already-fixed"
+    }
+  ],
+  "result": "pass"
+}

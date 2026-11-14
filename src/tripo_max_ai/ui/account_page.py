@@ -13,9 +13,9 @@ from __future__ import annotations
 import time
 
 try:
-    from PySide6 import QtCore, QtWidgets
+    from PySide6 import QtCore, QtGui, QtWidgets
 except ImportError:
-    from PySide2 import QtCore, QtWidgets
+    from PySide2 import QtCore, QtGui, QtWidgets
 
 from ..login_relay import LoginRelay, RESEND_COOLDOWN_SECONDS, CODE_TTL_SECONDS
 from ..login_scripts import (classify, validate_phone, validate_code,
@@ -92,12 +92,14 @@ class AccountPage(QtWidgets.QWidget):
         self.phone = QtWidgets.QLineEdit()
         self.phone.setPlaceholderText("请输入您的手机号以继续")
         self.phone.setMaxLength(11)
-        self.phone.setValidator(QtWidgets.QIntValidator(0, 19999999999, self.phone))
+        self.phone.setValidator(QtGui.QRegularExpressionValidator(
+            QtCore.QRegularExpression(r"^[0-9]{0,11}$"), self.phone))
         form.addRow("手机号", self.phone)
         self.code = QtWidgets.QLineEdit()
         self.code.setPlaceholderText("6 位短信验证码")
         self.code.setMaxLength(6)
-        self.code.setValidator(QtWidgets.QIntValidator(0, 999999, self.code))
+        self.code.setValidator(QtGui.QRegularExpressionValidator(
+            QtCore.QRegularExpression(r"^[0-9]{0,6}$"), self.code))
         form.addRow("验证码", self.code)
         layout.addLayout(form)
 

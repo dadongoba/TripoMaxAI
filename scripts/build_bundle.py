@@ -17,7 +17,10 @@ paths += [root / "verification" / "studio-intl-readonly-0.6.2.json",
           root / "docs" / "STUDIO-BACKGROUND-SESSION.md",
           root / "verification" / "background-session-static-0.6.2.json",
           root / "scripts" / "verify_background_session.py"]
-paths += [p for p in (root / "src" / "tripo_max_ai").rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix in {".py", ".png", ".svg", ".ms", ".typed", ".pyi", ".c", ".js", ".dat", ".exe"} and not (p.suffix == ".ms" and p.parent.name == "upstream_bridge")]
+paths += [p for p in (root / "src" / "tripo_max_ai").rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix in {".py", ".png", ".svg", ".ms", ".typed", ".pyi", ".c", ".js", ".dat", ".exe"} and not (p.suffix == ".ms" and p.parent.name == "upstream_bridge") and "web" not in p.relative_to(root / "src" / "tripo_max_ai").parts]
+# "ui/web/" is an untracked, in-progress work line (Vite/auroraview container).
+# Excluding it keeps the login-experiment bundle limited to tracked plugin code
+# and prevents untracked frontend assets from being synced into a live Max site.
 paths += [root / "uninstall_legacy_bridge.ms", root / "uninstall_legacy_bridge.py",
           root / "docs" / "BRIDGE-MERGE.md",
           root / "docs" / "STUDIO-CHANNEL.md",
@@ -39,7 +42,11 @@ paths += [root / "uninstall_legacy_bridge.ms", root / "uninstall_legacy_bridge.p
           root / "scripts" / "probe_login_page_intl.py",
           root / "scripts" / "verify_dual_region_login.py",
           root / "verification" / "login-page-probe-intl-0.6.2.json",
-          root / "verification" / "dual-region-login-static-0.6.2.json"]
+          root / "verification" / "dual-region-login-static-0.6.2.json",
+          root / "scripts" / "verify_qt_api_usage.py",
+          root / "verification" / "qt-api-usage-static-0.6.2.json",
+          root / "verification" / "qt-api-usage-pyside2-0.6.2.json",
+          root / "verification" / "qt-api-usage-pyside6-0.6.2.json"]
 output = root / "releases"
 output.mkdir(exist_ok=True)
 bundle = output / os.environ.get("TRIPOMAXAI_BUNDLE", "TripoMaxAI-0.6.2-development.zip")

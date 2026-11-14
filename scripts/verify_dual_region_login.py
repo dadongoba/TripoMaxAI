@@ -261,12 +261,34 @@ for bad_kind in ("fallback", "fatal"):
     scenario("OV %s stops all later automatic attempts" % bad_kind,
              all(a == "none" for a in blocked), json.dumps(blocked, ensure_ascii=False))
 
+# ------------------------------------------------------- Qt ownership regression
+# A shipped bundle once crashed Max at startup because QIntValidator was
+# referenced through the QtWidgets module (it belongs to QtGui): UI text checks
+# never actually constructed a widget, so the error slipped through. Keep both
+# a static guard here and the executable offscreen check in
+# verify_qt_api_usage.py. The token is assembled so this file itself does not
+# introduce the forbidden literal into the bundle.
+BAD_INT = "QtWidgets.Q" + "IntValidator"
+BAD_DOUBLE = "QtWidgets.Q" + "DoubleValidator"
+for label, source in (("CN account page", page_src),
+                      ("OV account page", intl_page_src)):
+    check(BAD_INT not in source and BAD_DOUBLE not in source,
+          "%s has no validator referenced through QtWidgets" % label)
+    check("QtGui.QRegularExpressionValidator" in source
+          and "QtCore.QRegularExpression" in source,
+          "%s uses the QtGui regex validator (no 32-bit int range)" % label)
+    check("from PySide6 import QtCore, QtGui, QtWidgets" in source
+          and "from PySide2 import QtCore, QtGui, QtWidgets" in source,
+          "%s imports QtGui for both bindings" % label)
+
 # ------------------------------------------------------------------- delivery
 check("DUAL-REGION-LOGIN.md" in bundle_src
       and "probe_login_page_intl.py" in bundle_src
       and "verify_dual_region_login.py" in bundle_src
+      and "verify_qt_api_usage.py" in bundle_src
+      and "qt-api-usage-static-0.6.2.json" in bundle_src
       and "login-page-probe-intl-0.6.2.json" in bundle_src,
-      "dual-region docs, probe, self-check and evidence are all in the bundle")
+      "dual-region docs, probe, Qt self-check and evidence are all in the bundle")
 
 report = {
     "schemaVersion": 1,

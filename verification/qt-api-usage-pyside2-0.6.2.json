@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "kind": "qt-api-ownership-and-offscreen-construction",
+  "time": "2026-11-14T15:23:26",
+  "python": "3.10.8",
+  "qpaPlatform": "default",
+  "checks": [
+    {
+      "name": "AST scan covers the whole package",
+      "ok": true,
+      "detail": "126 files"
+    },
+    {
+      "name": "no Qt attribute is missing from the binding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no validator is referenced through QtWidgets",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AccountPage constructs without AttributeError",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AccountPageIntl constructs without AttributeError",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CN phone validator accepts digits, rejects letters",
+      "ok": true,
+      "detail": "type=QRegularExpressionValidator"
+    },
+    {
+      "name": "CN code validator accepts digits, rejects letters",
+      "ok": true,
+      "detail": "type=QRegularExpressionValidator"
+    },
+    {
+      "name": "OV code validator accepts digits, rejects letters",
+      "ok": true,
+      "detail": "type=QRegularExpressionValidator"
+    },
+    {
+      "name": "CN phone accepts a full 11-digit number",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CN phone rejects a 12th digit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "OV password field masks input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "region switch works in a real Qt event loop",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "binding": "PySide2",
+  "qtVersion": "5.15.1",
+  "astScan": {
+    "pythonFiles": 126,
+    "qtAttributeRefs": 573,
+    "missing": [],
+    "forbiddenValidatorRefs": []
+  },
+  "qApplication": "QApplication",
+  "widgetConstruction": "ok",
+  "summary": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0
+  },
+  "result": "pass"
+}

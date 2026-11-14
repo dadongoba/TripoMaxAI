@@ -1,7 +1,9 @@
 # 国内 / 国际双区登录方案（0.6.2 实验分支）
 
-> 状态：**代码已同步到 3ds Max 2024 现场（2026-11-14 14:30）；宿主侧预检 9 通过 / 0 失败 / 3 跳过；
-> 3ds Max 进程内的 GUI 验收由用户本人独立执行并判定，助手不参与、不回读证据、不代写结论。** 详见文末「现场同步与验收」。
+> 状态：**代码已同步到 3ds Max 2024 现场；15:07 修复用户真机报出的启动崩溃
+> （`QtWidgets.QIntValidator`）；宿主侧预检 9 通过 / 0 失败 / 3 跳过；
+> 3ds Max 进程内的 GUI 验收由用户本人独立执行并判定，助手不参与、不回读证据、不代写结论。**
+> 详见文末「现场同步与验收」与「启动崩溃修复」。
 > 分支 `feature/plugin-login`，`main` 基线不含本实验代码，主线 zip / manifest 未改动。
 > 证据：[国内三阶段探针](../verification/login-page-probe-0.6.2.json)、
 > [国际四阶段探针](../verification/login-page-probe-intl-0.6.2.json)、
@@ -108,11 +110,34 @@
 | 项 | 结果 |
 |---|---|
 | 现场备份 | `TripoMaxAI_backups/20261114-143047-750688/`，含整包 `tripo_max_ai`、startup 桥、usermacros、14 个配置 JSON；848 MB 数据目录与 389 MB 旧备份目录未复制（本次不触碰） |
-| 实验包校验 | `manifest-plugin-login.json` 190/190 条目 sha256 全匹配，zip sha `b815e666a…` |
+| 实验包校验 | 当时 `manifest-plugin-login.json` 190/190 条目 sha256 全匹配，zip sha `b815e666a…`；启动崩溃修复后重建为 **194/194**（哈希见 `releases/manifest-plugin-login.json`） |
 | 同步 | 新增 7 / 覆盖 4 / 未变 126 / 跳过 0；同步后 137 个包文件逐一回算哈希，0 不一致 |
 | 现场记录 | marker 与 `installation.json` 追加 `experimentSync`，未删原有字段；`startup` / `.mcr` / 菜单文件未被改动 |
-| 宿主侧预检 | 真实 CPython 3.12 加载现场包：12 项 9 pass / 0 fail / 3 skip（skip = 无 pymxs、无 QApplication、无 menuMan） |
+| 宿主侧预检 | 真实 CPython 3.12 加载现场包：12 项 9 pass / 0 fail / 3 skip（skip = 无 pymxs、无 QApplication、无 menuMan）。⚠️ 正是 `qt_account_pages` 的 skip 放过了下节的启动崩溃，已由新的 Qt 自检补上 |
 | 边界 | 未登录、未发码、未碰 9223、未启动 60630 / 代理；60630 事后复查为空闲，9223 仍是用户自己的 Edge |
+
+### 启动崩溃修复（2026-11-14 15:07，用户真机报错）
+
+用户自行打开插件时 Max 弹窗：
+`AttributeError: module 'PySide2.QtWidgets' has no attribute 'QIntValidator'`。
+根因：`QIntValidator` 属于 `QtGui`，两个账号页共 **3 处**写成了 `QtWidgets.QIntValidator`；
+且国内页手机号那处 `QIntValidator(0, 19999999999)` 的上限超过 32 位 int
+（2147483647），即便归属改对也表达不了 11 位手机号。
+
+| 项 | 结果 |
+|---|---|
+| 修复 | 3 处统一改 `QtGui.QRegularExpressionValidator` + `QtCore.QRegularExpression`（`^[0-9]{0,11}$` / `^[0-9]{0,6}$`）；PySide2/Qt5 与 PySide6/Qt6 均可用，跨绑定静态扫描 0 处可疑归属 |
+| 漏检原因 | 旧的 `qt_account_pages` 因宿主无 QApplication 被判 skip，从未真正构造 widget；纯文本断言看不见模块属性归属错误。是判据漏洞，不是误报 |
+| 新增自检 | `scripts/verify_qt_api_usage.py`：AST 扫描全包 Qt 属性归属 + offscreen QApplication 真实构造两页 + 校验器实测（11 位手机号、6 位码、拒绝字母、密码掩码、按区切换） |
+| 双绑定证据 | PySide6 与**真机同款 PySide2 / Qt 5.15.1** 各 **12/12 通过**；`verification/qt-api-usage-static-0.6.2.json`（主，PySide2）、`...-pyside2-...json`、`...-pyside6-...json` |
+| 回归断言 | 双区自检新增 8 条归属断言（115 项 / 0 错 + 46 场景）；项目静态 499/0、78 单测、compileall 全绿 |
+| 交付包 | 实验包重建 194 条目（哈希以 `manifest-plugin-login.json` 为准，因含文档会随提交变化）；主线包 `58be9c6a…` **未变**。打包白名单显式排除未跟踪的 `ui/web/`（并行工作线前端），避免污染实验包与现场 |
+| 现场热修 | `tools/hotfix_qt_validators.py`：重解压安装目录（否则重跑 `install.ms` 会把旧代码装回去）+ 备份 2 个 `.py` + 覆盖并逐字节校验；证据 `verification/hotfix-qt-validators-0.6.2.json` |
+| 现场实证 | 现场文件与仓库哈希一致；用 Max 自带 Python 3.10.8 / PySide2 **从现场目录直接 import 并构造 `AccountPage` 成功**（正是原本崩溃的那一句） |
+
+⚠️ **运行中的 Max 已把旧模块缓存在内存里，磁盘改动不会立即生效**：需用户本人重启
+Max（或重跑 `install.ms` / `hotfix.ms`）。助手未启动、未操作、未重启 Max，
+真机验收仍由用户本人独立执行与判定。
 
 ### 为什么没有 Max 进程内验收
 
