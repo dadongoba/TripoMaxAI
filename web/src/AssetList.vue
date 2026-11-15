@@ -346,8 +346,16 @@ defineExpose({ reload: () => load(offset.value) })
       <n-button v-else-if="error.retryable" size="tiny" @click="load(offset)">重试</n-button>
     </div>
 
-    <div v-else-if="loadedOnce && !items.length" class="assets__state assets__state--empty">
-      <n-empty description="这个筛选下没有资产" size="small" />
+    <div v-else-if="loadedOnce && !items.length" class="assets__state--empty">
+      <div class="assets__ghost" aria-hidden="true">
+        <div v-for="n in 6" :key="n" class="assets__ghost-card">
+          <i class="i i--cube" />
+          <span>待生成</span>
+        </div>
+      </div>
+      <div class="assets__empty-caption">
+        <n-empty description="这个筛选下没有资产" size="small" />
+      </div>
     </div>
 
     <ul v-else class="assets__list">
@@ -396,7 +404,7 @@ defineExpose({ reload: () => load(offset.value) })
 <style scoped>
 /* 官网右面板资产页：size-26.5 = 106px 卡片网格 + 圆角 12px + 半透明层。
    script / template 一行未改，业务链路保持真机验收时的样子。 */
-.assets { display: flex; flex-direction: column; gap: 10px; color: var(--ws-text); }
+.assets { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 10px; color: var(--ws-text); }
 .assets__owners { display: flex; gap: 6px; }
 .tab {
   border: 0; background: var(--ws-white-5); color: var(--ws-text-3);
@@ -420,7 +428,7 @@ defineExpose({ reload: () => load(offset.value) })
 .assets__resume-text { font-size: var(--ws-fs-xs); color: var(--ws-text-2); line-height: 1.6; }
 .assets__resume-actions { display: flex; gap: 6px; margin-top: 6px; }
 .assets__state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px 0; }
-.assets__state--empty { min-height: 106px; }
+.assets__state--empty { position: relative; flex: 1; min-height: 320px; }
 .assets__muted { color: var(--ws-text-3); font-size: var(--ws-fs-xs); }
 .assets__error {
   padding: 8px; border-radius: var(--ws-r-control);
@@ -451,4 +459,24 @@ defineExpose({ reload: () => load(offset.value) })
 .assets__foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .assets__range { font-size: var(--ws-fs-xs); color: var(--ws-text-3); }
 .assets__pager { display: flex; gap: 4px; }
+
+/* 空态也铺满：2×3 骨架卡片，提示浮在中央胶囊里（script 零改动） */
+.assets__state--empty { position: relative; flex: 1; min-height: 320px; }
+.assets__ghost {
+  position: absolute; inset: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.assets__ghost-card {
+  border: 1px dashed rgba(255,255,255,.12); border-radius: var(--ws-r-card);
+  background: rgba(255,255,255,.028); color: var(--ws-text-4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  font-size: 9px;
+}
+.assets__ghost-card .i { font-size: 22px; opacity: .45; }
+.assets__empty-caption { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.assets__empty-caption :deep(.n-empty) {
+  background: rgba(12,13,16,.9); border: 1px solid var(--ws-white-10);
+  border-radius: var(--ws-r-card); padding: 6px 10px;
+}
 </style>

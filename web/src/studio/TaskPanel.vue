@@ -36,6 +36,21 @@ function unwired(label: string) {
       <generate v-else-if="activeKey === 'model'" @region="emit('region', $event)" @need-login="emit('need-login')" />
       <generic-panel v-else-if="spec" :spec="spec" @unwired="unwired" />
       <p v-else class="ws-note">未找到该功能面板。</p>
+
+      <div v-if="activeKey !== 'model'" class="ws-task__fill" aria-label="流程示意">
+        <div class="ws-task__flow">
+          <div class="ws-task__flow-step"><i class="i i--add-image" /><span>输入素材</span></div>
+          <span class="ws-task__flow-arrow">›</span>
+          <div class="ws-task__flow-step"><i class="i" :class="`i--${icon}`" /><span>{{ title }}</span></div>
+          <span class="ws-task__flow-arrow">›</span>
+          <div class="ws-task__flow-step"><i class="i i--cube" /><span>3D 结果</span></div>
+          <span class="ws-task__flow-arrow">›</span>
+          <div class="ws-task__flow-step"><i class="i i--switch" /><span>3ds Max</span></div>
+        </div>
+        <p class="ws-task__fill-note">
+          流程示意 · R1 当前仅接入文生模型与资产导出<br />该面板不会产生云端任务，也不消耗积分
+        </p>
+      </div>
     </div>
   </section>
 </template>

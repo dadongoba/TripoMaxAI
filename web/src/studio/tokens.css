@@ -202,7 +202,7 @@ button:disabled { cursor: not-allowed; }
 .ws-viewer {
   flex: 1; min-width: 0; position: relative;
   background: radial-gradient(circle, #575a5d 0, #0e0e10 90%);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: block;
   overflow: hidden;
 }
 .ws-viewer__banner {
@@ -457,6 +457,163 @@ button:disabled { cursor: not-allowed; }
 .ws-generic > p.ws-note { margin-top: 10px; }
 .ws-topbar__toggle { display: none; }
 @media (max-width: 900px) { .ws-topbar__toggle { display: flex; } }
+
+
+/* ---------- 视口填满式画布（R1：黑色区域不留空，2026-11-15） ---------- */
+.ws-stage {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+}
+.ws-stage__grid {
+  position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image:
+    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, rgba(0,0,0,.3) 75%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, #000 0%, rgba(0,0,0,.3) 75%, transparent 100%);
+}
+.ws-stage__top {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 8px; flex: none; min-height: 28px;
+}
+.ws-stage__viewlabel {
+  grid-column: 1; justify-self: start; display: flex; align-items: center; gap: 6px;
+  font-size: var(--ws-fs-xs); color: var(--ws-text-3);
+  background: rgba(0,0,0,.35); border: 1px solid var(--ws-white-5);
+  border-radius: var(--ws-r-pill); padding: 6px 12px; white-space: nowrap;
+}
+.ws-stage__viewlabel .i { font-size: 12px; color: var(--ws-yellow); }
+.ws-stage .ws-viewer__banner { position: static; transform: none; justify-self: center; grid-column: 2; }
+.ws-stage__status {
+  display: flex; align-items: center; gap: 6px; flex: none;
+  font-size: var(--ws-fs-xs); color: var(--ws-text-2);
+  background: rgba(0,0,0,.35); border: 1px solid var(--ws-white-5);
+  border-radius: var(--ws-r-pill); padding: 6px 12px; white-space: nowrap;
+  grid-column: 3; justify-self: end;
+}
+.ws-stage__sep { color: var(--ws-text-4); }
+.ws-stage__canvas {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  border: 1px solid var(--ws-white-10); border-radius: var(--ws-r-panel);
+  background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(0,0,0,.22) 55%, rgba(0,0,0,.36));
+  display: flex; align-items: center; justify-content: center;
+}
+.ws-stage__canvas::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .6;
+  background-image:
+    linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.ws-stage__cross {
+  position: absolute; left: 50%; top: 50%; width: 240px; height: 240px;
+  transform: translate(-50%, -50%); pointer-events: none; opacity: .35;
+  background:
+    linear-gradient(to right, transparent calc(50% - .5px), rgba(255,255,255,.14) 50%, transparent calc(50% + .5px)),
+    linear-gradient(to bottom, transparent calc(50% - .5px), rgba(255,255,255,.14) 50%, transparent calc(50% + .5px));
+}
+.ws-stage__frame {
+  position: absolute; inset: 18px; pointer-events: none;
+  border: 1px dashed rgba(255,255,255,.09); border-radius: var(--ws-r-control);
+}
+.ws-stage__axis { position: absolute; font-size: 9px; letter-spacing: .6px; color: var(--ws-text-4); z-index: 1; }
+.ws-stage__axis--tl { top: 28px; left: 28px; }
+.ws-stage__axis--tr { top: 28px; right: 28px; }
+.ws-stage__axis--bl { bottom: 28px; left: 28px; }
+.ws-stage__axis--br { bottom: 28px; right: 28px; }
+.ws-stage__center {
+  position: relative; z-index: 1; max-width: 100%; padding: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+}
+.ws-stage__glyph {
+  width: 112px; height: 112px; margin-bottom: 4px; flex: none;
+  border: 1px solid var(--ws-white-10); border-radius: 50%;
+  background: radial-gradient(circle, rgba(249,207,0,.12), rgba(255,255,255,.02) 72%);
+  display: flex; align-items: center; justify-content: center;
+}
+.ws-stage__glyph .i { font-size: 56px; color: var(--ws-yellow); opacity: .92; }
+.ws-stage__title { margin: 0; font-size: 20px; font-weight: 500; color: var(--ws-text-strong); }
+.ws-stage__desc { margin: 0; max-width: 420px; font-size: var(--ws-fs-sm); line-height: 1.7; color: var(--ws-text-3); }
+.ws-stage__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.ws-stage__state {
+  margin-top: 8px; display: flex; align-items: center; gap: 6px;
+  font-size: var(--ws-fs-xs); color: var(--ws-text-3);
+  background: rgba(0,0,0,.32); border: 1px solid var(--ws-white-10);
+  border-radius: var(--ws-r-pill); padding: 4px 10px;
+}
+.ws-stage__state--on { color: var(--ws-yellow); border-color: rgba(249,207,0,.4); }
+.ws-stage__state .i { font-size: 12px; }
+.ws-stage__notice {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
+  font-size: var(--ws-fs-xs); color: var(--ws-text);
+  background: rgba(12,13,16,.9); border: 1px solid var(--ws-white-10);
+  border-radius: var(--ws-r-pill); padding: 6px 14px; white-space: nowrap;
+  max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
+}
+.ws-stage__dock {
+  flex: none; display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+.ws-stage__tile {
+  min-height: 76px; padding: 8px 4px;
+  border: 1px solid var(--ws-white-10); border-radius: var(--ws-r-card);
+  background: rgba(255,255,255,.045); color: var(--ws-text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  transition: all .25s ease-out;
+}
+.ws-stage__tile:hover { background: var(--ws-white-10); transform: translateY(-2px); }
+.ws-stage__tile--on { border-color: var(--ws-yellow); background: rgba(249,207,0,.10); }
+.ws-stage__tile .i { font-size: 20px; }
+.ws-stage__tile--on .i { color: var(--ws-yellow); }
+.ws-stage__tile-label { font-size: var(--ws-fs-xs); }
+.ws-stage__tile-state { font-size: 9px; color: var(--ws-text-4); }
+.ws-stage__foot { flex: none; min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ws-stage__hint { font-size: var(--ws-fs-xs); color: var(--ws-text-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-stage .ws-viewer__tools { position: static; transform: none; flex: none; }
+
+
+/* 左任务面板空余区：叶子面板控件较少时用流程示意铺满，不留深色空场 */
+.ws-task__scroll { display: flex; flex-direction: column; }
+.ws-task__scroll > * { flex: none; }
+.ws-task__fill {
+  flex: 1; min-height: 150px; margin-top: 12px; padding: 12px;
+  border: 1px dashed rgba(255,255,255,.12); border-radius: var(--ws-r-card);
+  background: rgba(255,255,255,.025);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ws-task__flow { flex: 1; display: flex; align-items: center; justify-content: space-around; gap: 2px; }
+.ws-task__flow-step {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 9px; color: var(--ws-text-3); text-align: center; min-width: 0;
+}
+.ws-task__flow-step .i { font-size: 18px; color: var(--ws-text-2); }
+.ws-task__flow-arrow { font-size: 10px; color: var(--ws-text-4); }
+.ws-task__fill-note {
+  margin: 0; font-size: 9px; line-height: 1.6; color: var(--ws-text-4); text-align: center;
+}
+
+/* 右面板空态骨架：铺满剩余高度，不留深色空场 */
+.ws-right__pane { display: flex; flex-direction: column; }
+.ws-ghost-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.ws-ghost-row {
+  height: 44px; flex: 1; border: 1px solid var(--ws-white-5); border-radius: var(--ws-r-control);
+  background: rgba(255,255,255,.025); padding: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.ws-ghost-bar { height: 6px; border-radius: 999px; background: var(--ws-white-5); }
+.ws-ghost-bar--short { width: 34%; }
+
+@media (max-width: 1100px) {
+  .ws-stage__hint, .ws-stage__axis, .ws-stage__viewlabel { display: none; }
+  .ws-stage__foot { justify-content: center; }
+}
+@media (max-width: 900px) {
+  .ws-stage__glyph { width: 80px; height: 80px; }
+  .ws-stage__glyph .i { font-size: 40px; }
+  .ws-stage__desc { max-width: 260px; }
+  .ws-stage__status { display: none; }
+  .ws-stage__tile { min-height: 64px; }
+}
 
 /* ---------- Naive UI 深色兜底（legacy 控件仍用 NButton/NTag 等） ---------- */
 .n-config-provider, .n-card, .n-input, .n-base-selection, .n-tag { color: var(--ws-text); }

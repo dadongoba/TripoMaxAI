@@ -815,4 +815,6 @@ onUnmounted(() => {
 .gm__progress > div { height: 100%; background: var(--ws-yellow); transition: width .3s ease-out; }
 .gm .ws-note { margin-top: 4px; }
 .gm .ws-section { margin-top: 12px; }
+/* 禁用态改实心：sticky 主按钮在矮窗口下压住尾部文字时不出现半透明叠字 */
+.gm__submit:disabled { background: #303235; color: var(--ws-text-3); }
 </style>

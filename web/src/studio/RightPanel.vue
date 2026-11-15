@@ -115,7 +115,13 @@ watch(() => props.tab, (tab) => {
       </div>
       <p v-if="jobsLoading" class="ws-note">读取任务记录…</p>
       <div v-else-if="jobsError" class="ws-error"><p class="ws-error__code">读取失败</p><p class="ws-error__msg">{{ jobsError }}</p></div>
-      <p v-else-if="!jobs.length" class="ws-note">还没有生成任务。</p>
+      <div v-else-if="!jobs.length" class="ws-ghost-list">
+        <div v-for="n in 5" :key="n" class="ws-ghost-row">
+          <span class="ws-ghost-bar" :style="{ width: (52 + (n % 3) * 12) + '%' }" />
+          <span class="ws-ghost-bar ws-ghost-bar--short" />
+        </div>
+        <p class="ws-note" style="text-align: center; margin: 8px 0 0">还没有生成任务。</p>
+      </div>
       <div v-else style="display: flex; flex-direction: column; gap: 6px">
         <div v-for="job in jobs" :key="job.localJobId" class="ws-dcc">
           <div style="flex: 1; min-width: 0">

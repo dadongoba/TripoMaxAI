@@ -6,7 +6,8 @@ import TaskPanel from './TaskPanel.vue'
 import RightPanel from './RightPanel.vue'
 import type { Capabilities, RightTab } from './types'
 import DccDrawer from './DccDrawer.vue'
-import { ONBOARD_ITEMS, TOP_NAV, VIEWER_TOOLS } from './catalog'
+import ViewerStage from './ViewerStage.vue'
+import { ONBOARD_ITEMS, TOP_NAV } from './catalog'
 
 const props = defineProps<{
   ready: boolean
@@ -35,7 +36,7 @@ const rightTab = ref<RightTab>('assets')
 const rightOpen = ref(false)
 const drawerOpen = ref(false)
 const showOnboard = ref(localStorage.getItem('tripo.ws.onboard.v1') !== 'done')
-const viewerHint = ref('准备好创造新的 3D 模型了吗？')
+const viewerHint = ref('')
 
 const bridgeStatus = computed(() =>
   props.ready ? '已连接 · 插件内置导入服务 60630' : '未连接 · 等待宿主握手',
@@ -54,7 +55,7 @@ function onNav(label: string) {
   } else if (label === '活动') {
     viewerHint.value = '活动页不在 R1 插件复刻范围内，请在官网查看'
   } else {
-    viewerHint.value = '准备好创造新的 3D 模型了吗？'
+    viewerHint.value = ''
   }
 }
 
@@ -111,15 +112,11 @@ function selectRail(key: string) {
       />
 
       <div class="ws-viewer">
-        <div class="ws-viewer__banner"><span class="ws-badge">New</span> 免费试用 · 每月免费积分</div>
-        <div class="ws-viewer__empty">
-          <h2>{{ viewerHint }}</h2>
-          <p>在左侧选择功能域并填写参数，生成结果会进入右侧资产面板。<br />导出后可直接导入当前 3ds Max 场景。</p>
-        </div>
-        <div class="ws-viewer__hint"><span>左：功能域</span><span>中：3D 视口（Max 场景由宿主接管）</span><span>右：资产 / 属性 / 历史</span></div>
-        <div class="ws-viewer__tools">
-          <i v-for="tool in VIEWER_TOOLS" :key="tool" class="i" :class="`i--${tool}`" />
-        </div>
+        <viewer-stage
+          :active-key="activeKey" :ready="ready" :auth-ready="authReady"
+          :version="version" :ping-ms="pingMs" :hint="viewerHint"
+          @select="selectRail"
+        />
 
         <!-- 插件特有的登录门：官网工作台没有，但 R1 需要会话才能取数 -->
         <div v-if="ready && !authReady" class="ws-gate" style="position: absolute; inset: 0; background: rgba(0,0,0,.72); z-index: 20">
