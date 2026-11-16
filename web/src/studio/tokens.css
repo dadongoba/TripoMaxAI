@@ -699,3 +699,8 @@ button:disabled { cursor: not-allowed; }
 /* 124px 窄栏里端点/鉴权是长文本：label 与 value 竖排，避免连写挤在一起 */
 .ws-diag__kv { display: flex; flex-direction: column; gap: 3px; }
 .ws-diag__kv .ws-kv__v { line-height: 1.45; text-align: left; }
+
+/* 19:18 修正：API 两格改为「旧插件已跑通」状态（legacy），用绿色区分于未接线 */
+.ws-mode__badge[data-state="legacy"] { color: var(--ws-green); border-color: rgba(63, 221, 120, .45); }
+.ws-mode__tag[data-state="legacy"] { background: rgba(63, 221, 120, .18); color: var(--ws-green); }
+.ws-kv__v[data-state="legacy"] { color: var(--ws-green); }

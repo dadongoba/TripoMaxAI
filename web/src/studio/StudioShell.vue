@@ -161,7 +161,7 @@ onUnmounted(() => {
             <span class="ws-mode__meta">{{ getMode(key).host }} · {{ getMode(key).auth }}</span>
           </button>
         </div>
-        <p class="ws-mode__note">切换仅改变界面模式声明；数据层仍由宿主启动参数决定，未接线的模式不会发起任何请求或付费任务。</p>
+        <p class="ws-mode__note">切换仅改变界面模式声明，不发起任何请求或付费任务。API 两格的数据层由旧插件 0.6.2 实现并已跑通，R1 面板尚未接线。</p>
       </div>
     </header>
 

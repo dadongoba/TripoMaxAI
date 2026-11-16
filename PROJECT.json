@@ -344,6 +344,7 @@
     "assetFilters": "7_options_collapsed_into_one_line_dropdown_26px_popover_on_demand",
     "modeSwitch": "4_modes_cn_ov_x_studio_api_shared_shell_ui_declaration_only_no_new_action",
     "modeAnalysis": "docs/R1-MODES.md",
+    "modeApiLegacy": "workspaceModes_studio_api_default_api_qsettings_v2_v3_clients_region_bound_credentials_0_6_2_runtime_verified_by_user",
     "seams": "zero_gap_zero_padding_between_regions_and_topbar_gray1_backdrop_host_viewport_not_filled",
     "dockedAdaptation": "asset_desk_drawer_below_700px_task_fills_remaining_width",
     "visualQa": "playwright_wide_1280_mid_900_narrow_420_leaf_dcc_properties_and_desk_closed_states",

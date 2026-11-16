@@ -12,13 +12,18 @@
  *  - contracts/studio-channel.json            international.enabledActions / blockedActions
  *  - docs/API-V3-COVERAGE.md                  v3 端点对照与四个功能缺口
  *  - docs/BRANCH-ROUTES.md §6                R4(API) 出局 / R5(Studio) 唯一数据层
+ *
+ * 19:18 修正（用户口述：旧插件已跑通 API 模式）：R4 出局是「新插件自建 UI 路线」的
+ * 决策，不等于 API 数据层不存在。旧插件 0.6.2 的 Qt 面板本来就有 Studio/API 双模式
+ * （PROJECT.json:workspaceModes，默认 api，QSettings 持久化），区域 Key、v2/v3 客户端、
+ * 任务状态机与区域绑定护栏均已实现并真机跑通。故 API 两格改判为 legacy。
  */
 
 export type WorkbenchRegion = 'cn' | 'ov'
 export type WorkbenchChannel = 'studio' | 'api'
 export type WorkbenchModeKey = 'cn-studio' | 'ov-studio' | 'cn-api' | 'ov-api'
-/** wired=端到端接线；partial=只读证据级；planned=仅设计，未接线。 */
-export type ModeReadiness = 'wired' | 'partial' | 'planned'
+/** wired=R1 已接线；partial=只读证据级；legacy=旧插件已跑通、R1 未接线；planned=仅设计。 */
+export type ModeReadiness = 'wired' | 'partial' | 'legacy' | 'planned'
 
 export interface WorkbenchMode {
   key: WorkbenchModeKey
@@ -38,14 +43,17 @@ export interface WorkbenchMode {
   remove: string[]
 }
 
-/** 四种 API 模式共同缺失的 Studio 专属精修工具（API-V3-COVERAGE.md §3）。 */
-export const API_ONLY_GAPS = ['智能 UV', '局部重绘', '贴图放大', '独立 PBR'] as const
+/** 仅 Studio 有的 3 个工具（PROJECT.json:studioOnlyTools；STUDIO-WORKSPACE.md §16-18）。
+ *  修正：展 UV 不算缺口（processing.py ROUTES 含 /mesh/uv）；局部重绘在 API 模式有
+ *  「按部件限定」等价路径，缺的只是像素级画笔。 */
+export const STUDIO_ONLY_TOOLS = ['像素级画笔重绘', '纯纹理放大', '独立 PBR 工具'] as const
 
+// 数据层零新增：旧插件已有 Key/区域、余额、/files 上传、task_id 轮询、区域绑定。
+// R1 只需把它们的「状态可见性」搬进这套 UI。
 const API_ADD = [
-  'API Key 输入 + DPAPI 保存 / 余额只读探针',
-  'credit 计费确认（1 credit ≈ ¥0.07，与网页会员额度互不互通）',
-  '/v3/files 上传入口 + task_id 轮询适配（现 jobId 语义来自 Studio）',
-  '四个 Studio 专属工具的「无对应端点」说明',
+  '「区域 + API Key」账号卡（沿用旧插件 ui/account.py 字段语义）',
+  '只读任务 ID / 状态显示（沿用旧插件任务状态机）',
+  'credit 计费文案（与网页会员额度互不互通）',
 ]
 
 export const WORKSPACE_MODES: WorkbenchMode[] = [
@@ -85,14 +93,14 @@ export const WORKSPACE_MODES: WorkbenchMode[] = [
     short: '国内·API',
     region: 'cn',
     channel: 'api',
-    host: 'openapi.tripo3d.com/v3',
-    auth: 'API Key（DPAPI 加密保存）',
-    readiness: 'planned',
-    readinessLabel: '未接线',
-    note: 'R4 曾裁定出局；v2 端点 2026-11-01 起停用，国内 v3 base 需在控制台确认，尚无真实调用证据。',
-    evidence: ['account.py:REGIONS', 'API-V3-COVERAGE.md §1/§4', 'BRANCH-ROUTES.md §6'],
+    host: 'openapi.tripo3d.com/v3 (+ v2 创建链)',
+    auth: '区域 API Key · DPAPI 每区域独立',
+    readiness: 'legacy',
+    readinessLabel: '旧插件已跑通',
+    note: '旧插件 0.6.2 的 API 模式已真机跑通（用户 19:18 确认）：cn Key + v2 创建链 / v3 后处理；R1 web 面板尚未接这份数据层。',
+    evidence: ['PROJECT.json:workspaceModes', 'ui/panel.py:QTabBar+QStackedWidget', 'ui/account.py:AccountDialog', 'providers.py/processing.py/generation_v3.py', 'generation_tasks.py', 'ACCOUNT-SETTINGS.md'],
     add: [...API_ADD],
-    remove: ['Studio 会话登录门（5 个 stage）', '验证码 / OAuth 相关控件', '会话态 DCC Bridge 提示', ...API_ONLY_GAPS],
+    remove: ['Studio 会话登录门（5 个 stage）', '验证码 / OAuth 控件', '会话态 DCC 提示', ...STUDIO_ONLY_TOOLS],
   },
   {
     key: 'ov-api',
@@ -100,14 +108,14 @@ export const WORKSPACE_MODES: WorkbenchMode[] = [
     short: '国外·API',
     region: 'ov',
     channel: 'api',
-    host: 'openapi.tripo3d.ai/v3',
-    auth: 'API Key（DPAPI 加密保存）',
-    readiness: 'planned',
-    readinessLabel: '未接线',
-    note: 'v3 端点对照已完成（文档级），未发起任何真实 API 调用；R4 出局后未投入实施。',
-    evidence: ['account.py:REGIONS', 'API-V3-COVERAGE.md §2/§3', 'processing.py:BASE'],
+    host: 'openapi.tripo3d.ai/v3 (+ v2 创建链)',
+    auth: '区域 API Key · DPAPI 每区域独立',
+    readiness: 'legacy',
+    readinessLabel: '旧插件已跑通',
+    note: '旧插件默认区域即 ov，API 模式已真机跑通（用户 19:18 确认）：v2/v3 双版本客户端 + 12 个功能页；R1 web 面板尚未接线。',
+    evidence: ['PROJECT.json:workspaceModes(default=api)', 'account.py:REGIONS(ov)', 'ui/panel.py:12 API 功能页', 'processing.py:BASE/ROUTES', 'STUDIO-WORKSPACE.md'],
     add: [...API_ADD],
-    remove: ['Studio 会话登录门（5 个 stage）', '验证码 / OAuth 相关控件', '会话态 DCC Bridge 提示', ...API_ONLY_GAPS],
+    remove: ['Studio 会话登录门（5 个 stage）', '验证码 / OAuth 控件', '会话态 DCC 提示', ...STUDIO_ONLY_TOOLS],
   },
 ]
 
