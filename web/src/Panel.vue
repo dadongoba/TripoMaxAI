@@ -4,6 +4,7 @@ import { useMessage } from 'naive-ui'
 import { invoke, isHostReady, onHostEvent, onHostReady } from './host/bridge'
 import StudioShell from './studio/StudioShell.vue'
 import type { Capabilities } from './studio/types'
+import { loadMode, saveMode, type WorkbenchModeKey } from './studio/modes'
 
 /** 面板状态机保持不变：握手 → 能力表 → 登录态 → 工作台。
  *  UI 换成官网工作台 1:1 外壳（docs/R1-UI-REPLICA.md），业务 action 一个没改。 */
@@ -29,6 +30,12 @@ const disposers: Array<() => void> = []
 const authReady = ref(false)
 const authChecking = ref(false)
 const version = ref('R1')
+// 工作台模式（区域 × 通道）只是 UI 声明；真正的 region / transport 由宿主决定。
+const activeMode = ref<WorkbenchModeKey>(loadMode())
+function setMode(key: WorkbenchModeKey) {
+  activeMode.value = key
+  saveMode(key)
+}
 
 let degradeTimer: ReturnType<typeof setTimeout> | undefined
 const DEGRADE_MS = 8000
@@ -164,6 +171,8 @@ onUnmounted(() => {
     :last-error="lastError"
     :version="version"
     :loading="loading"
+    :mode="activeMode"
+    @mode="setMode"
     @logged-in="onLoggedIn"
     @region="liveRegion = $event"
     @need-login="onNeedLogin"

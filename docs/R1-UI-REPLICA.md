@@ -293,3 +293,30 @@ script 零改动，未新增 action、未提交付费任务。
 - 不做常驻「最近任务 / 历史记录」列表——生成结果以资产库为唯一入口；仅保留超时任务按需接回。
 - 不实现官网登录 / 注册 / 首页 / 活动页；插件登录走自有 `auth.*` 门。
 - 未接线的 11 个叶子面板只做 UI 与状态，不产生任何云端任务。
+
+
+### 5.5 3D 工作台四模式切换（2026-11-16 六次口径）
+
+用户口径：「3D 工作台切换的下拉框里的切换内容改为：国内 Studio、国外 Studio、
+国内 API、国外 API 四种模式切换，然后分析这些模式能不能使用一种 UI，哪些需要重新设计，
+增加还是减少」。完整分析见 [R1-MODES.md](R1-MODES.md)。
+
+| 项 | 值 / 行为 | 出处 |
+|---|---|---|
+| 下拉内容 | 「3D 工作台 ▾」展开，按「Studio 会话 / 开放 API」分组列出 4 项；每项显示端点 + 鉴权 + 接线标签（已接线 / 部分接线 / 未接线） | `StudioShell.vue` / `modes.ts` |
+| 模式矩阵 | `区域(cn/ov) × 通道(Studio/API)`；`cn-studio` 为默认且唯一端到端接线 | `modes.ts` |
+| 切换反馈 | 顶栏模式徽标（黄 / 灰 / 虚线三态）、下拉选中态、属性页 6 张模式诊断卡与「需增 / 需减」摘要 | `StudioShell.vue` / `RightPanel.vue` |
+| 持久化 | `localStorage['tripo.ws.mode.v1']`；隐私模式静默退回默认 | `modes.ts` / `Panel.vue` |
+| 关闭方式 | 点选 / 点外部 / Esc；无全屏 toast（沿用 §5.3 口径） | `StudioShell.vue` |
+| 浮层定位 | 挂在 `.ws-topbar` 直接子级（`top:100%`），避开 `.ws-topbar__inner` 的 `overflow:hidden`；≥701px 保留模式按钮 caret | `tokens.css` |
+| 接线边界 | **切换只改界面声明**：命令契约无 `mode.*` action，`CommandRouter(region=...)` 由宿主启动时构造；不调用 `invoke`、不产生云端任务 | `UI-INTEGRATION.md §4/§7` |
+
+**UI 复用结论**：四区骨架 / 视觉令牌 / 6 域 IA / 业务组件全部共用（14 个 UI 单元里
+8 个零改动、4 个小改、1 个整块替换＝登录门、1 个新增＝模式表）；只有登录门、
+能力禁用态、计费文案需要按模式差异化。API 模式相对基线**净减少**：增 4 类适配控件 /
+减 7 项（会话登录链 + 4 个 Studio 专属工具）。`Generate.vue` / `AssetList.vue`
+script 与 template 零改动，未新增 action、未改 Python、未提交付费任务。
+
+**验收断言（Playwright）**：`.ws-mode__option == 4`、分组 == 2、浮层不越视口；
+点「国外 API」后徽标 `国外·API`、存储 `ov-api`、浮层关闭；属性页
+`data-state="planned"` 存在且 `scrollWidth == clientWidth`；点回「国内 Studio」恢复基线。

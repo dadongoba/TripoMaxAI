@@ -1,10 +1,11 @@
 <script setup lang="ts">
-/** 资产库主工作区。2026-11-16 起不再有「历史记录 / 最近任务」页签：
+/** 资产库窄侧栏。2026-11-16 起不再有「历史记录 / 最近任务」页签：
  *  生成结果以资产库为唯一入口，3D 预览交给 3ds Max 视口。
  *  超时/未知结果的「接回」保留在 Generate.vue 的按需区块里（防二次扣费）。 */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import AssetList from '../AssetList.vue'
 import type { Capabilities, RightTab } from './types'
+import { getMode, type WorkbenchModeKey } from './modes'
 
 const props = defineProps<{
   tab: RightTab
@@ -17,6 +18,7 @@ const props = defineProps<{
   events: string[]
   lastError: string
   loading: boolean
+  mode: WorkbenchModeKey
 }>()
 const emit = defineEmits<{
   (e: 'update:tab', value: RightTab): void
@@ -29,6 +31,12 @@ const emit = defineEmits<{
 
 const ownerView = ref<'grid' | 'favorite'>('grid')
 const filterOpen = ref(false)
+const modeInfo = computed(() => getMode(props.mode))
+const modeDelta = computed(() => {
+  const added = modeInfo.value.add.length
+  const removed = modeInfo.value.remove.length
+  return added || removed ? `需增 ${added} 项 / 减 ${removed} 项` : '外壳与控件无需增减'
+})
 </script>
 
 <template>
@@ -62,6 +70,11 @@ const filterOpen = ref(false)
     </div>
 
     <div v-else class="ws-right__pane ws-diag">
+      <div class="ws-diag__card"><span class="ws-kv__k">工作台模式</span><span class="ws-kv__v">{{ modeInfo.label }}</span></div>
+      <div class="ws-diag__card"><span class="ws-kv__k">通道 / 区域</span><span class="ws-kv__v">{{ modeInfo.channel === 'studio' ? 'Studio' : 'API' }} · {{ modeInfo.region === 'cn' ? '国内' : '国外' }}</span></div>
+      <div class="ws-diag__card"><span class="ws-kv__k">接线状态</span><span class="ws-kv__v" :data-state="modeInfo.readiness">{{ modeInfo.readinessLabel }}</span></div>
+      <div class="ws-diag__card ws-diag__wide ws-diag__kv"><span class="ws-kv__k">端点</span><span class="ws-kv__v ws-kv__v--wrap">{{ modeInfo.host }}</span></div>
+      <div class="ws-diag__card ws-diag__wide ws-diag__kv"><span class="ws-kv__k">鉴权</span><span class="ws-kv__v ws-kv__v--wrap">{{ modeInfo.auth }}</span></div>
       <div class="ws-diag__card"><span class="ws-kv__k">后端</span><span class="ws-kv__v">{{ caps?.backend ?? '—' }}</span></div>
       <div class="ws-diag__card"><span class="ws-kv__k">区域</span><span class="ws-kv__v">{{ liveRegion || caps?.region || '—' }}</span></div>
       <div class="ws-diag__card"><span class="ws-kv__k">Max 版本</span><span class="ws-kv__v">{{ caps?.maxVersion ?? '—' }}</span></div>
@@ -85,6 +98,13 @@ const filterOpen = ref(false)
       <div v-if="events.length" class="ws-diag__wide ws-section">
         <p class="ws-section__title">事件</p>
         <p v-for="(line, i) in events" :key="i" class="ws-note" style="margin: 0">{{ line }}</p>
+      </div>
+      <div class="ws-diag__wide ws-diag__fill">
+        <p class="ws-section__title"><i class="i i--cube" />当前模式 · {{ modeDelta }}</p>
+        <p class="ws-note">{{ modeInfo.note }}</p>
+        <p v-if="modeInfo.add.length" class="ws-note">需增加：{{ modeInfo.add.join('；') }}。</p>
+        <p v-if="modeInfo.remove.length" class="ws-note">需减少/禁用：{{ modeInfo.remove.join('；') }}。</p>
+        <p class="ws-note">四模式共用顶栏 / 图标栏 / 任务面板 / 资产库四区外壳；切换只改界面声明，不调用任何 action。</p>
       </div>
       <div class="ws-diag__wide ws-diag__fill">
         <p class="ws-section__title"><i class="i i--cube" />R1 面板边界</p>

@@ -626,7 +626,7 @@ button:disabled { cursor: not-allowed; }
   .ws-topbar .ws-logo { padding: 4px; }
   .ws-topbar .ws-logo__word { font-size: var(--ws-fs-sm); }
   .ws-topbar .ws-navbtn { font-size: var(--ws-fs-sm); padding: 6px 8px; }
-  .ws-topbar .ws-navbtn--active .i { display: none; }
+  .ws-topbar .ws-navbtn--active .i:not(.ws-mode__caret) { display: none; }
   .ws-topbar .ws-sendbtn { height: 28px; padding: 0 8px; }
   .ws-topbar .ws-sendbtn__label { font-size: var(--ws-fs-xs); }
   /* 302px 关闭态只留发送图标；426px 展开态恢复文字 */
@@ -636,3 +636,66 @@ button:disabled { cursor: not-allowed; }
   .ws-topbar { width: 100%; }
   .ws-topbar__dot { display: flex; }
 }
+
+
+/* ---------- 11-16 六次口径：3D 工作台四模式切换（区域 × 通道 2x2） ---------- */
+/* 浮层挂在 .ws-topbar 上（topbar 没有 overflow:hidden），避开 inner 的裁切。 */
+.ws-mode { display: flex; align-items: center; min-width: 0; }
+.ws-mode__btn { cursor: pointer; }
+.ws-mode__caret { font-size: 12px !important; transition: transform .2s ease-out; }
+.ws-mode__caret--open { transform: rotate(180deg); }
+.ws-mode__badge {
+  flex: none; white-space: nowrap; font-size: 9px; line-height: 1;
+  padding: 3px 6px; border-radius: var(--ws-r-pill);
+  border: 1px solid var(--ws-white-10);
+  color: var(--ws-yellow); background: var(--ws-gray-4);
+}
+.ws-mode__badge[data-state="partial"] { color: var(--ws-text-2); border-color: var(--ws-white-20); }
+.ws-mode__badge[data-state="planned"] { color: var(--ws-text-3); border-style: dashed; }
+.ws-mode__pop {
+  position: absolute; top: 100%; left: 64px; z-index: 80;
+  width: 232px; max-width: calc(100vw - 72px);
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px; background: var(--ws-gray-3);
+  border: 1px solid var(--ws-white-10); border-radius: var(--ws-r-control);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+}
+.ws-mode__pophead {
+  display: flex; justify-content: space-between;
+  font-size: 10px; color: var(--ws-text-2); padding: 0 4px 2px;
+}
+.ws-mode__pophead span:last-child { color: var(--ws-text-4); }
+.ws-mode__group { display: flex; flex-direction: column; gap: 3px; }
+.ws-mode__label { font-size: 9px; color: var(--ws-text-4); padding: 2px 4px; }
+.ws-mode__option {
+  border: 1px solid transparent; background: var(--ws-gray-4); color: var(--ws-text);
+  border-radius: 6px; padding: 5px 6px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.ws-mode__option:hover { background: var(--ws-white-10); }
+.ws-mode__option--on { border-color: var(--ws-yellow); background: rgba(249, 207, 0, .12); }
+.ws-mode__row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ws-mode__name { font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ws-mode__tag {
+  flex: none; font-size: 8px; padding: 2px 5px; border-radius: var(--ws-r-pill);
+  background: var(--ws-white-10); color: var(--ws-text-3);
+}
+.ws-mode__tag[data-state="wired"] { background: var(--ws-yellow); color: #000; }
+.ws-mode__tag[data-state="partial"] { background: var(--ws-white-20); color: var(--ws-text); }
+.ws-mode__meta {
+  font-size: 9px; color: var(--ws-text-3); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.ws-mode__note { margin: 2px 2px 0; font-size: 9px; line-height: 1.5; color: var(--ws-text-4); }
+.ws-kv__v--wrap { word-break: break-all; }
+.ws-kv__v[data-state="wired"] { color: var(--ws-green); }
+.ws-kv__v[data-state="partial"] { color: var(--ws-yellow); }
+.ws-kv__v[data-state="planned"] { color: var(--ws-text-4); }
+@media (max-width: 700px) {
+  .ws-mode__badge { display: none; }
+  .ws-mode__pop { left: 8px; }
+}
+
+/* 124px 窄栏里端点/鉴权是长文本：label 与 value 竖排，避免连写挤在一起 */
+.ws-diag__kv { display: flex; flex-direction: column; gap: 3px; }
+.ws-diag__kv .ws-kv__v { line-height: 1.45; text-align: left; }

@@ -8,6 +8,7 @@ import RightPanel from './RightPanel.vue'
 import type { Capabilities, RightTab } from './types'
 import DccDrawer from './DccDrawer.vue'
 import { ONBOARD_ITEMS, TOP_NAV } from './catalog'
+import { MODE_GROUPS, getMode, type WorkbenchModeKey } from './modes'
 
 const props = defineProps<{
   ready: boolean
@@ -21,10 +22,12 @@ const props = defineProps<{
   lastError: string
   version: string
   loading: boolean
+  mode: WorkbenchModeKey
 }>()
 const emit = defineEmits<{
   (e: 'logged-in', region: string): void
   (e: 'region', value: string): void
+  (e: 'mode', value: WorkbenchModeKey): void
   (e: 'need-login'): void
   (e: 'ping'): void
   (e: 'refresh'): void
@@ -38,12 +41,25 @@ const rightTab = ref<RightTab>('assets')
 const deskQuery = window.matchMedia('(min-width: 701px)')
 const rightOpen = ref(deskQuery.matches)
 const syncDesk = (e: MediaQueryListEvent) => { rightOpen.value = e.matches }
-onMounted(() => deskQuery.addEventListener('change', syncDesk))
-onUnmounted(() => deskQuery.removeEventListener('change', syncDesk))
 function setDeskOpen(value: boolean) { rightOpen.value = value }
 function toggleDesk() { rightOpen.value = !rightOpen.value }
 const drawerOpen = ref(false)
 const showOnboard = ref(localStorage.getItem('tripo.ws.onboard.v1') !== 'done')
+
+// 四模式切换：只改界面模式声明，不调用任何 action、不产生云端任务。
+const modeOpen = ref(false)
+const currentMode = computed(() => getMode(props.mode))
+function pickMode(key: WorkbenchModeKey) {
+  modeOpen.value = false
+  if (key !== props.mode) emit('mode', key)
+}
+function onDocPointer(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  if (!target?.closest('.ws-mode__btn, .ws-mode__pop')) modeOpen.value = false
+}
+function onDocKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') modeOpen.value = false
+}
 
 const bridgeStatus = computed(() =>
   props.ready ? '已连接 · 插件内置导入服务 60630' : '未连接 · 等待宿主握手',
@@ -71,17 +87,41 @@ function onLoggedIn(region: string) {
 function selectRail(key: string) {
   activeKey.value = key
 }
+
+onMounted(() => {
+  deskQuery.addEventListener('change', syncDesk)
+  document.addEventListener('click', onDocPointer)
+  document.addEventListener('keydown', onDocKey)
+})
+onUnmounted(() => {
+  deskQuery.removeEventListener('change', syncDesk)
+  document.removeEventListener('click', onDocPointer)
+  document.removeEventListener('keydown', onDocKey)
+})
 </script>
 
 <template>
   <div class="ws-root" :class="{ 'ws-root--desk-open': rightOpen }">
-    <!-- 顶栏 60px / inner 48px 胶囊 -->
+    <!-- 顶栏 60px：与下方内容严格同宽；模式浮层挂在 topbar 上，避开 inner 的 overflow:hidden -->
     <header class="ws-topbar">
       <div class="ws-topbar__inner">
         <div class="ws-topbar__left">
           <div class="ws-logo"><i class="i i--generate" /><span class="ws-logo__word">Tripo</span></div>
           <div class="ws-sep" />
-          <button type="button" class="ws-navbtn ws-navbtn--active">3D 工作台 <i class="i i--caret" /></button>
+          <div class="ws-mode">
+            <button
+              type="button" class="ws-navbtn ws-navbtn--active ws-mode__btn"
+              :aria-expanded="modeOpen" aria-haspopup="listbox"
+              :title="`工作台模式切换 · 当前：${currentMode.label}（${currentMode.host}）`"
+              @click="modeOpen = !modeOpen"
+            >
+              3D 工作台 <i class="i i--caret ws-mode__caret" :class="{ 'ws-mode__caret--open': modeOpen }" />
+            </button>
+          </div>
+          <span
+            class="ws-mode__badge" :data-state="currentMode.readiness"
+            :title="`${currentMode.label} · ${currentMode.readinessLabel} · ${currentMode.host}`"
+          >{{ currentMode.short }}</span>
           <div class="ws-sep ws-topbar__nav" />
           <div class="ws-topbar__nav ws-topbar__navlist">
             <button v-for="label in TOP_NAV" :key="label" type="button" class="ws-navbtn" @click="onNav(label)">{{ label }}</button>
@@ -102,6 +142,27 @@ function selectRail(key: string) {
           </span>
         </div>
       </div>
+
+      <!-- 四种模式：国内/国外 × Studio/API；共用同一套四区外壳 -->
+      <div v-if="modeOpen" class="ws-mode__pop" role="listbox" aria-label="工作台模式">
+        <div class="ws-mode__pophead"><span>工作台模式</span><span>区域 × 通道</span></div>
+        <div v-for="group in MODE_GROUPS" :key="group.label" class="ws-mode__group">
+          <div class="ws-mode__label">{{ group.label }}</div>
+          <button
+            v-for="key in group.keys" :key="key" type="button"
+            class="ws-mode__option" :class="{ 'ws-mode__option--on': mode === key }"
+            role="option" :aria-selected="mode === key"
+            :title="`${getMode(key).note}`" @click="pickMode(key)"
+          >
+            <span class="ws-mode__row">
+              <span class="ws-mode__name">{{ getMode(key).label }}</span>
+              <span class="ws-mode__tag" :data-state="getMode(key).readiness">{{ getMode(key).readinessLabel }}</span>
+            </span>
+            <span class="ws-mode__meta">{{ getMode(key).host }} · {{ getMode(key).auth }}</span>
+          </button>
+        </div>
+        <p class="ws-mode__note">切换仅改变界面模式声明；数据层仍由宿主启动参数决定，未接线的模式不会发起任何请求或付费任务。</p>
+      </div>
     </header>
 
     <div v-if="degraded" class="ws-drawer__alert" style="width: var(--ws-shell-w); max-width: 100%; margin: 0; padding: 6px 10px; border-radius: 0">
@@ -109,7 +170,7 @@ function selectRail(key: string) {
       <button type="button" class="ws-btn ws-btn--ghost" style="width: auto; padding: 0 10px; margin-left: 8px" @click="emit('reload')">重载面板</button>
     </div>
 
-    <!-- 四区主体：顶栏 / 图标栏 / 任务面板 / 资产库主工作区（无 3D 视口） -->
+    <!-- 四区主体：顶栏 / 图标栏 / 任务面板 / 资产库窄侧栏（无 3D 视口） -->
     <main class="ws-body">
       <rail-nav :active="activeKey" @select="selectRail" />
       <task-panel
@@ -121,7 +182,7 @@ function selectRail(key: string) {
       <right-panel
         :tab="rightTab" :open="rightOpen" :ready="ready" :auth-ready="authReady"
         :caps="caps" :live-region="liveRegion" :ping-ms="pingMs" :events="events"
-        :last-error="lastError" :loading="loading"
+        :last-error="lastError" :loading="loading" :mode="mode"
         @update:tab="rightTab = $event" @update:open="setDeskOpen($event)"
         @region="emit('region', $event)" @need-login="emit('need-login')"
         @ping="emit('ping')" @refresh="emit('refresh')"
