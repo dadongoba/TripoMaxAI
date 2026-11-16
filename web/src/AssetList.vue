@@ -348,13 +348,14 @@ defineExpose({ reload: () => load(offset.value) })
 
     <div v-else-if="loadedOnce && !items.length" class="assets__state--empty">
       <div class="assets__ghost" aria-hidden="true">
-        <div v-for="n in 6" :key="n" class="assets__ghost-card">
+        <div v-for="n in 16" :key="n" class="assets__ghost-card">
           <i class="i i--cube" />
           <span>待生成</span>
         </div>
       </div>
-      <div class="assets__empty-caption">
+      <div class="assets__ghost-tip">
         <n-empty description="这个筛选下没有资产" size="small" />
+        <p class="assets__ghost-hint">生成完成的模型会出现在这里 · 3D 预览请使用 3ds Max 视口</p>
       </div>
     </div>
 
@@ -439,7 +440,7 @@ defineExpose({ reload: () => load(offset.value) })
 .assets__err-hint { margin: 4px 0 0; font-size: var(--ws-fs-xs); color: var(--ws-text-3); }
 .assets__list {
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 12px;
   align-content: start;
 }
 .asset {
@@ -460,12 +461,15 @@ defineExpose({ reload: () => load(offset.value) })
 .assets__range { font-size: var(--ws-fs-xs); color: var(--ws-text-3); }
 .assets__pager { display: flex; gap: 4px; }
 
-/* 空态也铺满：2×3 骨架卡片，提示浮在中央胶囊里（script 零改动） */
-.assets__state--empty { position: relative; flex: 1; min-height: 320px; }
+/* 空态也铺满：官网 106px 正方形骨架卡 + 说明区吃掉剩余高度（script 零改动） */
+.assets__state--empty {
+  position: relative; flex: 1; min-height: 320px;
+  display: flex; flex-direction: column; gap: 12px;
+}
 .assets__ghost {
-  position: absolute; inset: 0; display: grid; gap: 12px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  flex: none; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+  grid-auto-rows: 106px;
 }
 .assets__ghost-card {
   border: 1px dashed rgba(255,255,255,.12); border-radius: var(--ws-r-card);
@@ -474,9 +478,15 @@ defineExpose({ reload: () => load(offset.value) })
   font-size: 9px;
 }
 .assets__ghost-card .i { font-size: 22px; opacity: .45; }
-.assets__empty-caption { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.assets__empty-caption :deep(.n-empty) {
-  background: rgba(12,13,16,.9); border: 1px solid var(--ws-white-10);
-  border-radius: var(--ws-r-card); padding: 6px 10px;
+.assets__ghost-tip {
+  flex: 1; min-height: 90px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px;
+  border: 1px dashed rgba(255,255,255,.12); border-radius: var(--ws-r-card);
+  background: rgba(255,255,255,.02);
+}
+.assets__ghost-hint { margin: 0; font-size: var(--ws-fs-xs); color: var(--ws-text-4); text-align: center; }
+@media (max-width: 700px) {
+  /* 抽屉只有 2 列：少放几张，让「没有资产」的提示区留在首屏内 */
+  .assets__ghost-card:nth-child(n+9) { display: none; }
 }
 </style>

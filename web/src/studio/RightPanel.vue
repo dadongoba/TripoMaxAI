@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+/** 资产库主工作区。2026-11-16 起不再有「历史记录 / 最近任务」页签：
+ *  生成结果以资产库为唯一入口，3D 预览交给 3ds Max 视口。
+ *  超时/未知结果的「接回」保留在 Generate.vue 的按需区块里（防二次扣费）。 */
+import { ref } from 'vue'
 import AssetList from '../AssetList.vue'
-import { invoke } from '../host/bridge'
 import type { Capabilities, RightTab } from './types'
 
 const props = defineProps<{
@@ -25,48 +27,24 @@ const emit = defineEmits<{
   (e: 'refresh'): void
 }>()
 
-interface JobRow { localJobId: string; stage: string; prompt: string; modelVersion: string }
-const jobs = ref<JobRow[]>([])
-const jobsLoading = ref(false)
-const jobsError = ref('')
 const ownerView = ref<'grid' | 'favorite'>('grid')
 const filterOpen = ref(false)
-
-const STAGE_LABEL: Record<string, string> = {
-  queued: '排队中', running: '生成中', success: '已生成', failed: '失败',
-  banned: '内容受限', expired: '已过期', cancelled: '已取消', submission_unknown: '提交结果未知',
-}
-
-async function loadJobs() {
-  jobsLoading.value = true
-  jobsError.value = ''
-  try {
-    const data = await invoke<{ jobs: JobRow[] }>('model.jobs')
-    jobs.value = data.jobs ?? []
-  } catch (err) {
-    const e = err as { code?: string; message?: string }
-    jobsError.value = `${e?.code ?? 'E_INTERNAL'} · ${e?.message ?? String(err)}`
-  } finally {
-    jobsLoading.value = false
-  }
-}
-
-watch(() => props.tab, (tab) => {
-  if (tab === 'history' && props.authReady && props.ready) void loadJobs()
-}, { immediate: true })
 </script>
 
 <template>
-  <aside class="ws-right" :class="{ 'ws-right--open': open }" aria-label="资产 / 属性 / 历史记录">
+  <section class="ws-right ws-desk" :class="{ 'ws-right--open': open }" aria-label="资产库 / 属性">
+    <div class="ws-desk__head">
+      <div class="ws-desk__title"><i class="i i--assets" />生成结果 · 资产库</div>
+      <div class="ws-desk__hint">3D 预览请使用 3ds Max 视口 · 这里只负责生成、导出与导入</div>
+      <button type="button" class="ws-desk__close" title="收起资产库" @click="emit('update:open', false)">✕</button>
+    </div>
+
     <div class="ws-right__tabs">
       <button type="button" class="ws-right__tab" :class="{ 'ws-right__tab--active': tab === 'assets' }" @click="emit('update:tab', 'assets')">
         <i class="i i--assets" />资产
       </button>
       <button type="button" class="ws-right__tab" :class="{ 'ws-right__tab--active': tab === 'properties' }" @click="emit('update:tab', 'properties')">
         <i class="i i--properties" />属性
-      </button>
-      <button type="button" class="ws-right__tab" :class="{ 'ws-right__tab--active': tab === 'history' }" @click="emit('update:tab', 'history')">
-        <i class="i i--time-past" />历史记录
       </button>
     </div>
 
@@ -83,54 +61,40 @@ watch(() => props.tab, (tab) => {
       <asset-list v-else @region="emit('region', $event)" @need-login="emit('need-login')" />
     </div>
 
-    <div v-else-if="tab === 'properties'" class="ws-right__pane ws-diag">
-      <div class="ws-kv"><span class="ws-kv__k">后端</span><span class="ws-kv__v">{{ caps?.backend ?? '—' }}</span></div>
-      <div class="ws-kv"><span class="ws-kv__k">区域</span><span class="ws-kv__v">{{ liveRegion || caps?.region || '—' }}</span></div>
-      <div class="ws-kv"><span class="ws-kv__k">Max 版本</span><span class="ws-kv__v">{{ caps?.maxVersion ?? '—' }}</span></div>
-      <div class="ws-kv"><span class="ws-kv__k">往返</span><span class="ws-kv__v">{{ pingMs === null ? '—' : `${pingMs} ms` }}</span></div>
-      <div class="ws-kv"><span class="ws-kv__k">面板版本</span><span class="ws-kv__v">{{ caps?.version ?? '—' }}</span></div>
-      <div class="ws-inline-actions">
+    <div v-else class="ws-right__pane ws-diag">
+      <div class="ws-diag__card"><span class="ws-kv__k">后端</span><span class="ws-kv__v">{{ caps?.backend ?? '—' }}</span></div>
+      <div class="ws-diag__card"><span class="ws-kv__k">区域</span><span class="ws-kv__v">{{ liveRegion || caps?.region || '—' }}</span></div>
+      <div class="ws-diag__card"><span class="ws-kv__k">Max 版本</span><span class="ws-kv__v">{{ caps?.maxVersion ?? '—' }}</span></div>
+      <div class="ws-diag__card"><span class="ws-kv__k">往返</span><span class="ws-kv__v">{{ pingMs === null ? '—' : `${pingMs} ms` }}</span></div>
+      <div class="ws-diag__card"><span class="ws-kv__k">面板版本</span><span class="ws-kv__v">{{ caps?.version ?? '—' }}</span></div>
+      <div class="ws-diag__wide ws-inline-actions">
         <button type="button" class="ws-btn ws-btn--ghost" style="width: auto" :disabled="!ready || loading" @click="emit('ping')">Ping 宿主</button>
         <button type="button" class="ws-btn ws-btn--ghost" style="width: auto" :disabled="!ready || loading" @click="emit('refresh')">刷新能力表</button>
       </div>
-      <div class="ws-divider" />
-      <p class="ws-section__title">可用 action（{{ caps?.actions?.length ?? 0 }}）</p>
-      <div class="ws-chips">
-        <span v-for="action in caps?.actions ?? []" :key="action" class="ws-chip" style="cursor: default">{{ action }}</span>
-        <span v-if="!caps" class="ws-note">握手后加载</span>
+      <div class="ws-diag__wide">
+        <div class="ws-divider" />
+        <p class="ws-section__title">可用 action（{{ caps?.actions?.length ?? 0 }}）</p>
+        <div class="ws-chips">
+          <span v-for="action in caps?.actions ?? []" :key="action" class="ws-chip" style="cursor: default">{{ action }}</span>
+          <span v-if="!caps" class="ws-note">握手后加载</span>
+        </div>
       </div>
-      <div v-if="lastError" class="ws-error">
+      <div v-if="lastError" class="ws-diag__wide ws-error">
         <p class="ws-error__code">最近错误</p><p class="ws-error__msg">{{ lastError }}</p>
       </div>
-      <div v-if="events.length" class="ws-section">
+      <div v-if="events.length" class="ws-diag__wide ws-section">
         <p class="ws-section__title">事件</p>
         <p v-for="(line, i) in events" :key="i" class="ws-note" style="margin: 0">{{ line }}</p>
       </div>
-    </div>
-
-    <div v-else class="ws-right__pane">
-      <div class="ws-right__bar">
-        <span class="ws-row__label">最近任务</span>
-        <button type="button" class="ws-manage" :disabled="jobsLoading" @click="loadJobs"><i class="i i--restore" />刷新</button>
-      </div>
-      <p v-if="jobsLoading" class="ws-note">读取任务记录…</p>
-      <div v-else-if="jobsError" class="ws-error"><p class="ws-error__code">读取失败</p><p class="ws-error__msg">{{ jobsError }}</p></div>
-      <div v-else-if="!jobs.length" class="ws-ghost-list">
-        <div v-for="n in 5" :key="n" class="ws-ghost-row">
-          <span class="ws-ghost-bar" :style="{ width: (52 + (n % 3) * 12) + '%' }" />
-          <span class="ws-ghost-bar ws-ghost-bar--short" />
-        </div>
-        <p class="ws-note" style="text-align: center; margin: 8px 0 0">还没有生成任务。</p>
-      </div>
-      <div v-else style="display: flex; flex-direction: column; gap: 6px">
-        <div v-for="job in jobs" :key="job.localJobId" class="ws-dcc">
-          <div style="flex: 1; min-width: 0">
-            <div class="ws-row__label" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ job.prompt || job.localJobId.slice(0, 8) }}</div>
-            <div class="ws-row__value">{{ job.modelVersion || '—' }}</div>
-          </div>
-          <span class="ws-chip" style="cursor: default">{{ STAGE_LABEL[job.stage] ?? job.stage }}</span>
-        </div>
+      <div class="ws-diag__wide ws-diag__fill">
+        <p class="ws-section__title"><i class="i i--cube" />R1 面板边界</p>
+        <p class="ws-note">
+          · 3D 预览由 3ds Max 视口承担，本面板不渲染模型。<br />
+          · 生成结果以资产库为唯一入口，不再提供常驻「最近任务」列表。<br />
+          · 命令契约沿用 UI-INTEGRATION.md §7 白名单，不新增私有 API、不改 Python 侧。<br />
+          · 生成 / 导出为付费动作：必须用户点确认，失败不自动重试；超时任务只接回不重提。
+        </p>
       </div>
     </div>
-  </aside>
+  </section>
 </template>

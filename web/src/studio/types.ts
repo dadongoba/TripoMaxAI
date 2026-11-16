@@ -10,4 +10,4 @@ export interface Capabilities {
   features: Record<string, unknown>
 }
 
-export type RightTab = 'assets' | 'properties' | 'history'
+export type RightTab = 'assets' | 'properties'

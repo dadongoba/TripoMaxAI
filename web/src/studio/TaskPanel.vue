@@ -30,6 +30,8 @@ function unwired(label: string) {
       <span class="ws-task__badge">{{ activeKey === 'model' ? '已接线' : 'UI 复刻' }}</span>
     </header>
 
+    <div class="ws-task__notice"><i class="i i--assets" />结果进资产库 · 3D 预览请用 3ds Max 视口</div>
+
     <div class="ws-task__scroll">
       <p v-if="!ready" class="ws-note">等待宿主握手…</p>
       <p v-else-if="!authReady" class="ws-note">请先登录 Studio 会话，再使用工作台功能。</p>
@@ -43,12 +45,12 @@ function unwired(label: string) {
           <span class="ws-task__flow-arrow">›</span>
           <div class="ws-task__flow-step"><i class="i" :class="`i--${icon}`" /><span>{{ title }}</span></div>
           <span class="ws-task__flow-arrow">›</span>
-          <div class="ws-task__flow-step"><i class="i i--cube" /><span>3D 结果</span></div>
+          <div class="ws-task__flow-step"><i class="i i--assets" /><span>资产库</span></div>
           <span class="ws-task__flow-arrow">›</span>
           <div class="ws-task__flow-step"><i class="i i--switch" /><span>3ds Max</span></div>
         </div>
         <p class="ws-task__fill-note">
-          流程示意 · R1 当前仅接入文生模型与资产导出<br />该面板不会产生云端任务，也不消耗积分
+          生成结果统一进入资产库 · 3D 预览请用 3ds Max 视口<br />该面板不会产生云端任务，也不消耗积分
         </p>
       </div>
     </div>

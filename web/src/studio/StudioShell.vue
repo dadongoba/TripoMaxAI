@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useMessage } from 'naive-ui'
 import LoginGate from '../LoginGate.vue'
 import RailNav from './RailNav.vue'
 import TaskPanel from './TaskPanel.vue'
 import RightPanel from './RightPanel.vue'
 import type { Capabilities, RightTab } from './types'
 import DccDrawer from './DccDrawer.vue'
-import ViewerStage from './ViewerStage.vue'
 import { ONBOARD_ITEMS, TOP_NAV } from './catalog'
 
 const props = defineProps<{
@@ -31,12 +31,12 @@ const emit = defineEmits<{
   (e: 'reload'): void
 }>()
 
+const message = useMessage()
 const activeKey = ref('model')
 const rightTab = ref<RightTab>('assets')
 const rightOpen = ref(false)
 const drawerOpen = ref(false)
 const showOnboard = ref(localStorage.getItem('tripo.ws.onboard.v1') !== 'done')
-const viewerHint = ref('')
 
 const bridgeStatus = computed(() =>
   props.ready ? '已连接 · 插件内置导入服务 60630' : '未连接 · 等待宿主握手',
@@ -47,15 +47,13 @@ function closeOnboard() {
   localStorage.setItem('tripo.ws.onboard.v1', 'done')
 }
 
+// 中央 3D 视口已移除：看模型去 3ds Max，顶栏导航只负责切资产库 / 提示。
 function onNav(label: string) {
-  if (label === '资产') {
+  if (label === '资产' || label === '首页') {
     rightTab.value = 'assets'
     rightOpen.value = true
-    viewerHint.value = '我的资产：在右侧资产面板查看、导出并导入 3ds Max'
-  } else if (label === '活动') {
-    viewerHint.value = '活动页不在 R1 插件复刻范围内，请在官网查看'
   } else {
-    viewerHint.value = ''
+    message.info('活动页不在 R1 插件复刻范围内，请在官网查看')
   }
 }
 
@@ -83,7 +81,7 @@ function selectRail(key: string) {
           </div>
         </div>
         <div class="ws-topbar__right">
-          <button type="button" class="ws-iconbtn ws-topbar__toggle" title="资产 / 属性 / 历史记录" @click="rightOpen = !rightOpen"><i class="i i--assets" /></button>
+          <button type="button" class="ws-iconbtn ws-topbar__toggle" title="资产库（窄停靠时展开）" @click="rightOpen = !rightOpen"><i class="i i--assets" /></button>
           <button type="button" class="ws-iconbtn" title="帮助" @click="rightTab = 'properties'; rightOpen = true"><i class="i i--chat-question-b" /></button>
           <button type="button" class="ws-sendbtn" :class="{ 'ws-sendbtn--open': drawerOpen }" @click="drawerOpen = !drawerOpen">
             <i class="i i--switch" /><span class="ws-sendbtn__label">发送至 3D 软件</span>
@@ -103,26 +101,13 @@ function selectRail(key: string) {
       <button type="button" class="ws-btn ws-btn--ghost" style="width: auto; padding: 0 10px; margin-left: 8px" @click="emit('reload')">重载面板</button>
     </div>
 
-    <!-- 五区主体 -->
+    <!-- 四区主体：顶栏 / 图标栏 / 任务面板 / 资产库主工作区（无 3D 视口） -->
     <main class="ws-body">
       <rail-nav :active="activeKey" @select="selectRail" />
       <task-panel
         :active-key="activeKey" :ready="ready" :auth-ready="authReady"
         @region="emit('region', $event)" @need-login="emit('need-login')"
       />
-
-      <div class="ws-viewer">
-        <viewer-stage
-          :active-key="activeKey" :ready="ready" :auth-ready="authReady"
-          :version="version" :ping-ms="pingMs" :hint="viewerHint"
-          @select="selectRail"
-        />
-
-        <!-- 插件特有的登录门：官网工作台没有，但 R1 需要会话才能取数 -->
-        <div v-if="ready && !authReady" class="ws-gate" style="position: absolute; inset: 0; background: rgba(0,0,0,.72); z-index: 20">
-          <login-gate @ready="onLoggedIn" />
-        </div>
-      </div>
 
       <div class="ws-scrim" :class="{ 'ws-scrim--open': rightOpen }" @click="rightOpen = false" />
       <right-panel
@@ -135,6 +120,11 @@ function selectRail(key: string) {
       />
 
       <dcc-drawer v-if="drawerOpen" :bridge-status="bridgeStatus" @close="drawerOpen = false" />
+
+      <!-- 登录门：无中央视口后覆盖整个主体，登录后放行 -->
+      <div v-if="ready && !authReady" class="ws-gate" style="position: absolute; inset: 0; background: rgba(0,0,0,.78); z-index: 70">
+        <login-gate @ready="onLoggedIn" />
+      </div>
     </main>
 
     <!-- 官网右下角首次访问欢迎卡 -->

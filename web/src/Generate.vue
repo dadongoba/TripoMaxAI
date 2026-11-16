@@ -22,7 +22,7 @@ import { MODEL_TABS, MODEL_INPUTS } from './studio/catalog'
  * 关键设计：**提交与等待分离**。
  * 生成要几分钟，如果把它塞进一个 job 里等，面板一刷新用户就失去句柄。
  * 这里提交完只拿到 localJobId，之后每 3 秒问一次状态；任务记录在 Studio 侧落盘，
- * 重开面板能从「最近任务」里找回来继续看。
+ * 重开面板后，未终态任务可在「待接回任务」里继续跟踪（不重复提交）。
  *
  * 两个付费点，两个确认框：
  *  1. 生成（model.generate）—— 提交即计费
@@ -199,6 +199,8 @@ const faceHint = computed(() =>
 )
 
 const stageLabel = computed(() => STAGE_LABEL[active.value?.stage ?? ''] ?? active.value?.stage ?? '')
+// 常驻「最近任务」列表已移除：只在存在非终态任务时才给出接回入口。
+const resumableJobs = computed(() => jobs.value.filter((job) => !TERMINAL.has(job.stage)))
 const isDone = computed(() => active.value?.stage === 'success')
 const isBlocked = computed(() => BLOCKED.has(active.value?.stage ?? ''))
 const percent = computed(() => active.value?.percent ?? 0)
@@ -272,7 +274,7 @@ function schedulePoll(jobId: string) {
   const step = async () => {
     if (!tracked.value) return
     if (Date.now() - pollStartedAt > POLL_LIMIT_MS) {
-      message.warning('已跟踪 30 分钟：任务仍在 Studio 侧跑，可以先关面板，稍后从「最近任务」接回')
+      message.warning('已跟踪 30 分钟：任务仍在 Studio 侧跑，可以先关面板，稍后从「待接回任务」继续跟踪')
       stopPolling()
       return
     }
@@ -469,7 +471,7 @@ function resume(job: JobSummary) {
 function stopTracking() {
   tracked.value = false
   stopPolling()
-  message.info('已停止跟踪。任务仍在 Studio 侧继续，稍后可从「最近任务」接回')
+  message.info('已停止跟踪。任务仍在 Studio 侧继续，可在「待接回任务」里继续跟踪')
 }
 
 function reset() {
@@ -775,27 +777,28 @@ onUnmounted(() => {
       <p class="ws-error__msg">{{ failMessage(error) }}</p>
       <div class="ws-inline-actions">
         <button v-if="error.code === 'E_NOT_LOGGED_IN'" type="button" class="ws-chip" @click="emit('need-login')">去登录</button>
-        <button v-else-if="error.code === 'E_GENERATE_UNKNOWN'" type="button" class="ws-chip" @click="loadJobs">刷新最近任务</button>
+        <button v-else-if="error.code === 'E_GENERATE_UNKNOWN'" type="button" class="ws-chip" @click="loadJobs">刷新任务状态</button>
       </div>
     </div>
 
-    <div class="ws-section">
-      <div class="ws-row"><p class="ws-section__title" style="margin: 0">最近任务</p>
+    <!-- 常驻「最近任务」已移除：生成结果统一进资产库。仅未终态任务按需出现，
+         接回只恢复跟踪，不重新提交，因此不会产生第二条付费任务。 -->
+    <div v-if="resumableJobs.length" class="ws-section gm__resume">
+      <div class="ws-row">
+        <p class="ws-section__title" style="margin: 0">待接回任务</p>
         <button type="button" class="ws-chip" :disabled="jobListLoading" @click="loadJobs">刷新</button>
       </div>
-      <p v-if="jobListLoading && !jobs.length" class="ws-note">读取任务记录…</p>
-      <p v-else-if="!jobs.length" class="ws-note">还没有生成任务</p>
-      <div v-else style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px">
-        <div v-for="job in jobs" :key="job.localJobId" class="ws-dcc">
-          <div style="flex: 1; min-width: 0">
-            <div class="ws-row__label" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ job.prompt || job.localJobId.slice(0, 8) }}</div>
-            <div class="ws-row__value">{{ job.localJobId.slice(0, 8) }}</div>
-          </div>
-          <span class="ws-chip" style="cursor: default">{{ STAGE_LABEL[job.stage] ?? job.stage }}</span>
-          <button type="button" class="ws-chip" @click="resume(job)">查看</button>
+      <div v-for="job in resumableJobs" :key="job.localJobId" class="ws-dcc">
+        <div style="flex: 1; min-width: 0">
+          <div class="ws-row__label" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ job.prompt || job.localJobId.slice(0, 8) }}</div>
+          <div class="ws-row__value">{{ STAGE_LABEL[job.stage] ?? job.stage }}</div>
         </div>
+        <button type="button" class="ws-chip" @click="resume(job)">接回</button>
       </div>
     </div>
+
+    <!-- 「结果进资产库」说明常驻在任务面板标题下方（TaskPanel.vue），
+         放在滚动区会被底部 sticky 主按钮压住。 -->
   </div>
 </template>
 
@@ -817,4 +820,5 @@ onUnmounted(() => {
 .gm .ws-section { margin-top: 12px; }
 /* 禁用态改实心：sticky 主按钮在矮窗口下压住尾部文字时不出现半透明叠字 */
 .gm__submit:disabled { background: #303235; color: var(--ws-text-3); }
+.gm__resume .ws-dcc { margin-top: 6px; }
 </style>

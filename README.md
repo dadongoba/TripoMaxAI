@@ -27,7 +27,7 @@
 | [UI 分支路线与探针计划](docs/BRANCH-ROUTES.md) | 自建 UI 的候选容器（R1–R3）与数据层（R4/R5）、探针与决策闸口 |
 | [官方 API v3 功能面对照表](docs/API-V3-COVERAGE.md) | R4 数据层调研：v3 端点清单与项目功能覆盖缺口 |
 | [三层集成设计](docs/UI-INTEGRATION.md) | 自建前端 / auroraview 容器 / Studio 数据层的目录、握手协议、命令契约、端口与分期 |
-| [R1 工作台 1:1 复刻设计](docs/R1-UI-REPLICA.md) | 官网工作台五区布局、视觉令牌、6 域 10 项功能面板、action 接线矩阵与真机验收清单 |
+| [R1 工作台复刻设计](docs/R1-UI-REPLICA.md) | 官网布局证据 → 四区实现（无 3D 视口 / 无最近任务）、视觉令牌、6 域 10 项功能面板、action 接线与验收清单 |
 
 ## 本地目录
 
