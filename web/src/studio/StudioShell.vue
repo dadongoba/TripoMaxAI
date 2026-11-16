@@ -112,16 +112,17 @@ onUnmounted(() => {
             <button
               type="button" class="ws-navbtn ws-navbtn--active ws-mode__btn"
               :aria-expanded="modeOpen" aria-haspopup="listbox"
-              :title="`工作台模式切换 · 当前：${currentMode.label}（${currentMode.host}）`"
+              :title="`工作台模式切换 · 当前：${currentMode.label} · ${currentMode.readinessLabel}（${currentMode.host}）`"
+              :aria-label="`切换工作台模式，当前为${currentMode.label}`"
               @click="modeOpen = !modeOpen"
             >
-              3D 工作台 <i class="i i--caret ws-mode__caret" :class="{ 'ws-mode__caret--open': modeOpen }" />
+              {{ currentMode.label }} <i class="i i--caret ws-mode__caret" :class="{ 'ws-mode__caret--open': modeOpen }" />
             </button>
           </div>
           <span
             class="ws-mode__badge" :data-state="currentMode.readiness"
             :title="`${currentMode.label} · ${currentMode.readinessLabel} · ${currentMode.host}`"
-          >{{ currentMode.short }}</span>
+          >{{ currentMode.statusShort }}</span>
           <div class="ws-sep ws-topbar__nav" />
           <div class="ws-topbar__nav ws-topbar__navlist">
             <button v-for="label in TOP_NAV" :key="label" type="button" class="ws-navbtn" @click="onNav(label)">{{ label }}</button>
@@ -145,7 +146,7 @@ onUnmounted(() => {
 
       <!-- 四种模式：国内/国外 × Studio/API；共用同一套四区外壳 -->
       <div v-if="modeOpen" class="ws-mode__pop" role="listbox" aria-label="工作台模式">
-        <div class="ws-mode__pophead"><span>工作台模式</span><span>区域 × 通道</span></div>
+        <div class="ws-mode__pophead"><span>工作台模式</span><span>当前：{{ currentMode.label }}</span></div>
         <div v-for="group in MODE_GROUPS" :key="group.label" class="ws-mode__group">
           <div class="ws-mode__label">{{ group.label }}</div>
           <button

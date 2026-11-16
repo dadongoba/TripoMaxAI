@@ -35,6 +35,8 @@ export interface WorkbenchMode {
   auth: string
   readiness: ModeReadiness
   readinessLabel: string
+  /** 顶栏紧凑状态徽标（426px 顶栏用，完整文案仍在 readinessLabel / title）。 */
+  statusShort: string
   note: string
   evidence: string[]
   /** 相对当前工作台需要「增加」的 UI 件。 */
@@ -67,6 +69,7 @@ export const WORKSPACE_MODES: WorkbenchMode[] = [
     auth: '手机号 + 短信验证码（5 分钟）',
     readiness: 'wired',
     readinessLabel: '已接线',
+    statusShort: '已接线',
     note: '当前唯一端到端接线的数据层（R5 无头 Studio 会话）。官方 DCC Bridge 仅国内可用。',
     evidence: ['login_regions.py:HOSTS/CN_CAPABILITIES', 'commands.py:features.regions=["cn"]', 'BRANCH-ROUTES.md §6'],
     add: [],
@@ -82,6 +85,7 @@ export const WORKSPACE_MODES: WorkbenchMode[] = [
     auth: '邮箱 + 密码 / 验证码；OAuth 仅人工窗口',
     readiness: 'partial',
     readinessLabel: '部分接线',
+    statusShort: '部分',
     note: '只读探针与 assets.list 静态证据；text.* / asset.* 在契约里被标为 blocked，需插件代理内核，真机未验。',
     evidence: ['contracts/studio-channel.json:international', 'login_regions.py:OV_CAPABILITIES', 'docs/STUDIO-INTL.md'],
     add: ['邮箱 / 密码登录分支', '代理内核状态与人工窗口引导', '国际站端点与会话区域提示'],
@@ -97,6 +101,7 @@ export const WORKSPACE_MODES: WorkbenchMode[] = [
     auth: '区域 API Key · DPAPI 每区域独立',
     readiness: 'legacy',
     readinessLabel: '旧插件已跑通',
+    statusShort: '旧插件',
     note: '旧插件 0.6.2 的 API 模式已真机跑通（用户 19:18 确认）：cn Key + v2 创建链 / v3 后处理；R1 web 面板尚未接这份数据层。',
     evidence: ['PROJECT.json:workspaceModes', 'ui/panel.py:QTabBar+QStackedWidget', 'ui/account.py:AccountDialog', 'providers.py/processing.py/generation_v3.py', 'generation_tasks.py', 'ACCOUNT-SETTINGS.md'],
     add: [...API_ADD],
@@ -112,6 +117,7 @@ export const WORKSPACE_MODES: WorkbenchMode[] = [
     auth: '区域 API Key · DPAPI 每区域独立',
     readiness: 'legacy',
     readinessLabel: '旧插件已跑通',
+    statusShort: '旧插件',
     note: '旧插件默认区域即 ov，API 模式已真机跑通（用户 19:18 确认）：v2/v3 双版本客户端 + 12 个功能页；R1 web 面板尚未接线。',
     evidence: ['PROJECT.json:workspaceModes(default=api)', 'account.py:REGIONS(ov)', 'ui/panel.py:12 API 功能页', 'processing.py:BASE/ROUTES', 'STUDIO-WORKSPACE.md'],
     add: [...API_ADD],

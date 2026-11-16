@@ -631,6 +631,8 @@ button:disabled { cursor: not-allowed; }
   .ws-topbar .ws-sendbtn__label { font-size: var(--ws-fs-xs); }
   /* 302px 关闭态只留发送图标；426px 展开态恢复文字 */
   .ws-root:not(.ws-root--desk-open) .ws-sendbtn__label { display: none; }
+  /* 302px 关闭态隐藏状态徽标，给「当前模式」按钮让位 */
+  .ws-root:not(.ws-root--desk-open) .ws-mode__badge { display: none; }
 }
 @media (max-width: 700px) {
   .ws-topbar { width: 100%; }
@@ -638,7 +640,7 @@ button:disabled { cursor: not-allowed; }
 }
 
 
-/* ---------- 11-16 六次口径：3D 工作台四模式切换（区域 × 通道 2x2） ---------- */
+/* ---------- 11-16 六次口径：四模式切换（区域 × 通道 2x2）；19:30 按钮直显当前模式 ---------- */
 /* 浮层挂在 .ws-topbar 上（topbar 没有 overflow:hidden），避开 inner 的裁切。 */
 .ws-mode { display: flex; align-items: center; min-width: 0; }
 .ws-mode__btn { cursor: pointer; }

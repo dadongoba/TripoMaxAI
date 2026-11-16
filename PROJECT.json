@@ -342,7 +342,7 @@
     "assetDesk": "124px_half_of_task_panel_dismissible_drawer_above_700px_overlay_drawer_below_700px",
     "topbar": "same_width_as_content_426_open_302_closed_zero_padding_zero_pill_radius_solid_gray3",
     "assetFilters": "7_options_collapsed_into_one_line_dropdown_26px_popover_on_demand",
-    "modeSwitch": "4_modes_cn_ov_x_studio_api_shared_shell_ui_declaration_only_no_new_action",
+    "modeSwitch": "4_modes_cn_ov_x_studio_api_shared_shell_ui_declaration_only_no_new_action_topbar_shows_current_mode",
     "modeAnalysis": "docs/R1-MODES.md",
     "modeApiLegacy": "workspaceModes_studio_api_default_api_qsettings_v2_v3_clients_region_bound_credentials_0_6_2_runtime_verified_by_user",
     "seams": "zero_gap_zero_padding_between_regions_and_topbar_gray1_backdrop_host_viewport_not_filled",

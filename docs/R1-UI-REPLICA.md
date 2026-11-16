@@ -71,7 +71,7 @@ UnoCSS spacing = 4px，故 `w-13.5=54px`、`w-62=248px`、`size-26.5=106px`、
 **3ds Max 视口**，插件不渲染、不填内容。区域之间 `padding:0 / gap:0`，零黑色间隔。
 
 ```
-┌ 顶栏 60px（仅 426px / 关闭时 302px，与下方同宽）：LOGO | 3D工作台 | 状态点 | 资产按钮 | 发送至 3D 软件 ┐
+┌ 顶栏 60px（仅 426px / 关闭时 302px，与下方同宽）：LOGO | 当前模式▾ | 状态徽标 | 状态点 | 资产按钮 | 发送至 3D 软件 ┐
 ├ 图标栏 54px ┬ 任务面板 248px ┬ 资产库 124px ┬ 3ds Max 视口（宿主，插件不渲染） ┤
 │ 6 域 / 10 项│ 单一任务面板   │ 单列缩略图   │ 生成结果的 3D 预览在这里进行      │
 │ 零黑缝紧贴  │ 零黑缝紧贴     │ ✕ 可收起     │ 底色 --ws-gray-1，非纯黑        │
@@ -220,7 +220,7 @@ script 零改动，未新增 action、未提交付费任务。
 | 宽度 | `--ws-shell-w = 54 + 248 (+124)`：展开 **426px**、关闭 **302px**；`.ws-topbar { width: var(--ws-shell-w) }` | `tokens.css` |
 | 动态同步 | `.ws-root--desk-open` 绑定 `rightOpen`，✕ 关闭时顶栏同步收 124px，`transition: width .28s` 与抽屉同步 | `StudioShell.vue` / `tokens.css` |
 | 黑缝归零 | topbar `padding:0`、inner `height:100%` 拉满 60px、`border-radius:0`、背景移到 topbar 整条 `--ws-gray-3` | `tokens.css` |
-| 内容精简 | 426/302px 放不下官网整条导航：隐藏 sep / 首页·资产·活动 / 帮助 / 升级 / 积分 / 长状态文案；保留 LOGO、3D 工作台、状态圆点、资产切换、发送至 3D 软件 | `StudioShell.vue` / `tokens.css` |
+| 内容精简 | 426/302px 放不下官网整条导航：隐藏 sep / 首页·资产·活动 / 帮助 / 升级 / 积分 / 长状态文案；保留 LOGO、当前模式按钮、接线状态徽标、状态圆点、资产切换、发送至 3D 软件 | `StudioShell.vue` / `tokens.css` |
 | 关闭态 | 302px 下「发送至 3D 软件」只留图标，展开态恢复文字 | `tokens.css` |
 | 右侧区域 | 缩短后顶栏右侧与主体右侧同为 `--ws-gray-1`，仍属 3ds Max 视口，不填内容 | 口径延续 §5.2 |
 | 连接反馈 | 顶栏新增绿色状态圆点（`title` 为完整连接文案）；删除重复的 `message.success('已连接 Tripo Studio')`——该全屏 toast 按视口居中，收窄后会飘到宿主区或遮住 LOGO。其它通知位置不变 | `StudioShell.vue` / `Panel.vue` |
@@ -303,9 +303,9 @@ script 零改动，未新增 action、未提交付费任务。
 
 | 项 | 值 / 行为 | 出处 |
 |---|---|---|
-| 下拉内容 | 「3D 工作台 ▾」展开，按「Studio 会话 / 开放 API」分组列出 4 项；每项显示端点 + 鉴权 + 接线标签（已接线 / 部分接线 / **旧插件已跑通**） | `StudioShell.vue` / `modes.ts` |
+| 下拉内容 | **顶栏按钮直显当前模式**（国内 Studio / 国外 Studio / 国内 API / 国外 API，19:30 口径）；点开按「Studio 会话 / 开放 API」分组列出 4 项，每项显示端点 + 鉴权 + 接线标签（已接线 / 部分接线 / **旧插件已跑通**） | `StudioShell.vue` / `modes.ts` |
 | 模式矩阵 | `区域(cn/ov) × 通道(Studio/API)`；`cn-studio` 为默认且唯一端到端接线 | `modes.ts` |
-| 切换反馈 | 顶栏模式徽标（黄 / 灰 / 虚线三态）、下拉选中态、属性页 6 张模式诊断卡与「需增 / 需减」摘要 | `StudioShell.vue` / `RightPanel.vue` |
+| 切换反馈 | 顶栏按钮随模式改名、紧凑状态徽标（已接线 / 部分 / 旧插件，黄 / 灰 / 绿三态）、下拉选中态、属性页 6 张模式诊断卡与「需增 / 需减」摘要 | `StudioShell.vue` / `RightPanel.vue` |
 | 持久化 | `localStorage['tripo.ws.mode.v1']`；隐私模式静默退回默认 | `modes.ts` / `Panel.vue` |
 | 关闭方式 | 点选 / 点外部 / Esc；无全屏 toast（沿用 §5.3 口径） | `StudioShell.vue` |
 | 浮层定位 | 挂在 `.ws-topbar` 直接子级（`top:100%`），避开 `.ws-topbar__inner` 的 `overflow:hidden`；≥701px 保留模式按钮 caret | `tokens.css` |
@@ -320,5 +320,18 @@ script 零改动，未新增 action、未提交付费任务。
 script 与 template 零改动，未新增 action、未改 Python、未提交付费任务。
 
 **验收断言（Playwright）**：`.ws-mode__option == 4`、分组 == 2、浮层不越视口；
-点「国外 API」后徽标 `国外·API`、存储 `ov-api`、浮层关闭；属性页
+按钮文本 `国内 Studio → 国外 API → 国内 Studio` 且不含「3D 工作台」；
+点「国外 API」后徽标 `旧插件`、存储 `ov-api`、浮层关闭；属性页
 `data-state="legacy"` 存在且 `scrollWidth == clientWidth`；点回「国内 Studio」恢复基线。
+
+### 5.6 顶栏按钮直显当前模式（2026-11-16 七次口径，19:30）
+
+用户口径：「不再显示『3D 工作台』而是显示 4 种模式中的当前模式」。
+
+| 项 | 变更 |
+|---|---|
+| 按钮 | 固定文案「3D 工作台」→ `{{ currentMode.label }}`，随 `props.mode` 响应式变化；保留 caret、`ws-navbtn--active` 黄色高亮与 `aria-label` |
+| 徽标 | 原显示模式简称「国内·Studio」，与按钮重复 → 改显示 `statusShort`（已接线 / 部分 / 旧插件 / 计划）；完整状态仍在 `title`、下拉标签与属性页诊断卡 |
+| 浮层抬头 | 右侧「区域 × 通道」→「当前：xxx」，与按钮同步 |
+| 宽度 | 按钮约 +14px、徽标约 -21px，净减少约 7px，426px 展开态不溢出；302px 关闭态隐藏徽标（与发送按钮文字同规则）；≤700px 徽标本就隐藏 |
+| 边界 | 模板 / 样式 + `modes.ts` 元数据字段；`Panel.vue` 握手、登录态、能力表与模式持久化零改动，未新增 action、未改 Python、未提交付费任务 |
