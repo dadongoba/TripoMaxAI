@@ -36,13 +36,15 @@
   --ws-rail-w: 54px;    /* .w-13.5 */
   --ws-task-w: 248px;   /* .w-62 */
   --ws-right-w: 248px;  /* .w-62 */
+  --ws-desk-w: 124px;  /* R1 收窄口径：左任务面板 248px 的一半 */
   --ws-card-size: 106px;/* .size-26.5 */
 }
 
 * { box-sizing: border-box; }
-html, body, #app { height: 100%; margin: 0; }
+html, body, #app { height: 100%; margin: 0; background: var(--ws-gray-1); }
 body {
-  background: var(--ws-bg);
+  /* 11-16：区域间隔不再用纯黑；右侧空区是 3ds Max 视口的位置，插件不渲染 */
+  background: var(--ws-gray-1);
   color: var(--ws-text);
   font-family: "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
   font-size: var(--ws-fs-sm);
@@ -61,12 +63,12 @@ button:disabled { cursor: not-allowed; }
   min-width: 320px;
   display: flex;
   flex-direction: column;
-  background: var(--ws-bg);
+  background: var(--ws-gray-1);
   overflow: hidden;
 }
 .ws-topbar {
   height: var(--ws-top-h);
-  padding: 12px 12px 0;
+  padding: 6px 8px 0;
   flex: none;
   position: relative;
   z-index: 50;
@@ -151,15 +153,16 @@ button:disabled { cursor: not-allowed; }
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: 1px;
-  padding: 12px;
+  gap: 0;            /* 11-16：区域之间不留黑缝 */
+  padding: 0;        /* 11-16：间隔归零，右侧剩余空间交给 3ds Max 视口 */
+  background: var(--ws-gray-1);
   position: relative;
 }
 .ws-rail {
   width: var(--ws-rail-w);
   flex: none;
   background: var(--ws-gray-3);
-  border-radius: var(--ws-r-panel) 0 0 var(--ws-r-panel);
+  border-radius: 0;  /* 相邻面板紧贴，圆角处不再露黑 */
   display: flex; flex-direction: column; gap: 12px;
   padding: 12px 0;
   overflow-x: hidden; overflow-y: auto;
@@ -187,7 +190,7 @@ button:disabled { cursor: not-allowed; }
   width: var(--ws-task-w);
   flex: none;
   background: var(--ws-gray-4);
-  border-radius: 0 var(--ws-r-panel) var(--ws-r-panel) 0;
+  border-radius: 0;
   display: flex; flex-direction: column;
   min-height: 0;
   box-shadow: 0 1px 10px 0 rgba(0, 0, 0, .4);
@@ -200,8 +203,8 @@ button:disabled { cursor: not-allowed; }
 .ws-task__foot { padding: 12px; flex: none; }
 
 .ws-right {
-  flex: 1;
-  width: auto;
+  flex: none;
+  width: var(--ws-desk-w);
   background: var(--ws-gray-3);
   border-radius: var(--ws-r-panel);
   display: flex; flex-direction: column;
@@ -432,8 +435,8 @@ button:disabled { cursor: not-allowed; }
   .ws-task { flex: 1; width: auto; }
 }
 .ws-generic > p.ws-note { margin-top: 10px; }
-.ws-topbar__toggle { display: none; }
-@media (max-width: 700px) { .ws-topbar__toggle { display: flex; } }
+.ws-topbar__toggle { display: flex; }
+.ws-iconbtn--on { background: var(--ws-white-10); color: var(--ws-yellow); }
 
 
 /* 左任务面板空余区：叶子面板控件较少时用流程示意铺满，不留深色空场 */
@@ -515,3 +518,67 @@ button:disabled { cursor: not-allowed; }
 .n-input__textarea-el::placeholder { color: var(--ws-text-4) !important; }
 .n-button { border-radius: var(--ws-r-pill) !important; }
 .n-dialog, .n-message-wrapper { color: var(--ws-text); }
+
+
+/* ---------- 11-16 三次口径：资产库窄侧栏 / 抽屉式开合 / 区域零黑缝 ---------- */
+@media (min-width: 701px) {
+  /* 用户口径：『填满』指每个区域之间的黑色间隔，不是把插件撑满整个网页宽度。
+     右侧剩余空间是宿主 3ds Max 视口的位置，这里只用底色，不塞内容。 */
+  .ws-desk {
+    border-radius: 0;
+    border-left: 1px solid var(--ws-white-10);
+    transition: transform .28s ease-out, opacity .2s ease-out, margin-right .28s ease-out;
+  }
+  .ws-desk:not(.ws-right--open) {
+    transform: translateX(100%);
+    opacity: 0;
+    pointer-events: none;
+    border-left-width: 0;
+    margin-right: calc(-1 * var(--ws-desk-w));
+  }
+  /* 窄栏内容：标题条 / 页签 / 工具栏 / 卡片全部压缩到 124px */
+  .ws-desk__head { padding: 8px; gap: 6px; }
+  .ws-desk__title { font-size: var(--ws-fs-xs); }
+  .ws-desk__title-long { display: none; }
+  .ws-desk__hint { display: none; }
+  .ws-desk .ws-desk__close { display: flex; width: 20px; height: 20px; font-size: 10px; }
+  .ws-desk .ws-right__tabs { height: 30px; }
+  .ws-desk .ws-right__tab { flex: 1 1 0; min-width: 0; font-size: var(--ws-fs-xs); gap: 2px; }
+  .ws-desk .ws-right__tab .i { font-size: 12px; }
+  .ws-desk .ws-right__pane { padding: 8px; }
+  .ws-desk .ws-right__bar { margin-bottom: 8px; }
+  .ws-desk .ws-right__round { width: 24px; height: 24px; font-size: 12px; }
+  .ws-desk .ws-manage { display: none; }
+  .ws-desk .ws-diag__card { padding: 6px; }
+  .ws-desk .ws-diag__fill { min-height: 140px; padding: 10px; }
+  /* 浮层贴插件右缘，不飘到宿主视口区域中间 */
+  .ws-drawer { left: calc(var(--ws-rail-w) + var(--ws-task-w) + 8px); right: auto; }
+  .ws-onboard { left: calc(var(--ws-rail-w) + var(--ws-task-w) + 8px); right: auto; }
+}
+@media (max-width: 700px) {
+  /* 覆盖式抽屉：absolute 不占 flex 流，撤销桌面态的负 margin */
+  .ws-desk:not(.ws-right--open) { margin-right: 0; }
+}
+
+
+/* ---------- 11-16 polish：124px 窄栏内不裁切 ---------- */
+@media (min-width: 701px) {
+  /* 属性页 grid 原来 minmax(210px,1fr) 会把 124px 容器撑出横向溢出，被 overflow:hidden 裁掉 */
+  .ws-desk .ws-right__pane.ws-diag { grid-template-columns: minmax(0, 1fr); }
+  .ws-desk .ws-diag__card { min-width: 0; }
+  .ws-desk .ws-diag__card .ws-kv__k,
+  .ws-desk .ws-diag__card .ws-kv__v {
+    display: block; text-align: left; font-size: 10px; line-height: 1.6;
+  }
+  .ws-desk .ws-diag__card .ws-kv__v { word-break: break-all; }
+  .ws-desk .ws-chips, .ws-desk .ws-inline-actions { min-width: 0; }
+  .ws-desk .ws-chip {
+    max-width: 100%; word-break: break-all; white-space: normal;
+    font-size: 9px; padding: 3px 6px;
+  }
+  .ws-desk .ws-inline-actions .ws-btn { padding: 0 6px; font-size: 9px; }
+  .ws-desk .ws-diag__fill .ws-note { font-size: 9px; line-height: 1.7; }
+  /* 浮层移到资产库右侧，不遮挡唯一的资产列 */
+  .ws-drawer { left: calc(var(--ws-rail-w) + var(--ws-task-w) + var(--ws-desk-w) + 8px); }
+  .ws-onboard { left: calc(var(--ws-rail-w) + var(--ws-task-w) + var(--ws-desk-w) + 8px); }
+}

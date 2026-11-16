@@ -489,4 +489,26 @@ defineExpose({ reload: () => load(offset.value) })
   /* 抽屉只有 2 列：少放几张，让「没有资产」的提示区留在首屏内 */
   .assets__ghost-card:nth-child(n+9) { display: none; }
 }
+
+/* 11-16：资产库收窄为 124px 单列侧栏（script / template 零改动）。
+   <701px 是 360px 覆盖式抽屉，保持原来的多列布局。 */
+@media (min-width: 701px) {
+  .assets { gap: 8px; }
+  .assets__owners { flex-wrap: wrap; gap: 4px; }
+  .tab { padding: 2px 7px; font-size: 9px; }
+  .assets__bar { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .assets__filters { gap: 4px; }
+  .chip { padding: 2px 6px; font-size: 9px; line-height: 16px; }
+  .assets__list { grid-template-columns: 1fr; gap: 8px; }
+  .asset { height: 96px; padding: 6px; }
+  .asset__id { display: none; }
+  .assets__ghost { grid-template-columns: 1fr; grid-auto-rows: 88px; gap: 8px; }
+  .assets__ghost-card:nth-child(n+4) { display: none; }
+  .assets__state--empty { min-height: 0; gap: 8px; }
+  .assets__ghost-tip { min-height: 100px; padding: 6px; }
+  .assets__ghost-hint { font-size: 9px; line-height: 1.5; }
+  .assets__foot { flex-wrap: wrap; gap: 4px; }
+  .assets__error { padding: 6px; }
+  .assets__resume { padding: 6px; }
+}
 </style>

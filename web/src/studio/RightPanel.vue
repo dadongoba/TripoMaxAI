@@ -34,9 +34,9 @@ const filterOpen = ref(false)
 <template>
   <section class="ws-right ws-desk" :class="{ 'ws-right--open': open }" aria-label="资产库 / 属性">
     <div class="ws-desk__head">
-      <div class="ws-desk__title"><i class="i i--assets" />生成结果 · 资产库</div>
+      <div class="ws-desk__title" title="生成结果 · 资产库"><i class="i i--assets" /><span class="ws-desk__title-long">生成结果 · </span>资产库</div>
       <div class="ws-desk__hint">3D 预览请使用 3ds Max 视口 · 这里只负责生成、导出与导入</div>
-      <button type="button" class="ws-desk__close" title="收起资产库" @click="emit('update:open', false)">✕</button>
+      <button type="button" class="ws-desk__close" title="收起资产库（可用顶栏资产按钮重新展开）" @click="emit('update:open', false)">✕</button>
     </div>
 
     <div class="ws-right__tabs">

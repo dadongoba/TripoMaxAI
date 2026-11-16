@@ -334,13 +334,15 @@
       ".workbuddy/tmp/studio-theme-vars.txt",
       ".workbuddy/tmp/studio-bundle/entry.B8Hu86-b.css"
     ],
-    "layout": "topbar_60px + rail_54px + task_248px + asset_desk_flex",
+    "layout": "topbar_60px + rail_54px + task_248px + asset_desk_124px_dismissible",
     "viewerRemoved": "2026_11_16_3d_preview_delegated_to_3ds_max",
     "recentJobsRemoved": "2026_11_16_asset_library_single_source_resume_only_for_pending_jobs",
     "tokens": "official_colors_radii_fonts_spacing_and_165_i-tripo_icon_masks",
     "panels": "6_domains_10_entries_model_wired_others_ui_only_disabled",
+    "assetDesk": "124px_half_of_task_panel_dismissible_drawer_above_700px_overlay_drawer_below_700px",
+    "seams": "zero_gap_zero_padding_between_regions_gray1_backdrop_host_viewport_not_filled",
     "dockedAdaptation": "asset_desk_drawer_below_700px_task_fills_remaining_width",
-    "visualQa": "playwright_wide_1280_mid_900_narrow_420_leaf_dcc_and_properties_states",
+    "visualQa": "playwright_wide_1280_mid_900_narrow_420_leaf_dcc_properties_and_desk_closed_states",
     "verification": "typecheck_ok_vite_build_ok_preflight_16_16_tests_219_passed",
     "runtimeValidated": false,
     "paidTasksSubmitted": false

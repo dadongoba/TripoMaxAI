@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import LoginGate from '../LoginGate.vue'
 import RailNav from './RailNav.vue'
@@ -34,7 +34,14 @@ const emit = defineEmits<{
 const message = useMessage()
 const activeKey = ref('model')
 const rightTab = ref<RightTab>('assets')
-const rightOpen = ref(false)
+// 资产库是可关闭的窄抽屉：宽屏默认展开、窄停靠默认收起；跨断点按新模式重置开合。
+const deskQuery = window.matchMedia('(min-width: 701px)')
+const rightOpen = ref(deskQuery.matches)
+const syncDesk = (e: MediaQueryListEvent) => { rightOpen.value = e.matches }
+onMounted(() => deskQuery.addEventListener('change', syncDesk))
+onUnmounted(() => deskQuery.removeEventListener('change', syncDesk))
+function setDeskOpen(value: boolean) { rightOpen.value = value }
+function toggleDesk() { rightOpen.value = !rightOpen.value }
 const drawerOpen = ref(false)
 const showOnboard = ref(localStorage.getItem('tripo.ws.onboard.v1') !== 'done')
 
@@ -51,7 +58,7 @@ function closeOnboard() {
 function onNav(label: string) {
   if (label === '资产' || label === '首页') {
     rightTab.value = 'assets'
-    rightOpen.value = true
+    setDeskOpen(true)
   } else {
     message.info('活动页不在 R1 插件复刻范围内，请在官网查看')
   }
@@ -81,7 +88,7 @@ function selectRail(key: string) {
           </div>
         </div>
         <div class="ws-topbar__right">
-          <button type="button" class="ws-iconbtn ws-topbar__toggle" title="资产库（窄停靠时展开）" @click="rightOpen = !rightOpen"><i class="i i--assets" /></button>
+          <button type="button" class="ws-iconbtn ws-topbar__toggle" :class="{ 'ws-iconbtn--on': rightOpen }" :aria-pressed="rightOpen" :title="rightOpen ? '收起资产库' : '展开资产库'" aria-label="切换资产库" @click="toggleDesk"><i class="i i--assets" /></button>
           <button type="button" class="ws-iconbtn" title="帮助" @click="rightTab = 'properties'; rightOpen = true"><i class="i i--chat-question-b" /></button>
           <button type="button" class="ws-sendbtn" :class="{ 'ws-sendbtn--open': drawerOpen }" @click="drawerOpen = !drawerOpen">
             <i class="i i--switch" /><span class="ws-sendbtn__label">发送至 3D 软件</span>
@@ -109,12 +116,12 @@ function selectRail(key: string) {
         @region="emit('region', $event)" @need-login="emit('need-login')"
       />
 
-      <div class="ws-scrim" :class="{ 'ws-scrim--open': rightOpen }" @click="rightOpen = false" />
+      <div class="ws-scrim" :class="{ 'ws-scrim--open': rightOpen }" @click="setDeskOpen(false)" />
       <right-panel
         :tab="rightTab" :open="rightOpen" :ready="ready" :auth-ready="authReady"
         :caps="caps" :live-region="liveRegion" :ping-ms="pingMs" :events="events"
         :last-error="lastError" :loading="loading"
-        @update:tab="rightTab = $event" @update:open="rightOpen = $event"
+        @update:tab="rightTab = $event" @update:open="setDeskOpen($event)"
         @region="emit('region', $event)" @need-login="emit('need-login')"
         @ping="emit('ping')" @refresh="emit('refresh')"
       />
