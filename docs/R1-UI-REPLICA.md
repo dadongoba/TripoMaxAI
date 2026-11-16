@@ -71,14 +71,15 @@ UnoCSS spacing = 4px，故 `w-13.5=54px`、`w-62=248px`、`size-26.5=106px`、
 **3ds Max 视口**，插件不渲染、不填内容。区域之间 `padding:0 / gap:0`，零黑色间隔。
 
 ```
-┌ 顶栏 60px：LOGO | 3D工作台▼ | 首页 资产 活动 | 资产按钮 | 升级 | 发送至 3D 软件 ┐
+┌ 顶栏 60px（仅 426px / 关闭时 302px，与下方同宽）：LOGO | 3D工作台 | 状态点 | 资产按钮 | 发送至 3D 软件 ┐
 ├ 图标栏 54px ┬ 任务面板 248px ┬ 资产库 124px ┬ 3ds Max 视口（宿主，插件不渲染） ┤
 │ 6 域 / 10 项│ 单一任务面板   │ 单列缩略图   │ 生成结果的 3D 预览在这里进行      │
 │ 零黑缝紧贴  │ 零黑缝紧贴     │ ✕ 可收起     │ 底色 --ws-gray-1，非纯黑        │
 └─────────────┴───────────────┴──────────────┴───────────────────────────────────┘
 ```
 
-- 顶栏 inner `h-12` + `rounded-25`（胶囊）+ `bg-gray-3`；左侧导航胶囊 `px-3 py-2`。
+- 顶栏：官网原为 `h-12` + `rounded-25` 胶囊 + `bg-gray-3`；R1 收窄到 `--ws-shell-w`，
+  `padding:0` / inner 拉满 60px / 圆角归零，整条实心 `bg-gray-3` 与下方无缝（详见 §5.3）。
 - 图标栏 `.w-13.5.rounded-l-5.bg-gray-3`：竖排图标（16px）+ 10px 文字，选中项黄色，
   hover 图标 `-rotate-30`，带子项的功能域有 caret 并展开分组。
 - 左任务面板 `.w-62.rounded-r-5.bg-gray-4`：标题行（图标 + 12px 文字）→ 双页签（滑块
@@ -91,7 +92,8 @@ UnoCSS spacing = 4px，故 `w-13.5=54px`、`w-62=248px`、`size-26.5=106px`、
   宽屏默认展开、窄停靠默认收起，跨断点自动按新模式重置；关闭时 `translateX(100%)` 滑出 +
   `margin-right: -124px` 回收占位（动画 .28s），顶栏常驻资产按钮可重新展开。
 - 零黑缝：`html/body/#app/.ws-root` 底色由 `--ws-bg`(#000) 改 `--ws-gray-1`(#0c0d10)，
-  `.ws-body` 的 `padding:12px / gap:1px` 归零，相邻面板圆角归零紧贴拼接；顶栏 padding 收至 `6px 8px 0`。
+  `.ws-body` 的 `padding:12px / gap:1px` 归零，相邻面板圆角归零紧贴拼接；
+  顶栏 padding 与胶囊圆角亦归零、inner 拉满 60px（§5.3），顶部不再有黑带 / 黑角。
 - 右下角欢迎卡（`border-yellow-1` + `#202020`）：「让3D创作更简单」+ 三条卖点 + 黄色按钮。
 
 **停靠适配**：≥ 701px 资产库为 124px 常驻窄侧栏（可 ✕ 关闭），右侧是宿主视口区域，不因拖宽而变宽；
@@ -206,6 +208,47 @@ R1 **不改视觉令牌**，只在内容层把空处铺满。
 `task.right - desk.left == 0`；点击 ✕ 后 `opacity == 0`，点顶栏资产按钮恢复 `opacity == 1`；
 `viewers == 0`、历史记录页签 == 0、常驻「最近任务」== 0。`Generate.vue` / `AssetList.vue`
 script 零改动，未新增 action、未提交付费任务。
+
+### 5.3 顶栏与下方内容同宽（2026-11-16 四次口径）
+
+用户口径：「顶部也是，需要缩短，跟下面的宽度一致，且填充间隔的黑边」。
+顶栏不再沿用官网全宽胶囊，宽度与下方三块内容严格对齐，且顶栏自身的
+`padding` / 圆角 / 上下黑带全部归零。
+
+| 项 | 值 / 行为 | 出处 |
+|---|---|---|
+| 宽度 | `--ws-shell-w = 54 + 248 (+124)`：展开 **426px**、关闭 **302px**；`.ws-topbar { width: var(--ws-shell-w) }` | `tokens.css` |
+| 动态同步 | `.ws-root--desk-open` 绑定 `rightOpen`，✕ 关闭时顶栏同步收 124px，`transition: width .28s` 与抽屉同步 | `StudioShell.vue` / `tokens.css` |
+| 黑缝归零 | topbar `padding:0`、inner `height:100%` 拉满 60px、`border-radius:0`、背景移到 topbar 整条 `--ws-gray-3` | `tokens.css` |
+| 内容精简 | 426/302px 放不下官网整条导航：隐藏 sep / 首页·资产·活动 / 帮助 / 升级 / 积分 / 长状态文案；保留 LOGO、3D 工作台、状态圆点、资产切换、发送至 3D 软件 | `StudioShell.vue` / `tokens.css` |
+| 关闭态 | 302px 下「发送至 3D 软件」只留图标，展开态恢复文字 | `tokens.css` |
+| 右侧区域 | 缩短后顶栏右侧与主体右侧同为 `--ws-gray-1`，仍属 3ds Max 视口，不填内容 | 口径延续 §5.2 |
+| 连接反馈 | 顶栏新增绿色状态圆点（`title` 为完整连接文案）；删除重复的 `message.success('已连接 Tripo Studio')`——该全屏 toast 按视口居中，收窄后会飘到宿主区或遮住 LOGO。其它通知位置不变 | `StudioShell.vue` / `Panel.vue` |
+| 窄停靠 | ≤700px 顶栏 `width:100%`，任务面板 `flex:1`，同样无黑边 | `tokens.css` |
+
+**验收断言（Playwright）**：`topbar.width == desk.right - rail.left == 426`（关闭态
+`== task.right == 302`）；`rail.top - topbar.bottom == 0`（无上下黑带）；
+`inner.scrollWidth == inner.clientWidth`（内容无横向溢出被裁）；点 ✕ 后顶栏宽度 426 → 302。
+
+### 5.4 筛选项收成一行下拉（2026-11-16 五次口径）
+
+用户口径：「我的资产、已收藏、全部、智能网格、存在贴图、无贴图、已绑定骨骼这些筛选项
+可以换一种方式筛选，节约页面空间，优化布局」。124px 窄栏里 2 个归属页签 + 5 个类型 chips
+要换行堆 4 行，把空态卡片挤到首屏下方；现在全部收进一个下拉。
+
+| 项 | 值 / 行为 | 出处 |
+|---|---|---|
+| 常驻占位 | 一行 26px：筛选按钮（当前摘要 + 生效数徽标） + 圆形刷新按钮；原 4 行 chips 归零 | `AssetList.vue` |
+| 浮层 | 点击展开，按「归属 / 类型」分组列出全部 7 项，选中项黄色高亮，`max-height:min(320px,60vh)` 可滚 | `AssetList.vue` |
+| 交互 | 选项仍调用 `changeOwner` / `changeFilter`（各触发一次 `assets.list`）；选中自动收起；「重置筛选」只发一次请求 | `AssetList.vue` |
+| 摘要 | `我的资产 · 全部`，非默认时在按钮上显示生效数量徽标并转黄色 | `AssetList.vue` |
+| 业务边界 | `load` / `export` / `resume` / 超时接回一行未动；script 只新增 3 个纯 UI computed + 1 个 `filterOpen` ref + `resetFilters` | `AssetList.vue` |
+
+**验收断言（Playwright）**：`.assets__filterbar` 高 26px；收起时无 `.assets__filter-pop`；
+展开后 `.assets__option` 共 7 项；点「智能网格」后摘要变为「我的资产 · 智能网格」且浮层关闭；
+「重置筛选」恢复「我的资产 · 全部」。
+
+---
 
 ---
 

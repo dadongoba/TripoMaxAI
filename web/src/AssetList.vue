@@ -58,6 +58,17 @@ const total = ref<number | null>(null)
 const hasMore = ref<boolean | null>(null)
 const assetType = ref<string>('all')
 const assetOwner = ref<string>('mine')
+// 纯 UI 状态：7 项筛选收进浮层，不参与任何请求 / 付费链路。
+const filterOpen = ref(false)
+const activeOwnerLabel = computed(
+  () => OWNERS.find((o) => o.value === assetOwner.value)?.label ?? '我的资产',
+)
+const activeFilterLabel = computed(
+  () => FILTERS.find((f) => f.value === assetType.value)?.label ?? '全部',
+)
+const activeFilterCount = computed(
+  () => (assetOwner.value !== 'mine' ? 1 : 0) + (assetType.value !== 'all' ? 1 : 0),
+)
 const loading = ref(false)
 const loadedOnce = ref(false)
 const error = ref<{ code: string; message: string; retryable: boolean } | null>(null)
@@ -268,6 +279,15 @@ function changeOwner(value: string) {
   void load(0)
 }
 
+// 重置两组筛选只发一次 assets.list，避免连续两次请求。
+function resetFilters() {
+  filterOpen.value = false
+  if (assetOwner.value === 'mine' && assetType.value === 'all') return
+  assetOwner.value = 'mine'
+  assetType.value = 'all'
+  void load(0)
+}
+
 onMounted(() => {
   void load(0)
 })
@@ -277,33 +297,52 @@ defineExpose({ reload: () => load(offset.value) })
 
 <template>
   <section class="assets">
-    <div class="assets__owners">
+    <!-- 7 项筛选收进一个下拉：124px 窄栏只占一行，选项浮层按需展开。
+         归属 / 类型仍走原有 changeOwner / changeFilter，业务链路不变。 -->
+    <div class="assets__filterbar">
       <button
-        v-for="o in OWNERS"
-        :key="o.value"
-        class="tab"
-        :class="{ 'tab--on': assetOwner === o.value }"
         type="button"
-        :disabled="loading"
-        @click="changeOwner(o.value)"
+        class="assets__filter-btn"
+        :class="{ 'assets__filter-btn--on': filterOpen || activeFilterCount > 0 }"
+        :aria-expanded="filterOpen"
+        :title="`${activeOwnerLabel} · ${activeFilterLabel}（点击筛选）`"
+        @click="filterOpen = !filterOpen"
       >
-        {{ o.label }}
+        <i class="i i--filter" />
+        <span class="assets__filter-summary">{{ activeOwnerLabel }} · {{ activeFilterLabel }}</span>
+        <span v-if="activeFilterCount" class="assets__filter-count">{{ activeFilterCount }}</span>
+        <i class="i i--caret assets__filter-caret" :class="{ 'assets__filter-caret--open': filterOpen }" />
       </button>
-    </div>
-    <div class="assets__bar">
-      <div class="assets__filters">
-        <button
-          v-for="f in FILTERS"
-          :key="f.value"
-          class="chip"
-          :class="{ 'chip--on': assetType === f.value }"
-          type="button"
-          @click="changeFilter(f.value)"
-        >
-          {{ f.label }}
-        </button>
+      <button type="button" class="assets__refresh" :disabled="loading" title="刷新" @click="load(offset)">
+        <i class="i i--restore" />
+      </button>
+
+      <div v-if="filterOpen" class="assets__filter-pop">
+        <div class="assets__filter-group">
+          <div class="assets__filter-label">归属</div>
+          <button
+            v-for="o in OWNERS"
+            :key="o.value"
+            type="button"
+            class="assets__option"
+            :class="{ 'assets__option--on': assetOwner === o.value }"
+            :disabled="loading"
+            @click="changeOwner(o.value); filterOpen = false"
+          >{{ o.label }}</button>
+        </div>
+        <div class="assets__filter-group">
+          <div class="assets__filter-label">类型</div>
+          <button
+            v-for="f in FILTERS"
+            :key="f.value"
+            type="button"
+            class="assets__option"
+            :class="{ 'assets__option--on': assetType === f.value }"
+            @click="changeFilter(f.value); filterOpen = false"
+          >{{ f.label }}</button>
+        </div>
+        <button type="button" class="assets__filter-reset" @click="resetFilters">重置筛选</button>
       </div>
-      <n-button size="tiny" quaternary :loading="loading" @click="load(offset)">刷新</n-button>
     </div>
 
     <!-- 超时/下载失败的导出任务不能靠「再来一次」解决：那是第二条付费任务。 -->
@@ -404,24 +443,60 @@ defineExpose({ reload: () => load(offset.value) })
 
 <style scoped>
 /* 官网右面板资产页：size-26.5 = 106px 卡片网格 + 圆角 12px + 半透明层。
-   script / template 一行未改，业务链路保持真机验收时的样子。 */
+   11-16 五次口径：筛选 UI 改为一行下拉；load / export / resume 业务链路一行未动。 */
 .assets { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 10px; color: var(--ws-text); }
-.assets__owners { display: flex; gap: 6px; }
-.tab {
-  border: 0; background: var(--ws-white-5); color: var(--ws-text-3);
-  font-size: var(--ws-fs-xs); line-height: 20px; padding: 2px 10px;
-  border-radius: 999px; cursor: pointer;
-}
-.tab--on { background: var(--ws-text); color: #000; }
-.tab:disabled { opacity: .6; }
-.assets__bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.assets__filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
+/* 11-16：7 项筛选收成一行下拉，常驻仅 26~28px；选项浮层按需展开。
+   原来的 .assets__owners / .tab / .assets__filters / .chip 多行 chips 已废弃。 */
+.assets__filterbar { position: relative; display: flex; align-items: center; gap: 4px; flex: none; }
+.assets__filter-btn {
+  flex: 1; min-width: 0; height: 28px; padding: 0 8px;
+  display: flex; align-items: center; gap: 4px;
   border: 1px solid var(--ws-white-10); background: var(--ws-white-5);
-  color: var(--ws-text-2); border-radius: 999px; padding: 3px 9px;
-  font-size: var(--ws-fs-xs); line-height: 18px; cursor: pointer;
+  color: var(--ws-text-2); border-radius: 999px; font-size: var(--ws-fs-xs);
 }
-.chip--on { background: var(--ws-text); color: #000; border-color: var(--ws-text); }
+.assets__filter-btn:hover { background: var(--ws-white-10); }
+.assets__filter-btn--on { color: var(--ws-yellow); border-color: rgba(249, 207, 0, .45); }
+.assets__filter-btn .i { font-size: 12px; flex: none; }
+.assets__filter-summary {
+  flex: 1; min-width: 0; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.assets__filter-count {
+  flex: none; min-width: 14px; height: 14px; line-height: 14px;
+  border-radius: 999px; background: var(--ws-yellow); color: #000;
+  font-size: 9px; text-align: center;
+}
+.assets__filter-caret { transition: transform .2s ease-out; }
+.assets__filter-caret--open { transform: rotate(180deg); }
+.assets__refresh {
+  flex: none; width: 26px; height: 26px; border: 1px solid var(--ws-white-10);
+  background: var(--ws-white-5); color: var(--ws-text-3); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 12px;
+}
+.assets__refresh:hover:not(:disabled) { color: var(--ws-text); background: var(--ws-white-10); }
+.assets__refresh:disabled { opacity: .5; }
+.assets__filter-pop {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20;
+  max-height: min(320px, 60vh); overflow-y: auto;
+  background: var(--ws-gray-3); border: 1px solid var(--ws-white-20);
+  border-radius: var(--ws-r-card); box-shadow: 0 12px 30px rgba(0, 0, 0, .6);
+  padding: 8px; display: flex; flex-direction: column; gap: 8px;
+}
+.assets__filter-group { display: flex; flex-direction: column; gap: 2px; }
+.assets__filter-label { font-size: 9px; color: var(--ws-text-4); padding: 0 6px 2px; }
+.assets__option {
+  width: 100%; text-align: left; border: 0; background: transparent;
+  color: var(--ws-text-2); font-size: var(--ws-fs-xs); line-height: 24px;
+  padding: 0 6px; border-radius: 6px;
+}
+.assets__option:hover:not(:disabled) { background: var(--ws-white-10); color: var(--ws-text); }
+.assets__option--on { background: var(--ws-yellow); color: #000; font-weight: 700; }
+.assets__option:disabled { opacity: .5; }
+.assets__filter-reset {
+  width: 100%; border: 1px solid var(--ws-white-10); background: var(--ws-white-5);
+  color: var(--ws-text-3); border-radius: 6px; font-size: 9px; line-height: 22px;
+}
+.assets__filter-reset:hover { color: var(--ws-text); }
 .assets__resume {
   padding: 8px; border-radius: var(--ws-r-control);
   background: rgba(249, 207, 0, .1); border: 1px solid rgba(249, 207, 0, .35);
@@ -490,15 +565,15 @@ defineExpose({ reload: () => load(offset.value) })
   .assets__ghost-card:nth-child(n+9) { display: none; }
 }
 
-/* 11-16：资产库收窄为 124px 单列侧栏（script / template 零改动）。
+/* 11-16：资产库收窄为 124px 单列侧栏；筛选条同步压到 26px。
    <701px 是 360px 覆盖式抽屉，保持原来的多列布局。 */
 @media (min-width: 701px) {
   .assets { gap: 8px; }
-  .assets__owners { flex-wrap: wrap; gap: 4px; }
-  .tab { padding: 2px 7px; font-size: 9px; }
-  .assets__bar { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .assets__filters { gap: 4px; }
-  .chip { padding: 2px 6px; font-size: 9px; line-height: 16px; }
+  .assets__filter-btn { height: 26px; padding: 0 5px; gap: 2px; font-size: 9px; }
+  .assets__filter-btn .i { font-size: 10px; }
+  .assets__refresh { width: 22px; height: 22px; font-size: 10px; }
+  .assets__filter-pop { padding: 6px; gap: 6px; }
+  .assets__option { font-size: 9px; line-height: 22px; }
   .assets__list { grid-template-columns: 1fr; gap: 8px; }
   .asset { height: 96px; padding: 6px; }
   .asset__id { display: none; }

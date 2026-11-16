@@ -83,7 +83,8 @@ async function checkAuth() {
 function onLoggedIn(region: string) {
   authReady.value = true
   if (region) liveRegion.value = region
-  message.success('已连接 Tripo Studio')
+  // 顶栏状态圆点已表达连接态；不再弹全屏 toast（顶栏收窄后会飘到宿主视口 / 遮住 LOGO）。
+  // 其它 message（app.ping、导出结果）仍走原生通知位置。
 }
 
 function onNeedLogin() {

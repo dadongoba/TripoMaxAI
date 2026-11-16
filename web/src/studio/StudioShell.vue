@@ -74,7 +74,7 @@ function selectRail(key: string) {
 </script>
 
 <template>
-  <div class="ws-root">
+  <div class="ws-root" :class="{ 'ws-root--desk-open': rightOpen }">
     <!-- 顶栏 60px / inner 48px 胶囊 -->
     <header class="ws-topbar">
       <div class="ws-topbar__inner">
@@ -83,13 +83,14 @@ function selectRail(key: string) {
           <div class="ws-sep" />
           <button type="button" class="ws-navbtn ws-navbtn--active">3D 工作台 <i class="i i--caret" /></button>
           <div class="ws-sep ws-topbar__nav" />
-          <div class="ws-topbar__nav" style="display: flex; gap: 8px">
+          <div class="ws-topbar__nav ws-topbar__navlist">
             <button v-for="label in TOP_NAV" :key="label" type="button" class="ws-navbtn" @click="onNav(label)">{{ label }}</button>
           </div>
         </div>
         <div class="ws-topbar__right">
+          <span class="ws-topbar__dot" :class="{ 'ws-topbar__dot--ok': ready && authReady }" :title="ready ? (authReady ? '已连接 Studio' : '未登录') : (degraded ? '握手失败' : '等待握手')">{{ ready && authReady ? '●' : '○' }}</span>
           <button type="button" class="ws-iconbtn ws-topbar__toggle" :class="{ 'ws-iconbtn--on': rightOpen }" :aria-pressed="rightOpen" :title="rightOpen ? '收起资产库' : '展开资产库'" aria-label="切换资产库" @click="toggleDesk"><i class="i i--assets" /></button>
-          <button type="button" class="ws-iconbtn" title="帮助" @click="rightTab = 'properties'; rightOpen = true"><i class="i i--chat-question-b" /></button>
+          <button type="button" class="ws-iconbtn ws-topbar__help" title="帮助" @click="rightTab = 'properties'; rightOpen = true"><i class="i i--chat-question-b" /></button>
           <button type="button" class="ws-sendbtn" :class="{ 'ws-sendbtn--open': drawerOpen }" @click="drawerOpen = !drawerOpen">
             <i class="i i--switch" /><span class="ws-sendbtn__label">发送至 3D 软件</span>
           </button>
@@ -103,7 +104,7 @@ function selectRail(key: string) {
       </div>
     </header>
 
-    <div v-if="degraded" class="ws-drawer__alert" style="margin: 4px 12px 0">
+    <div v-if="degraded" class="ws-drawer__alert" style="width: var(--ws-shell-w); max-width: 100%; margin: 0; padding: 6px 10px; border-radius: 0">
       宿主没有响应（8 秒内未完成握手）。先重载本页；仍失败请到「属性」页查看诊断。
       <button type="button" class="ws-btn ws-btn--ghost" style="width: auto; padding: 0 10px; margin-left: 8px" @click="emit('reload')">重载面板</button>
     </div>

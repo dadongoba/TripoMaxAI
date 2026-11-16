@@ -582,3 +582,57 @@ button:disabled { cursor: not-allowed; }
   .ws-drawer { left: calc(var(--ws-rail-w) + var(--ws-task-w) + var(--ws-desk-w) + 8px); }
   .ws-onboard { left: calc(var(--ws-rail-w) + var(--ws-task-w) + var(--ws-desk-w) + 8px); }
 }
+
+
+/* ---------- 11-16 四次口径：顶栏收窄到与下方内容同宽，顶栏黑缝归零 ---------- */
+/* 顶栏宽度 = 图标栏 54 + 任务面板 248 (+ 资产库 124，展开时)；关闭时同步回收 124px。 */
+.ws-root { --ws-shell-w: calc(var(--ws-rail-w) + var(--ws-task-w)); }
+.ws-root--desk-open {
+  --ws-shell-w: calc(var(--ws-rail-w) + var(--ws-task-w) + var(--ws-desk-w));
+}
+.ws-topbar__navlist { display: flex; gap: 8px; }
+.ws-topbar__dot {
+  display: flex; align-items: center; flex: none;
+  font-size: 12px; line-height: 1; color: var(--ws-yellow);
+}
+.ws-topbar__dot--ok { color: var(--ws-green); }
+
+/* 全局：原来 topbar 有 6px 上 / 12px 下黑带、左右 8px 边距、inner 胶囊圆角露黑角。
+   全部归零，整条用 --ws-gray-3 实心填满，与下方图标栏同色无缝。 */
+.ws-topbar {
+  padding: 0;
+  background: var(--ws-gray-3);
+}
+.ws-topbar__inner {
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 10px;
+  gap: 6px;
+}
+
+@media (min-width: 701px) {
+  .ws-topbar {
+    width: var(--ws-shell-w);
+    transition: width .28s ease-out;   /* 与资产库抽屉滑出同步 */
+  }
+  /* 426 / 302px 放不下官网整条导航：只保留必要控件 */
+  .ws-topbar .ws-sep,
+  .ws-topbar .ws-topbar__nav,
+  .ws-topbar .ws-topbar__help,
+  .ws-topbar .ws-upgrade,
+  .ws-topbar .ws-credit,
+  .ws-topbar .ws-status { display: none; }
+  .ws-topbar .ws-logo { padding: 4px; }
+  .ws-topbar .ws-logo__word { font-size: var(--ws-fs-sm); }
+  .ws-topbar .ws-navbtn { font-size: var(--ws-fs-sm); padding: 6px 8px; }
+  .ws-topbar .ws-navbtn--active .i { display: none; }
+  .ws-topbar .ws-sendbtn { height: 28px; padding: 0 8px; }
+  .ws-topbar .ws-sendbtn__label { font-size: var(--ws-fs-xs); }
+  /* 302px 关闭态只留发送图标；426px 展开态恢复文字 */
+  .ws-root:not(.ws-root--desk-open) .ws-sendbtn__label { display: none; }
+}
+@media (max-width: 700px) {
+  .ws-topbar { width: 100%; }
+  .ws-topbar__dot { display: flex; }
+}
